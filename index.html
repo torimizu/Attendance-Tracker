@@ -56,19 +56,32 @@
   <header class="sticky top-0 z-30 bg-white/85 dark:bg-iosDarkCard/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-zinc-800">
     <div class="max-w-3xl mx-auto px-4 pt-3 pb-3">
       <div class="flex items-center justify-between gap-2 mb-3">
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-iosBlue text-white shadow-sm">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-iosBlue text-white shadow-sm shrink-0">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
               </svg>
             </span>
-            Attendance
-          </h1>
+
+            <!-- Editable Top-Left App Title -->
+            <button id="appTitleDisplayBtn" type="button" title="Tap to edit title"
+              class="group flex items-center gap-1.5 min-w-0 text-left rounded-lg px-1.5 py-0.5 -ml-1.5 hover:bg-slate-100 dark:hover:bg-iosDarkElevated transition">
+              <h1 id="appTitleText" class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white truncate">
+                Attendance
+              </h1>
+              <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-iosBlue shrink-0 transition" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            </button>
+
+            <input id="appTitleInput" type="text" maxlength="40" aria-label="Edit app title"
+              class="hidden w-full max-w-[220px] sm:max-w-xs px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
           <p id="selectedDateReadable" class="text-xs font-medium text-slate-500 dark:text-zinc-400 mt-0.5 pl-10"></p>
         </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button id="themeToggleBtn" type="button" aria-label="Toggle Dark Mode"
             class="p-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition">
             <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -162,10 +175,13 @@
         <div id="statAbsent" class="text-lg sm:text-xl font-bold mt-0.5 text-iosRed">0</div>
       </div>
       <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm">
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-iosOrange">Replace</div>
-        <div id="statReplacement" class="text-lg sm:text-xl font-bold mt-0.5 text-iosOrange">0</div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-iosOrange">Missed Left</div>
+        <div id="statMissedPool" class="text-lg sm:text-xl font-bold mt-0.5 text-iosOrange">0</div>
       </div>
     </section>
+
+    <!-- Replacement Classes Queue Banner (Shown when missed lessons or scheduled replacements exist) -->
+    <section id="replacementQueueSection" class="hidden bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-iosOrange/35 dark:border-iosOrange/30 shadow-sm space-y-3"></section>
 
     <!-- Day-of-Week Filter Tabs & Search/Subject Filter -->
     <section id="filterControlsSection" class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm space-y-3">
@@ -230,7 +246,7 @@
             <datalist id="subjectSuggestions">
               <option value="Piano"></option>
               <option value="Violin"></option>
-              <option value="Theory"></option>
+              <option value="Music Theory"></option>
               <option value="Piano & Theory"></option>
               <option value="Guitar"></option>
               <option value="Vocal"></option>
@@ -242,6 +258,15 @@
             <input id="studentGradeInput" type="text" placeholder="e.g., Grade 5 / Beginner"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
+        </div>
+
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated">
+          <div>
+            <div class="text-sm font-bold text-slate-900 dark:text-white">Recurring Monthly Student</div>
+            <div class="text-xs text-slate-500 dark:text-zinc-400">4 lessons = 1 month; absences track missed lessons for replacements</div>
+          </div>
+          <input id="studentRecurringCheckbox" type="checkbox" checked
+            class="w-5 h-5 rounded accent-iosBlue cursor-pointer" />
         </div>
 
         <div>
@@ -301,6 +326,76 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Schedule Replacement Class Modal -->
+  <div id="replacementModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-iosDarkCard w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200/80 dark:border-zinc-800 max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-zinc-800">
+        <div>
+          <h2 id="replacementModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Schedule Replacement Class</h2>
+          <p id="replacementModalSubtitle" class="text-xs text-slate-500 dark:text-zinc-400"></p>
+        </div>
+        <button type="button" data-close-modal="replacementModal"
+          class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:bg-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="replacementPoolSummary" class="p-3 rounded-2xl bg-iosOrange/10 border border-iosOrange/25 text-xs text-slate-700 dark:text-zinc-200 flex items-center justify-between"></div>
+
+      <form id="replacementForm" class="space-y-4">
+        <input type="hidden" id="replacementStudentId" />
+        <input type="hidden" id="replacementMissedDate" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="replacementDateInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Replacement Date *</label>
+            <input id="replacementDateInput" type="date" required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+
+          <div>
+            <label for="replacementTimeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Start Time *</label>
+            <input id="replacementTimeInput" type="time" required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+        </div>
+
+        <div>
+          <label for="replacementDurationSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Duration</label>
+          <select id="replacementDurationSelect"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+            <option value="30m">30 mins</option>
+            <option value="45m" selected>45 mins</option>
+            <option value="60m">60 mins</option>
+            <option value="90m">90 mins</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="replacementNoteInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Replacement Note (Optional)</label>
+          <input id="replacementNoteInput" type="text" placeholder="e.g., Deducted from Dec absence, exam pieces..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="replacementModal"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-300 font-semibold text-sm">
+            Cancel
+          </button>
+          <button type="submit"
+            class="px-5 py-2.5 rounded-xl bg-iosOrange text-white font-semibold text-sm hover:opacity-95 active:scale-95 transition shadow-sm">
+            Deduct & Schedule
+          </button>
+        </div>
+      </form>
+
+      <!-- Existing Replacements List for Selected Student -->
+      <div id="studentReplacementsList" class="pt-3 border-t border-slate-200 dark:border-zinc-800 space-y-2"></div>
     </div>
   </div>
 
@@ -380,13 +475,13 @@
     </div>
   </div>
 
-  <!-- Apple Pencil / Touch Handwriting Annotation Modal -->
-  <div id="annotationModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
-    <div class="bg-white dark:bg-iosDarkCard w-full max-w-2xl rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200/80 dark:border-zinc-800 space-y-3">
-      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-zinc-800">
+  <!-- Large Apple Pencil / Touch Lesson Notes Writing Pad Modal -->
+  <div id="annotationModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs p-0 sm:p-3">
+    <div class="bg-white dark:bg-iosDarkCard w-full max-w-4xl rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200/80 dark:border-zinc-800 flex flex-col max-h-[96vh] space-y-3">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-zinc-800 shrink-0">
         <div>
-          <h2 id="annotationModalTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Lesson Annotation</h2>
-          <p id="annotationModalSubtitle" class="text-xs text-slate-500 dark:text-zinc-400">Draw with Apple Pencil, finger, or mouse</p>
+          <h2 id="annotationModalTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Lesson Notes Pad</h2>
+          <p id="annotationModalSubtitle" class="text-xs text-slate-500 dark:text-zinc-400">Write with Apple Pencil, finger, or mouse</p>
         </div>
         <button type="button" data-close-modal="annotationModal"
           class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:bg-slate-200">
@@ -396,7 +491,8 @@
         </button>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 dark:bg-iosDarkElevated p-2 rounded-2xl">
+      <!-- Writing Tools Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 dark:bg-iosDarkElevated p-2 rounded-2xl shrink-0">
         <div class="flex items-center gap-1.5" id="penColorGroup">
           <button type="button" data-pen-color="#1E293B" aria-label="Ink Black"
             class="w-7 h-7 rounded-full bg-slate-800 ring-2 ring-offset-2 ring-iosBlue dark:ring-offset-iosDarkElevated transition"></button>
@@ -419,24 +515,26 @@
 
         <div class="flex items-center gap-1.5">
           <button id="undoStrokeBtn" type="button"
-            class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard text-slate-700 dark:text-zinc-200 text-xs font-bold shadow-2xs hover:bg-slate-50 active:scale-95 transition">
+            class="px-3 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard text-slate-700 dark:text-zinc-200 text-xs font-bold shadow-2xs hover:bg-slate-50 active:scale-95 transition">
             Undo
           </button>
           <button id="clearCanvasBtn" type="button"
-            class="px-2.5 py-1.5 rounded-xl bg-iosRed/15 text-iosRed text-xs font-bold hover:bg-iosRed/25 active:scale-95 transition">
-            Clear
+            class="px-3 py-1.5 rounded-xl bg-iosRed/15 text-iosRed text-xs font-bold hover:bg-iosRed/25 active:scale-95 transition">
+            Clear Page
           </button>
         </div>
       </div>
 
-      <div class="relative w-full h-64 sm:h-80 rounded-2xl overflow-hidden border-2 border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] shadow-inner">
+      <!-- Expanded Ruled Writing Surface -->
+      <div class="relative w-full h-[64vh] sm:h-[70vh] min-h-[380px] rounded-2xl overflow-hidden border-2 border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] shadow-inner">
         <canvas id="annotationCanvas" class="annotation-canvas w-full h-full block"></canvas>
       </div>
 
-      <div class="flex items-center justify-between gap-2 pt-1">
+      <!-- Footer Actions -->
+      <div class="flex items-center justify-between gap-2 pt-1 shrink-0">
         <button id="removeSavedAnnotationBtn" type="button"
           class="hidden px-3.5 py-2.5 rounded-xl bg-iosRed/15 text-iosRed text-xs sm:text-sm font-semibold hover:bg-iosRed/25 active:scale-95 transition">
-          Remove Saved Sketch
+          Delete Written Note
         </button>
         <div class="flex items-center gap-2 ml-auto">
           <button type="button" data-close-modal="annotationModal"
@@ -445,7 +543,7 @@
           </button>
           <button id="saveAnnotationBtn" type="button"
             class="px-5 py-2.5 rounded-xl bg-iosBlue text-white text-xs sm:text-sm font-semibold hover:bg-blue-600 active:scale-95 transition shadow-sm">
-            Save Annotation
+            Save Lesson Notes
           </button>
         </div>
       </div>
@@ -480,16 +578,21 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'attendance_tracker_v2';
+      const STORAGE_KEY = 'attendance_tracker_v3';
+      const PREV_STORAGE_KEY = 'attendance_tracker_v2';
       const LEGACY_STORAGE_KEY = 'ios_student_attendance_v1';
       const THEME_KEY = 'ios_student_attendance_theme';
       const VIEW_MODE_KEY = 'attendance_tracker_view_mode';
+      const APP_TITLE_KEY = 'attendance_tracker_app_title';
+      const LESSONS_PER_MONTH = 4;
       const DAYS_OF_WEEK = ['All', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const JS_DAY_TO_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
       let state = {
+        appTitle: localStorage.getItem(APP_TITLE_KEY) || 'Attendance',
         students: [],
         records: {},
+        replacements: {}, // { [studentId]: [{ id, missedDate, date, time, duration, status: 'scheduled'|'completed'|'cancelled', note }] }
         selectedDate: getTodayISO(),
         selectedDayFilter: 'All',
         selectedSubjectFilter: 'ALL',
@@ -560,11 +663,25 @@
       }
 
       function formatReadableDate(isoStr) {
+        if (!isoStr) return '';
         const dt = parseDateISO(isoStr);
         try {
           return dt.toLocaleDateString(undefined, {
             weekday: 'long',
             year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+          });
+        } catch (e) {
+          return isoStr;
+        }
+      }
+
+      function formatShortDate(isoStr) {
+        if (!isoStr) return '';
+        const dt = parseDateISO(isoStr);
+        try {
+          return dt.toLocaleDateString(undefined, {
             month: 'short',
             day: 'numeric'
           });
@@ -649,19 +766,79 @@
       }
 
       // =========================================================================
+      // Editable App Title Handling
+      // =========================================================================
+      function applyAppTitle(newTitle) {
+        const cleaned = (newTitle || '').trim() || 'Attendance';
+        state.appTitle = cleaned;
+        localStorage.setItem(APP_TITLE_KEY, cleaned);
+        document.getElementById('appTitleText').textContent = cleaned;
+        document.title = cleaned;
+        const appleTitleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+        if (appleTitleMeta) {
+          appleTitleMeta.setAttribute('content', cleaned);
+        }
+      }
+
+      function startEditingAppTitle() {
+        const displayBtn = document.getElementById('appTitleDisplayBtn');
+        const input = document.getElementById('appTitleInput');
+        input.value = state.appTitle;
+        displayBtn.classList.add('hidden');
+        input.classList.remove('hidden');
+        input.focus();
+        input.select();
+      }
+
+      function finishEditingAppTitle(saveChanges) {
+        const displayBtn = document.getElementById('appTitleDisplayBtn');
+        const input = document.getElementById('appTitleInput');
+        if (input.classList.contains('hidden')) return;
+
+        if (saveChanges) {
+          const previous = state.appTitle;
+          applyAppTitle(input.value);
+          saveData();
+          if (state.appTitle !== previous) {
+            showToast('Header title updated');
+          }
+        }
+        input.classList.add('hidden');
+        displayBtn.classList.remove('hidden');
+      }
+
+      // =========================================================================
       // Persistence & Initial Seeding
       // =========================================================================
+      function normalizeStudents(list) {
+        return (Array.isArray(list) ? list : []).map((stu) => ({
+          id: stu.id || generateId(),
+          name: stu.name || 'Unnamed Student',
+          subject: stu.subject || 'Lesson',
+          grade: stu.grade || '',
+          isRecurring: stu.isRecurring !== undefined ? Boolean(stu.isRecurring) : true,
+          lessonDay: stu.lessonDay || 'Sat',
+          lessonTime: stu.lessonTime || '',
+          lessonDuration: stu.lessonDuration || '45m',
+          notes: stu.notes || ''
+        }));
+      }
+
       function loadData() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(PREV_STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
           if (!raw) {
             seedInitialData();
             saveData();
             return;
           }
           const parsed = JSON.parse(raw);
-          state.students = Array.isArray(parsed.students) ? parsed.students : [];
+          if (parsed.appTitle && !localStorage.getItem(APP_TITLE_KEY)) {
+            applyAppTitle(parsed.appTitle);
+          }
+          state.students = normalizeStudents(parsed.students);
           state.records = parsed.records && typeof parsed.records === 'object' ? parsed.records : {};
+          state.replacements = parsed.replacements && typeof parsed.replacements === 'object' ? parsed.replacements : {};
           if (!localStorage.getItem(STORAGE_KEY)) {
             saveData();
           }
@@ -674,10 +851,13 @@
       function saveData() {
         try {
           const payload = {
-            version: 2,
+            version: 3,
+            appTitle: state.appTitle,
+            lessonsPerMonth: LESSONS_PER_MONTH,
             updatedAt: new Date().toISOString(),
             students: state.students,
-            records: state.records
+            records: state.records,
+            replacements: state.replacements
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         } catch (err) {
@@ -699,26 +879,29 @@
             name: 'Joo Yan',
             subject: 'Piano & Theory',
             grade: 'Grade 5 Piano & Grade 3 Theory',
+            isRecurring: true,
             lessonDay: todayDay,
             lessonTime: '14:00',
             lessonDuration: '60m',
-            notes: 'Combined practical & theory session'
+            notes: '4 lessons = 1 month block'
           },
           {
             id: s2Id,
             name: 'Max',
             subject: 'Violin',
             grade: 'Grade 3',
+            isRecurring: true,
             lessonDay: todayDay,
             lessonTime: '15:30',
             lessonDuration: '45m',
-            notes: 'Scales & sight-reading focus'
+            notes: 'Recurring weekly slot'
           },
           {
             id: s3Id,
             name: 'Chloe Tan',
             subject: 'Music Theory',
             grade: 'Grade 4',
+            isRecurring: true,
             lessonDay: todayDay === 'Sat' ? 'Sun' : 'Sat',
             lessonTime: '10:30',
             lessonDuration: '45m',
@@ -731,6 +914,8 @@
             [today]: { status: 'present', note: 'Completed Baroque piece hands together', annotation: '' }
           }
         };
+
+        state.replacements = {};
       }
 
       // =========================================================================
@@ -752,7 +937,7 @@
       }
 
       // =========================================================================
-      // Attendance Calculations & Mutations
+      // Attendance, 4-Lesson Month Cycle & Replacement Class Logic
       // =========================================================================
       function getRecord(studentId, dateISO) {
         const raw = state.records[studentId]?.[dateISO];
@@ -767,6 +952,11 @@
         return rec.status === 'unmarked' && !rec.note.trim() && !rec.annotation;
       }
 
+      function getStudentReplacements(studentId) {
+        const list = state.replacements[studentId];
+        return Array.isArray(list) ? list : [];
+      }
+
       function setAttendanceStatus(studentId, dateISO, newStatus) {
         if (!state.records[studentId]) {
           state.records[studentId] = {};
@@ -779,8 +969,14 @@
         } else {
           state.records[studentId][dateISO] = updated;
         }
+
+        const stu = state.students.find((s) => s.id === studentId);
         saveData();
         renderAll();
+
+        if (newStatus === 'absent' && stu && stu.isRecurring) {
+          showToast(`${stu.name} marked absent — missed lesson available for replacement`);
+        }
       }
 
       function setLessonNote(studentId, dateISO, noteText) {
@@ -814,20 +1010,105 @@
         renderAll();
       }
 
+      function scheduleReplacementClass(studentId, { missedDate, date, time, duration, note }) {
+        const stu = state.students.find((s) => s.id === studentId);
+        if (!stu || !date || !time) return;
+
+        const stats = getStudentTotals(studentId);
+        if (stats.unscheduledMissed <= 0) {
+          showToast('No unscheduled missed lessons left to deduct');
+          return;
+        }
+
+        if (!state.replacements[studentId]) {
+          state.replacements[studentId] = [];
+        }
+
+        state.replacements[studentId].push({
+          id: generateId(),
+          missedDate: missedDate || '',
+          date,
+          time,
+          duration: duration || stu.lessonDuration || '45m',
+          status: 'scheduled', // 'scheduled' | 'completed' | 'cancelled'
+          note: (note || '').trim(),
+          createdAt: new Date().toISOString()
+        });
+
+        saveData();
+        renderAll();
+        showToast(`Replacement scheduled (${formatShortDate(date)} ${formatLessonTime12h(time)})`);
+      }
+
+      function updateReplacementStatus(studentId, replacementId, nextStatus) {
+        const list = state.replacements[studentId];
+        if (!Array.isArray(list)) return;
+        const item = list.find((r) => r.id === replacementId);
+        if (!item) return;
+
+        item.status = nextStatus;
+        saveData();
+        renderAll();
+
+        if (nextStatus === 'completed') {
+          showToast('Replacement marked completed & deducted');
+        } else if (nextStatus === 'cancelled') {
+          showToast('Replacement cancelled — missed lesson returned');
+        }
+      }
+
+      function removeReplacementItem(studentId, replacementId) {
+        const list = state.replacements[studentId];
+        if (!Array.isArray(list)) return;
+        state.replacements[studentId] = list.filter((r) => r.id !== replacementId);
+        saveData();
+        renderAll();
+        showToast('Replacement entry removed');
+      }
+
       function getStudentTotals(studentId) {
+        const stu = state.students.find((s) => s.id === studentId);
+        const isRecurring = stu ? Boolean(stu.isRecurring) : true;
         const studentMap = state.records[studentId] || {};
+        const repList = getStudentReplacements(studentId);
+
         let present = 0;
         let absent = 0;
-        let replacement = 0;
+        let directReplacement = 0;
 
         Object.values(studentMap).forEach((entry) => {
           if (entry.status === 'present') present++;
           else if (entry.status === 'absent') absent++;
-          else if (entry.status === 'replacement') replacement++;
+          else if (entry.status === 'replacement') directReplacement++;
         });
 
-        const pendingReplacement = absent - replacement;
-        return { present, absent, replacement, pendingReplacement };
+        const activeReplacements = repList.filter((r) => r.status === 'scheduled' || r.status === 'completed');
+        const scheduledReplacements = repList.filter((r) => r.status === 'scheduled');
+        const completedReplacements = repList.filter((r) => r.status === 'completed');
+
+        // For recurring students, absences create missed lessons that are deducted by scheduled/completed replacements
+        const missedPool = isRecurring ? absent : 0;
+        const deductedCount = activeReplacements.length;
+        const unscheduledMissed = Math.max(0, missedPool - deductedCount);
+
+        // 4 lessons = 1 month cycle calculation
+        const attendedLessons = present + directReplacement + completedReplacements.length;
+        const completedMonths = Math.floor(attendedLessons / LESSONS_PER_MONTH);
+        const currentCycleLessons = attendedLessons % LESSONS_PER_MONTH;
+
+        return {
+          isRecurring,
+          present,
+          absent,
+          directReplacement,
+          scheduledCount: scheduledReplacements.length,
+          completedReplacementCount: completedReplacements.length,
+          unscheduledMissed,
+          attendedLessons,
+          completedMonths,
+          currentCycleLessons,
+          scheduledReplacements
+        };
       }
 
       function getFilteredStudents() {
@@ -940,26 +1221,95 @@
           }).join('');
       }
 
+      function renderReplacementQueue() {
+        const section = document.getElementById('replacementQueueSection');
+        const rows = [];
+
+        state.students.forEach((stu) => {
+          const totals = getStudentTotals(stu.id);
+          if (totals.unscheduledMissed > 0 || totals.scheduledCount > 0) {
+            rows.push({ student: stu, totals });
+          }
+        });
+
+        if (rows.length === 0) {
+          section.classList.add('hidden');
+          section.innerHTML = '';
+          return;
+        }
+
+        section.classList.remove('hidden');
+        section.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-iosOrange"></span>
+                <span>Replacement Classes & Missed Lessons</span>
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Schedule replacements to deduct from missed lessons (4 lessons = 1 month)</p>
+            </div>
+          </div>
+          <div class="divide-y divide-slate-100 dark:divide-zinc-800">
+            ${rows.map(({ student: stu, totals }) => {
+              const nextScheduled = totals.scheduledReplacements[0];
+              return `
+                <div class="py-2.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div class="space-y-0.5">
+                    <div class="text-sm font-bold text-slate-900 dark:text-white">
+                      ${escapeHTML(stu.name)} <span class="text-xs font-medium text-slate-500 dark:text-zinc-400">• ${escapeHTML(stu.subject)}</span>
+                    </div>
+                    <div class="text-xs flex flex-wrap items-center gap-2">
+                      ${totals.unscheduledMissed > 0
+                        ? `<span class="font-bold text-iosRed">${totals.unscheduledMissed} missed to schedule</span>`
+                        : `<span class="font-semibold text-iosGreen">All missed covered</span>`}
+                      ${totals.scheduledCount > 0
+                        ? `<span class="font-bold text-iosOrange">${totals.scheduledCount} scheduled${nextScheduled ? ` (${formatShortDate(nextScheduled.date)} ${formatLessonTime12h(nextScheduled.time)})` : ''}</span>`
+                        : ''}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    ${totals.unscheduledMissed > 0 ? `
+                      <button type="button" data-open-replacement="${stu.id}"
+                        class="px-3 py-1.5 rounded-xl bg-iosOrange text-white text-xs font-bold hover:opacity-95 active:scale-95 transition">
+                        Schedule Replacement
+                      </button>
+                    ` : `
+                      <button type="button" data-open-replacement="${stu.id}"
+                        class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
+                        Manage (${totals.scheduledCount})
+                      </button>
+                    `}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
       function renderStudentList() {
         const container = document.getElementById('studentListContainer');
         const filtered = getFilteredStudents();
 
+        let totalUnscheduledMissedAll = 0;
+        state.students.forEach((stu) => {
+          totalUnscheduledMissedAll += getStudentTotals(stu.id).unscheduledMissed;
+        });
+
         if (state.viewMode === 'roster') {
           let presentCount = 0;
           let absentCount = 0;
-          let replacementCount = 0;
 
           filtered.forEach((stu) => {
             const rec = getRecord(stu.id, state.selectedDate);
             if (rec.status === 'present') presentCount++;
             else if (rec.status === 'absent') absentCount++;
-            else if (rec.status === 'replacement') replacementCount++;
           });
 
           document.getElementById('statShown').textContent = filtered.length;
           document.getElementById('statPresent').textContent = presentCount;
           document.getElementById('statAbsent').textContent = absentCount;
-          document.getElementById('statReplacement').textContent = replacementCount;
+          document.getElementById('statMissedPool').textContent = totalUnscheduledMissedAll;
         }
 
         if (state.students.length === 0) {
@@ -999,14 +1349,22 @@
             ? `${formattedTime}${stu.lessonDuration ? ` (${escapeHTML(stu.lessonDuration)})` : ''}`
             : '';
 
-          let makeupBadge = '';
-          if (totals.pendingReplacement > 0) {
-            makeupBadge = `<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">
-              Make-up Due: ${totals.pendingReplacement}
+          const cycleBadge = `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
+            Month Cycle: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}${totals.completedMonths > 0 ? ` (${totals.completedMonths}m done)` : ''}
+          </span>`;
+
+          const recurringBadge = stu.isRecurring
+            ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 text-[11px] font-bold">Recurring</span>`
+            : '';
+
+          let missedBadge = '';
+          if (totals.unscheduledMissed > 0) {
+            missedBadge = `<span class="px-2 py-0.5 rounded-md bg-iosRed/15 text-iosRed text-[11px] font-bold">
+              Missed to Schedule: ${totals.unscheduledMissed}
             </span>`;
-          } else if (totals.pendingReplacement < 0) {
-            makeupBadge = `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
-              Advance Replace: ${Math.abs(totals.pendingReplacement)}
+          } else if (totals.scheduledCount > 0) {
+            missedBadge = `<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">
+              Replacement Scheduled: ${totals.scheduledCount}
             </span>`;
           }
 
@@ -1029,6 +1387,8 @@
             </button>`;
           }).join('');
 
+          const showScheduleReplacementBtn = stu.isRecurring && (totals.unscheduledMissed > 0 || totals.scheduledCount > 0 || totals.completedReplacementCount > 0);
+
           return `
             <article class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 shadow-sm space-y-3">
               <div class="flex items-start justify-between gap-2">
@@ -1038,7 +1398,9 @@
                       ${escapeHTML(stu.lessonDay || 'Day')}
                     </span>
                     ${timeLabel ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${timeLabel}</span>` : ''}
-                    ${makeupBadge}
+                    ${recurringBadge}
+                    ${cycleBadge}
+                    ${missedBadge}
                   </div>
                   <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
                   <p class="text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300">
@@ -1047,43 +1409,55 @@
                   ${stu.notes ? `<p class="text-xs text-slate-400 dark:text-zinc-400">${escapeHTML(stu.notes)}</p>` : ''}
                 </div>
 
-                <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" data-annotate-student="${stu.id}" aria-label="Annotate lesson for ${escapeHTML(stu.name)}"
-                    class="px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition active:scale-95 ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400'}">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
-                    </svg>
-                    <span class="hidden sm:inline">${rec.annotation ? 'Sketch' : 'Annotate'}</span>
-                  </button>
-
-                  <button type="button" data-edit-student="${stu.id}" aria-label="Edit ${escapeHTML(stu.name)}"
-                    class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                    </svg>
-                  </button>
-                </div>
+                <button type="button" data-edit-student="${stu.id}" aria-label="Edit ${escapeHTML(stu.name)}"
+                  class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400 transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
               </div>
 
               <div class="grid grid-cols-3 gap-2">
                 ${statusButtonsHtml}
               </div>
 
-              <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
-                placeholder="Add lesson note (e.g., replacement date, homework)..."
-                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs sm:text-sm text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-
-              ${rec.annotation ? `
-                <div data-annotate-student="${stu.id}" role="button" tabindex="0"
-                  class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer">
-                  <img src="${rec.annotation}" alt="Handwritten note for ${escapeHTML(stu.name)}" class="w-full h-24 object-contain block" />
-                </div>
+              ${showScheduleReplacementBtn ? `
+                <button type="button" data-open-replacement="${stu.id}" data-missed-date="${rec.status === 'absent' ? state.selectedDate : ''}"
+                  class="w-full py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99] ${totals.unscheduledMissed > 0 ? 'bg-iosOrange text-white shadow-2xs hover:opacity-95' : 'bg-iosOrange/15 text-amber-700 dark:text-iosOrange hover:bg-iosOrange/25'}">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span>${totals.unscheduledMissed > 0 ? `Schedule Replacement (${totals.unscheduledMissed} Missed Left)` : `View / Schedule Replacements (${totals.scheduledCount} Scheduled)`}</span>
+                </button>
               ` : ''}
 
-              <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-zinc-800 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-zinc-400">
+              <!-- Primary Handwritten Lesson Notes Button & Preview -->
+              <div class="space-y-2 pt-0.5">
+                <button type="button" data-annotate-student="${stu.id}"
+                  class="w-full py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99] ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-iosBlue/10 text-iosBlue dark:text-blue-400 hover:bg-iosBlue/20'}">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                  </svg>
+                  <span>${rec.annotation ? 'Edit Written Lesson Notes' : 'Write Lesson Notes (Pencil / Touch)'}</span>
+                </button>
+
+                ${rec.annotation ? `
+                  <div data-annotate-student="${stu.id}" role="button" tabindex="0"
+                    class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer shadow-2xs">
+                    <img src="${rec.annotation}" alt="Written lesson notes for ${escapeHTML(stu.name)}" class="w-full h-36 sm:h-44 object-contain block" />
+                  </div>
+                ` : ''}
+
+                <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
+                  placeholder="Optional quick text tag (e.g., replacement date, exam piece)..."
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-zinc-400">
                 <span class="text-iosGreen">Present: ${totals.present}</span>
                 <span class="text-iosRed">Absent: ${totals.absent}</span>
-                <span class="text-iosOrange">Replaced: ${totals.replacement}</span>
+                <span class="text-iosOrange">Rep. Done: ${totals.completedReplacementCount + totals.directReplacement}</span>
+                <span class="text-iosPurple">Attended: ${totals.attendedLessons}</span>
               </div>
             </article>
           `;
@@ -1094,6 +1468,7 @@
         const container = document.getElementById('scheduleViewContainer');
         const dateWeekday = getShortWeekday(state.selectedDate);
 
+        // Include regular students + scheduled replacements on the selected date (or all days if 'all')
         const scopedStudents = state.students.filter((stu) => {
           if (state.scheduleScope === 'day') {
             return stu.lessonDay === dateWeekday;
@@ -1109,6 +1484,7 @@
           if (startMin !== null) {
             const durationMin = parseDurationMinutes(stu.lessonDuration);
             timedStudents.push({
+              kind: 'regular',
               student: stu,
               startMin,
               endMin: startMin + durationMin,
@@ -1120,27 +1496,57 @@
           }
         });
 
+        // Add scheduled replacement classes matching selectedDate (or all scheduled replacements if 'all')
+        state.students.forEach((stu) => {
+          const reps = getStudentReplacements(stu.id).filter((r) => {
+            if (r.status === 'cancelled') return false;
+            if (state.scheduleScope === 'day') {
+              return r.date === state.selectedDate;
+            }
+            return true;
+          });
+
+          reps.forEach((rep) => {
+            const startMin = timeToMinutes(rep.time);
+            if (startMin !== null) {
+              const durationMin = parseDurationMinutes(rep.duration || stu.lessonDuration);
+              timedStudents.push({
+                kind: 'replacement',
+                replacement: rep,
+                student: stu,
+                startMin,
+                endMin: startMin + durationMin,
+                durationMin,
+                hasExplicitDuration: true
+              });
+            }
+          });
+        });
+
         timedStudents.sort((a, b) => {
           if (a.startMin !== b.startMin) return a.startMin - b.startMin;
           return a.student.name.localeCompare(b.student.name);
         });
 
+        let totalUnscheduledMissedAll = 0;
+        state.students.forEach((stu) => {
+          totalUnscheduledMissedAll += getStudentTotals(stu.id).unscheduledMissed;
+        });
+
         if (state.viewMode === 'schedule') {
           let presentCount = 0;
           let absentCount = 0;
-          let replacementCount = 0;
 
           scopedStudents.forEach((stu) => {
             const rec = getRecord(stu.id, state.selectedDate);
             if (rec.status === 'present') presentCount++;
             else if (rec.status === 'absent') absentCount++;
-            else if (rec.status === 'replacement') replacementCount++;
           });
 
           document.getElementById('statShown').textContent = timedStudents.length;
           document.getElementById('statPresent').textContent = presentCount;
           document.getElementById('statAbsent').textContent = absentCount;
-          document.getElementById('statReplacement').textContent = replacementCount;
+          document.getElementById('statMissedPool').textContent = totalUnscheduledMissedAll;
         }
 
         const totalOccupiedMinutes = timedStudents.reduce((acc, item) => acc + item.durationMin, 0);
@@ -1150,14 +1556,14 @@
             <div>
               <div class="flex items-center gap-2">
                 <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                  ${state.scheduleScope === 'day' ? `${dateWeekday} Timetable` : 'All Timed Lessons'}
+                  ${state.scheduleScope === 'day' ? `${dateWeekday} Timetable` : 'All Timed Lessons & Replacements'}
                 </h2>
                 <span class="px-2 py-0.5 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">
                   ${timedStudents.length} ${timedStudents.length === 1 ? 'Slot' : 'Slots'}${totalOccupiedMinutes > 0 ? ` • ${formatMinutesSpan(totalOccupiedMinutes)}` : ''}
                 </span>
               </div>
               <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                Sorted chronologically from earliest to latest lesson
+                Includes regular lessons and scheduled replacement classes
               </p>
             </div>
 
@@ -1202,11 +1608,8 @@
 
           timedStudents.forEach((slot, idx) => {
             const stu = slot.student;
-            const rec = getRecord(stu.id, state.selectedDate);
-            const startFormatted = formatLessonTime12h(stu.lessonTime);
-            const endTime24 = minutesToTime24(slot.endMin);
-            const endFormatted = formatLessonTime12h(endTime24);
-
+            const startFormatted = formatLessonTime12h(minutesToTime24(slot.startMin));
+            const endFormatted = formatLessonTime12h(minutesToTime24(slot.endMin));
             const isOverlapping = maxEndSoFar !== null && slot.startMin < maxEndSoFar;
 
             if (maxEndSoFar !== null && slot.startMin > maxEndSoFar) {
@@ -1234,105 +1637,166 @@
               `);
             }
 
-            let statusAccentClass = 'border-l-iosBlue';
-            let statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400 text-[11px] font-bold">Unmarked</span>';
-
-            if (rec.status === 'present') {
-              statusAccentClass = 'border-l-iosGreen';
-              statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-iosGreen/15 text-emerald-700 dark:text-iosGreen text-[11px] font-bold">Present</span>';
-            } else if (rec.status === 'absent') {
-              statusAccentClass = 'border-l-iosRed';
-              statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-iosRed/15 text-iosRed text-[11px] font-bold">Absent</span>';
-            } else if (rec.status === 'replacement') {
-              statusAccentClass = 'border-l-iosOrange';
-              statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">Replace</span>';
-            }
-
-            const overlapBadgeHtml = isOverlapping
-              ? `<span class="px-2 py-0.5 rounded-md bg-iosRed/15 text-iosRed text-[11px] font-bold flex items-center gap-1">
-                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-                  </svg>
-                  Overlap
-                </span>`
-              : '';
-
-            const quickStatuses = [
-              { key: 'present', label: 'Present', activeClass: 'bg-iosGreen text-white shadow-2xs' },
-              { key: 'absent', label: 'Absent', activeClass: 'bg-iosRed text-white shadow-2xs' },
-              { key: 'replacement', label: 'Replace', activeClass: 'bg-iosOrange text-white shadow-2xs' }
-            ];
-
-            const quickStatusButtons = quickStatuses.map((st) => {
-              const isSelected = rec.status === st.key;
-              return `<button type="button" data-student-id="${stu.id}" data-status="${isSelected ? 'unmarked' : st.key}"
-                class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 ${isSelected ? st.activeClass : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700'}">
-                ${st.label}
-              </button>`;
-            }).join('');
-
-            items.push(`
-              <div class="relative flex items-stretch gap-3 pl-2 sm:pl-4">
-                <div class="w-16 sm:w-20 shrink-0 text-right pr-2 pt-3 flex flex-col justify-between">
-                  <div>
-                    <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">${startFormatted}</div>
-                    <div class="text-[11px] font-medium text-slate-400 dark:text-zinc-500 mt-0.5">${endFormatted}</div>
+            if (slot.kind === 'replacement') {
+              const rep = slot.replacement;
+              const isDone = rep.status === 'completed';
+              items.push(`
+                <div class="relative flex items-stretch gap-3 pl-2 sm:pl-4">
+                  <div class="w-16 sm:w-20 shrink-0 text-right pr-2 pt-3 flex flex-col justify-between">
+                    <div>
+                      <div class="text-xs sm:text-sm font-bold text-iosOrange leading-tight">${startFormatted}</div>
+                      <div class="text-[11px] font-medium text-slate-400 dark:text-zinc-500 mt-0.5">${endFormatted}</div>
+                    </div>
+                    ${idx < timedStudents.length - 1 ? '<div class="w-px flex-1 bg-slate-200 dark:bg-zinc-800 ml-auto mr-1 my-1.5"></div>' : ''}
                   </div>
-                  ${idx < timedStudents.length - 1 ? '<div class="w-px flex-1 bg-slate-200 dark:bg-zinc-800 ml-auto mr-1 my-1.5"></div>' : ''}
-                </div>
 
-                <article class="flex-1 bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 border-l-4 ${statusAccentClass} shadow-xs space-y-3">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="space-y-1">
-                      <div class="flex items-center flex-wrap gap-1.5">
-                        <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">
-                          ${startFormatted} – ${endFormatted} (${slot.durationMin}m${slot.hasExplicitDuration ? '' : ' est.'})
-                        </span>
-                        ${state.scheduleScope === 'all' ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">${escapeHTML(stu.lessonDay)}</span>` : ''}
-                        ${statusPillHtml}
-                        ${overlapBadgeHtml}
+                  <article class="flex-1 bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-iosOrange/35 dark:border-iosOrange/30 border-l-4 border-l-iosOrange shadow-xs space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="space-y-1">
+                        <div class="flex items-center flex-wrap gap-1.5">
+                          <span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">
+                            Replacement Class (${slot.durationMin}m)
+                          </span>
+                          ${state.scheduleScope === 'all' ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${escapeHTML(formatShortDate(rep.date))}</span>` : ''}
+                          <span class="px-2 py-0.5 rounded-md ${isDone ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-iosBlue/15 text-iosBlue'} text-[11px] font-bold">
+                            ${isDone ? 'Deducted & Done' : 'Scheduled'}
+                          </span>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
+                        <p class="text-xs text-slate-500 dark:text-zinc-400">
+                          ${escapeHTML(stu.subject)}${rep.missedDate ? ` • Covers missed ${escapeHTML(formatShortDate(rep.missedDate))}` : ''}${rep.note ? ` • ${escapeHTML(rep.note)}` : ''}
+                        </p>
                       </div>
-                      <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
-                      <p class="text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300">
-                        ${escapeHTML(stu.subject)}${stu.grade ? ` • <span class="text-slate-500 dark:text-zinc-400">${escapeHTML(stu.grade)}</span>` : ''}
-                      </p>
                     </div>
+                    <div class="flex items-center gap-2 pt-1">
+                      ${!isDone ? `
+                        <button type="button" data-rep-action="complete" data-rep-student="${stu.id}" data-rep-id="${rep.id}"
+                          class="px-3 py-1.5 rounded-xl bg-iosGreen text-white text-xs font-bold hover:opacity-95 active:scale-95 transition">
+                          Mark Done
+                        </button>
+                      ` : ''}
+                      <button type="button" data-rep-action="cancel" data-rep-student="${stu.id}" data-rep-id="${rep.id}"
+                        class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
+                        Cancel & Refund Missed
+                      </button>
+                    </div>
+                  </article>
+                </div>
+              `);
+            } else {
+              const rec = getRecord(stu.id, state.selectedDate);
+              const totals = getStudentTotals(stu.id);
+              let statusAccentClass = 'border-l-iosBlue';
+              let statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400 text-[11px] font-bold">Unmarked</span>';
 
-                    <button type="button" data-edit-student="${stu.id}" aria-label="Edit ${escapeHTML(stu.name)}"
-                      class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400 transition shrink-0">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                      </svg>
-                    </button>
+              if (rec.status === 'present') {
+                statusAccentClass = 'border-l-iosGreen';
+                statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-iosGreen/15 text-emerald-700 dark:text-iosGreen text-[11px] font-bold">Present</span>';
+              } else if (rec.status === 'absent') {
+                statusAccentClass = 'border-l-iosRed';
+                statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-iosRed/15 text-iosRed text-[11px] font-bold">Absent</span>';
+              } else if (rec.status === 'replacement') {
+                statusAccentClass = 'border-l-iosOrange';
+                statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">Replace</span>';
+              }
+
+              const overlapBadgeHtml = isOverlapping
+                ? `<span class="px-2 py-0.5 rounded-md bg-iosRed/15 text-iosRed text-[11px] font-bold flex items-center gap-1">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                    </svg>
+                    Overlap
+                  </span>`
+                : '';
+
+              const quickStatuses = [
+                { key: 'present', label: 'Present', activeClass: 'bg-iosGreen text-white shadow-2xs' },
+                { key: 'absent', label: 'Absent', activeClass: 'bg-iosRed text-white shadow-2xs' },
+                { key: 'replacement', label: 'Replace', activeClass: 'bg-iosOrange text-white shadow-2xs' }
+              ];
+
+              const quickStatusButtons = quickStatuses.map((st) => {
+                const isSelected = rec.status === st.key;
+                return `<button type="button" data-student-id="${stu.id}" data-status="${isSelected ? 'unmarked' : st.key}"
+                  class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 ${isSelected ? st.activeClass : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700'}">
+                  ${st.label}
+                </button>`;
+              }).join('');
+
+              items.push(`
+                <div class="relative flex items-stretch gap-3 pl-2 sm:pl-4">
+                  <div class="w-16 sm:w-20 shrink-0 text-right pr-2 pt-3 flex flex-col justify-between">
+                    <div>
+                      <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">${startFormatted}</div>
+                      <div class="text-[11px] font-medium text-slate-400 dark:text-zinc-500 mt-0.5">${endFormatted}</div>
+                    </div>
+                    ${idx < timedStudents.length - 1 ? '<div class="w-px flex-1 bg-slate-200 dark:bg-zinc-800 ml-auto mr-1 my-1.5"></div>' : ''}
                   </div>
 
-                  <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <div class="flex items-center gap-1.5">
-                      ${quickStatusButtons}
+                  <article class="flex-1 bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 border-l-4 ${statusAccentClass} shadow-xs space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="space-y-1">
+                        <div class="flex items-center flex-wrap gap-1.5">
+                          <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">
+                            ${startFormatted} – ${endFormatted} (${slot.durationMin}m${slot.hasExplicitDuration ? '' : ' est.'})
+                          </span>
+                          <span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
+                            ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}
+                          </span>
+                          ${state.scheduleScope === 'all' ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">${escapeHTML(stu.lessonDay)}</span>` : ''}
+                          ${statusPillHtml}
+                          ${overlapBadgeHtml}
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
+                        <p class="text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300">
+                          ${escapeHTML(stu.subject)}${stu.grade ? ` • <span class="text-slate-500 dark:text-zinc-400">${escapeHTML(stu.grade)}</span>` : ''}
+                        </p>
+                      </div>
+
+                      <button type="button" data-edit-student="${stu.id}" aria-label="Edit ${escapeHTML(stu.name)}"
+                        class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400 transition shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                      </button>
                     </div>
 
-                    <button type="button" data-annotate-student="${stu.id}"
-                      class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700'}">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
-                      </svg>
-                      <span>${rec.annotation ? 'Edit Sketch' : 'Sketch'}</span>
-                    </button>
-                  </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div class="flex items-center gap-1.5">
+                        ${quickStatusButtons}
+                      </div>
 
-                  <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
-                    placeholder="Quick lesson note..."
-                    class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-
-                  ${rec.annotation ? `
-                    <div data-annotate-student="${stu.id}" role="button" tabindex="0"
-                      class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer">
-                      <img src="${rec.annotation}" alt="Handwritten note for ${escapeHTML(stu.name)}" class="w-full h-20 object-contain block" />
+                      <div class="flex items-center gap-1.5">
+                        ${stu.isRecurring && totals.unscheduledMissed > 0 ? `
+                          <button type="button" data-open-replacement="${stu.id}" data-missed-date="${rec.status === 'absent' ? state.selectedDate : ''}"
+                            class="px-2.5 py-1.5 rounded-xl bg-iosOrange text-white text-xs font-bold hover:opacity-95 active:scale-95 transition">
+                            + Replacement (${totals.unscheduledMissed})
+                          </button>
+                        ` : ''}
+                        <button type="button" data-annotate-student="${stu.id}"
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-iosBlue/10 text-iosBlue dark:text-blue-400 hover:bg-iosBlue/20'}">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                          </svg>
+                          <span>${rec.annotation ? 'Edit Notes' : 'Write Notes'}</span>
+                        </button>
+                      </div>
                     </div>
-                  ` : ''}
-                </article>
-              </div>
-            `);
+
+                    ${rec.annotation ? `
+                      <div data-annotate-student="${stu.id}" role="button" tabindex="0"
+                        class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer">
+                        <img src="${rec.annotation}" alt="Written lesson notes for ${escapeHTML(stu.name)}" class="w-full h-32 object-contain block" />
+                      </div>
+                    ` : ''}
+
+                    <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
+                      placeholder="Quick text tag..."
+                      class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+                  </article>
+                </div>
+              `);
+            }
 
             if (maxEndSoFar === null || slot.endMin > maxEndSoFar) {
               maxEndSoFar = slot.endMin;
@@ -1378,6 +1842,7 @@
         renderDateHeader();
         renderDayFilterTabs();
         renderSubjectDropdown();
+        renderReplacementQueue();
         renderStudentList();
         renderScheduleView();
       }
@@ -1398,6 +1863,7 @@
           document.getElementById('studentNameInput').value = stu.name;
           document.getElementById('studentSubjectInput').value = stu.subject;
           document.getElementById('studentGradeInput').value = stu.grade || '';
+          document.getElementById('studentRecurringCheckbox').checked = stu.isRecurring !== false;
           document.getElementById('studentDaySelect').value = stu.lessonDay || 'Sat';
           document.getElementById('studentTimeInput').value = stu.lessonTime || '';
           document.getElementById('studentDurationSelect').value = stu.lessonDuration || '';
@@ -1407,6 +1873,7 @@
           title.textContent = 'Add Student';
           document.getElementById('editStudentId').value = '';
           document.getElementById('studentForm').reset();
+          document.getElementById('studentRecurringCheckbox').checked = true;
           document.getElementById('studentDaySelect').value = presetSlot?.day || getShortWeekday(state.selectedDate);
           document.getElementById('studentTimeInput').value = presetSlot?.time || '';
           document.getElementById('studentDurationSelect').value = '45m';
@@ -1429,6 +1896,7 @@
         const name = document.getElementById('studentNameInput').value.trim();
         const subject = document.getElementById('studentSubjectInput').value.trim() || 'Lesson';
         const grade = document.getElementById('studentGradeInput').value.trim();
+        const isRecurring = document.getElementById('studentRecurringCheckbox').checked;
         const lessonDay = document.getElementById('studentDaySelect').value;
         const lessonTime = document.getElementById('studentTimeInput').value;
         const lessonDuration = document.getElementById('studentDurationSelect').value;
@@ -1444,6 +1912,7 @@
               name,
               subject,
               grade,
+              isRecurring,
               lessonDay,
               lessonTime,
               lessonDuration,
@@ -1457,6 +1926,7 @@
             name,
             subject,
             grade,
+            isRecurring,
             lessonDay,
             lessonTime,
             lessonDuration,
@@ -1477,10 +1947,11 @@
 
         openConfirm(
           `Delete ${stu.name}?`,
-          'This will remove the student and all their saved attendance records.',
+          'This will remove the student and all their saved attendance and replacement records.',
           () => {
             state.students = state.students.filter((s) => s.id !== id);
             delete state.records[id];
+            delete state.replacements[id];
             saveData();
             closeConfirm();
             closeModal('studentModal');
@@ -1493,7 +1964,98 @@
       }
 
       // =========================================================================
-      // Apple Pencil / Touch Drawing Annotation Pad
+      // Replacement Class Modal Management
+      // =========================================================================
+      function openReplacementModal(studentId, missedDate = '') {
+        const stu = state.students.find((s) => s.id === studentId);
+        if (!stu) return;
+
+        const totals = getStudentTotals(studentId);
+        const reps = getStudentReplacements(studentId);
+
+        document.getElementById('replacementModalTitle').textContent = `${stu.name} • Replacement Class`;
+        document.getElementById('replacementModalSubtitle').textContent = `${stu.subject} • 4 lessons = 1 month (${totals.currentCycleLessons}/${LESSONS_PER_MONTH} in cycle)`;
+        document.getElementById('replacementStudentId').value = studentId;
+        document.getElementById('replacementMissedDate').value = missedDate;
+
+        document.getElementById('replacementPoolSummary').innerHTML = `
+          <div>
+            <span class="font-bold text-iosRed">${totals.unscheduledMissed}</span> unscheduled missed
+            <span class="mx-1.5 text-slate-400">•</span>
+            <span class="font-bold text-iosOrange">${totals.scheduledCount}</span> scheduled
+            <span class="mx-1.5 text-slate-400">•</span>
+            <span class="font-bold text-iosGreen">${totals.completedReplacementCount}</span> completed
+          </div>
+          <span class="font-semibold text-slate-500 dark:text-zinc-400">Absent: ${totals.absent}</span>
+        `;
+
+        document.getElementById('replacementDateInput').value = shiftDateISO(state.selectedDate, 1);
+        document.getElementById('replacementTimeInput').value = stu.lessonTime || '16:00';
+        document.getElementById('replacementDurationSelect').value = stu.lessonDuration || '45m';
+        document.getElementById('replacementNoteInput').value = missedDate ? `Makeup for ${formatShortDate(missedDate)}` : '';
+
+        const listContainer = document.getElementById('studentReplacementsList');
+        if (reps.length === 0) {
+          listContainer.innerHTML = `<p class="text-xs text-slate-400 dark:text-zinc-500">No replacement classes logged yet for ${escapeHTML(stu.name)}.</p>`;
+        } else {
+          listContainer.innerHTML = `
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Replacement History & Deductions</h3>
+            <div class="space-y-2">
+              ${reps.slice().reverse().map((r) => {
+                const statusBadge = r.status === 'completed'
+                  ? `<span class="px-2 py-0.5 rounded-md bg-iosGreen/15 text-emerald-700 dark:text-iosGreen text-[11px] font-bold">Deducted (Done)</span>`
+                  : r.status === 'cancelled'
+                    ? `<span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300 text-[11px] font-bold">Cancelled (Refunded)</span>`
+                    : `<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">Scheduled (Deducted)</span>`;
+
+                return `
+                  <div class="p-3 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="space-y-0.5">
+                      <div class="flex items-center flex-wrap gap-1.5">
+                        <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${escapeHTML(formatShortDate(r.date))} • ${escapeHTML(formatLessonTime12h(r.time))} (${escapeHTML(r.duration)})</span>
+                        ${statusBadge}
+                      </div>
+                      ${r.note ? `<div class="text-xs text-slate-500 dark:text-zinc-400">${escapeHTML(r.note)}</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      ${r.status === 'scheduled' ? `
+                        <button type="button" data-modal-rep-action="complete" data-rep-id="${r.id}"
+                          class="px-2.5 py-1 rounded-lg bg-iosGreen text-white text-xs font-bold">Done</button>
+                        <button type="button" data-modal-rep-action="cancel" data-rep-id="${r.id}"
+                          class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-bold">Cancel</button>
+                      ` : ''}
+                      <button type="button" data-modal-rep-action="delete" data-rep-id="${r.id}"
+                        class="px-2.5 py-1 rounded-lg bg-iosRed/15 text-iosRed text-xs font-bold">Remove</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+
+        const modal = document.getElementById('replacementModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function handleReplacementFormSubmit(e) {
+        e.preventDefault();
+        const studentId = document.getElementById('replacementStudentId').value;
+        const missedDate = document.getElementById('replacementMissedDate').value;
+        const date = document.getElementById('replacementDateInput').value;
+        const time = document.getElementById('replacementTimeInput').value;
+        const duration = document.getElementById('replacementDurationSelect').value;
+        const note = document.getElementById('replacementNoteInput').value;
+
+        scheduleReplacementClass(studentId, { missedDate, date, time, duration, note });
+        if (!document.getElementById('replacementModal').classList.contains('hidden')) {
+          openReplacementModal(studentId, missedDate);
+        }
+      }
+
+      // =========================================================================
+      // Large Apple Pencil / Touch Lesson Notes Writing Pad
       // =========================================================================
       function openAnnotationModal(studentId) {
         const stu = state.students.find((s) => s.id === studentId);
@@ -1507,7 +2069,7 @@
         annotationSession.isDrawing = false;
         annotationSession.baseImage = null;
 
-        document.getElementById('annotationModalTitle').textContent = `${stu.name} • Lesson Sketch`;
+        document.getElementById('annotationModalTitle').textContent = `${stu.name} • Lesson Notes`;
         document.getElementById('annotationModalSubtitle').textContent = `${formatReadableDate(state.selectedDate)} • Apple Pencil & Touch Ready`;
 
         const removeBtn = document.getElementById('removeSavedAnnotationBtn');
@@ -1554,9 +2116,9 @@
         ctx.fillStyle = '#FFFDF9';
         ctx.fillRect(0, 0, width, height);
 
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
         ctx.lineWidth = 1;
-        const lineSpacing = 28;
+        const lineSpacing = 32;
         for (let y = lineSpacing; y < height; y += lineSpacing) {
           ctx.beginPath();
           ctx.moveTo(0, y);
@@ -1667,7 +2229,7 @@
         }
 
         closeModal('annotationModal');
-        showToast('Lesson sketch saved');
+        showToast('Lesson notes saved');
       }
 
       // =========================================================================
@@ -1677,7 +2239,8 @@
         const filtered = getFilteredStudents();
         const dateHeader = formatReadableDate(state.selectedDate);
         const lines = [
-          `📋 *Attendance Summary (${dateHeader})*`,
+          `📋 *${state.appTitle} (${dateHeader})*`,
+          `_1 Month = ${LESSONS_PER_MONTH} Lessons_`,
           ''
         ];
 
@@ -1691,9 +2254,9 @@
             const statusLabel = rec.status.charAt(0).toUpperCase() + rec.status.slice(1);
             const timePart = stu.lessonTime ? ` @ ${formatLessonTime12h(stu.lessonTime)}` : '';
             const notePart = rec.note ? ` — _${rec.note}_` : '';
-            const sketchPart = rec.annotation ? ' ✍️[Sketch]' : '';
+            const sketchPart = rec.annotation ? ' ✍️[Written Notes]' : '';
             lines.push(`${icon} *${stu.name}*${timePart} (${stu.subject}${stu.grade ? ` - ${stu.grade}` : ''}): ${statusLabel}${notePart}${sketchPart}`);
-            lines.push(`   Totals: P:${totals.present} | A:${totals.absent} | R:${totals.replacement} | Make-up Due: ${totals.pendingReplacement}`);
+            lines.push(`   Cycle: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH} (${totals.completedMonths}m) | Missed Left: ${totals.unscheduledMissed} | Rep. Sched: ${totals.scheduledCount}`);
           });
         }
 
@@ -1730,7 +2293,7 @@
 
       function exportCSV() {
         const rows = [
-          ['Date', 'Student Name', 'Subject', 'Grade/Level', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Lesson Note', 'Has Sketch', 'Total Present', 'Total Absent', 'Total Replacement', 'Make-up Due']
+          ['Date', 'Student Name', 'Subject', 'Grade/Level', 'Recurring', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Cycle (of 4)', 'Completed Months', 'Unscheduled Missed', 'Scheduled Replacements', 'Completed Replacements']
         ];
 
         state.students.forEach((stu) => {
@@ -1745,16 +2308,18 @@
               stu.name,
               stu.subject,
               stu.grade || '',
+              stu.isRecurring ? 'Yes' : 'No',
               stu.lessonDay || '',
               formattedTime,
               stu.lessonDuration || '',
               'Unmarked',
               '',
               'No',
-              totals.present,
-              totals.absent,
-              totals.replacement,
-              totals.pendingReplacement
+              `${totals.currentCycleLessons}/${LESSONS_PER_MONTH}`,
+              totals.completedMonths,
+              totals.unscheduledMissed,
+              totals.scheduledCount,
+              totals.completedReplacementCount
             ]);
           } else {
             dates.forEach((dateISO) => {
@@ -1764,16 +2329,18 @@
                 stu.name,
                 stu.subject,
                 stu.grade || '',
+                stu.isRecurring ? 'Yes' : 'No',
                 stu.lessonDay || '',
                 formattedTime,
                 stu.lessonDuration || '',
                 rec.status,
                 rec.note || '',
                 rec.annotation ? 'Yes' : 'No',
-                totals.present,
-                totals.absent,
-                totals.replacement,
-                totals.pendingReplacement
+                `${totals.currentCycleLessons}/${LESSONS_PER_MONTH}`,
+                totals.completedMonths,
+                totals.unscheduledMissed,
+                totals.scheduledCount,
+                totals.completedReplacementCount
               ]);
             });
           }
@@ -1790,9 +2357,13 @@
       function exportJSON() {
         const backup = {
           app: 'StudentAttendanceTracker',
+          version: 3,
+          appTitle: state.appTitle,
+          lessonsPerMonth: LESSONS_PER_MONTH,
           exportedAt: new Date().toISOString(),
           students: state.students,
-          records: state.records
+          records: state.records,
+          replacements: state.replacements
         };
         triggerDownload(`attendance_backup_${getTodayISO()}.json`, JSON.stringify(backup, null, 2), 'application/json');
         showToast('JSON backup exported');
@@ -1813,8 +2384,12 @@
               'Restore Backup?',
               `Replace current roster (${state.students.length} students) with backup (${parsed.students.length} students)?`,
               () => {
-                state.students = parsed.students;
+                if (parsed.appTitle) {
+                  applyAppTitle(parsed.appTitle);
+                }
+                state.students = normalizeStudents(parsed.students);
                 state.records = parsed.records;
+                state.replacements = parsed.replacements && typeof parsed.replacements === 'object' ? parsed.replacements : {};
                 saveData();
                 closeConfirm();
                 closeModal('toolsModal');
@@ -1837,6 +2412,22 @@
       // Event Listeners
       // =========================================================================
       function bindEvents() {
+        // Editable Header Title
+        const titleDisplayBtn = document.getElementById('appTitleDisplayBtn');
+        const titleInput = document.getElementById('appTitleInput');
+
+        titleDisplayBtn.addEventListener('click', startEditingAppTitle);
+        titleInput.addEventListener('blur', () => finishEditingAppTitle(true));
+        titleInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            finishEditingAppTitle(true);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            finishEditingAppTitle(false);
+          }
+        });
+
         document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
 
         document.getElementById('viewRosterBtn').addEventListener('click', () => setViewMode('roster'));
@@ -1886,6 +2477,12 @@
           renderStudentList();
         });
 
+        document.getElementById('replacementQueueSection').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-open-replacement]');
+          if (!btn) return;
+          openReplacementModal(btn.getAttribute('data-open-replacement'));
+        });
+
         const listContainer = document.getElementById('studentListContainer');
 
         listContainer.addEventListener('click', (e) => {
@@ -1894,6 +2491,15 @@
             const studentId = statusBtn.getAttribute('data-student-id');
             const newStatus = statusBtn.getAttribute('data-status');
             setAttendanceStatus(studentId, state.selectedDate, newStatus);
+            return;
+          }
+
+          const repBtn = e.target.closest('[data-open-replacement]');
+          if (repBtn) {
+            openReplacementModal(
+              repBtn.getAttribute('data-open-replacement'),
+              repBtn.getAttribute('data-missed-date') || ''
+            );
             return;
           }
 
@@ -1945,6 +2551,25 @@
             return;
           }
 
+          const repActionBtn = e.target.closest('[data-rep-action]');
+          if (repActionBtn) {
+            const action = repActionBtn.getAttribute('data-rep-action');
+            const stuId = repActionBtn.getAttribute('data-rep-student');
+            const repId = repActionBtn.getAttribute('data-rep-id');
+            if (action === 'complete') updateReplacementStatus(stuId, repId, 'completed');
+            else if (action === 'cancel') updateReplacementStatus(stuId, repId, 'cancelled');
+            return;
+          }
+
+          const openRepBtn = e.target.closest('[data-open-replacement]');
+          if (openRepBtn) {
+            openReplacementModal(
+              openRepBtn.getAttribute('data-open-replacement'),
+              openRepBtn.getAttribute('data-missed-date') || ''
+            );
+            return;
+          }
+
           const statusBtn = e.target.closest('[data-status]');
           if (statusBtn) {
             const studentId = statusBtn.getAttribute('data-student-id');
@@ -1971,6 +2596,25 @@
           if (noteInput) {
             const studentId = noteInput.getAttribute('data-note-student');
             setLessonNote(studentId, state.selectedDate, noteInput.value);
+          }
+        });
+
+        document.getElementById('replacementForm').addEventListener('submit', handleReplacementFormSubmit);
+
+        document.getElementById('studentReplacementsList').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-modal-rep-action]');
+          if (!btn) return;
+          const action = btn.getAttribute('data-modal-rep-action');
+          const repId = btn.getAttribute('data-rep-id');
+          const stuId = document.getElementById('replacementStudentId').value;
+          const missedDate = document.getElementById('replacementMissedDate').value;
+
+          if (action === 'complete') updateReplacementStatus(stuId, repId, 'completed');
+          else if (action === 'cancel') updateReplacementStatus(stuId, repId, 'cancelled');
+          else if (action === 'delete') removeReplacementItem(stuId, repId);
+
+          if (!document.getElementById('replacementModal').classList.contains('hidden')) {
+            openReplacementModal(stuId, missedDate);
           }
         });
 
@@ -2001,10 +2645,11 @@
         document.getElementById('clearAllDataBtn').addEventListener('click', () => {
           openConfirm(
             'Clear All Data?',
-            'This will permanently remove all students, lesson times, notes, and sketches on this device.',
+            'This will permanently remove all students, lesson times, replacement schedules, notes, and written pages on this device.',
             () => {
               state.students = [];
               state.records = {};
+              state.replacements = {};
               saveData();
               closeConfirm();
               closeModal('toolsModal');
@@ -2064,7 +2709,7 @@
           if (!annotationSession.studentId || !annotationSession.dateISO) return;
           setLessonAnnotation(annotationSession.studentId, annotationSession.dateISO, '');
           closeModal('annotationModal');
-          showToast('Saved sketch removed');
+          showToast('Written lesson notes deleted');
         });
       }
 
@@ -2072,6 +2717,7 @@
       // Bootstrap App
       // =========================================================================
       initTheme();
+      applyAppTitle(state.appTitle);
       loadData();
       bindEvents();
       renderAll();
