@@ -77,6 +77,9 @@
 
             <input id="appTitleInput" type="text" maxlength="40" aria-label="Edit app title"
               class="hidden w-full max-w-[220px] sm:max-w-xs px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+
+            <!-- Active Academic Year Pill -->
+            <span id="activeYearBadge" class="px-2 py-0.5 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold shrink-0"></span>
           </div>
           <p id="selectedDateReadable" class="text-xs font-medium text-slate-500 dark:text-zinc-400 mt-0.5 pl-10"></p>
         </div>
@@ -95,9 +98,9 @@
           <button id="openToolsBtn" type="button"
             class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition text-xs sm:text-sm font-semibold flex items-center gap-1.5">
             <svg class="w-4 h-4 text-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
             </svg>
-            <span>Export</span>
+            <span>DB & Export</span>
           </button>
 
           <button id="openAddStudentBtn" type="button"
@@ -159,6 +162,18 @@
 
   <!-- Main Content Container -->
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- New Year Rollover Prompt Banner (Appears automatically when calendar year advances past active year) -->
+    <section id="newYearBanner" class="hidden bg-iosBlue/10 dark:bg-iosBlue/20 border border-iosBlue/35 rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <div class="text-sm font-bold text-slate-900 dark:text-white" id="newYearBannerTitle">New Year Detected</div>
+        <p class="text-xs text-slate-600 dark:text-zinc-300" id="newYearBannerDesc">Archive past attendance & notes to backup and start a fresh year while keeping your student roster.</p>
+      </div>
+      <button id="bannerRolloverBtn" type="button"
+        class="shrink-0 px-4 py-2.5 rounded-xl bg-iosBlue text-white text-xs sm:text-sm font-bold hover:bg-blue-600 active:scale-95 transition shadow-xs">
+        Archive & Start Fresh Year
+      </button>
+    </section>
 
     <!-- Daily & Monthly Overview Strip -->
     <section class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5">
@@ -425,17 +440,49 @@
     </div>
   </div>
 
-  <!-- Export, Summary & Backup Modal -->
+  <!-- Database, Annual Rollover, Reports & Backup Modal -->
   <div id="toolsModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
     <div class="bg-white dark:bg-iosDarkCard w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200/80 dark:border-zinc-800 max-h-[92vh] overflow-y-auto space-y-5">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-zinc-800">
-        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Reports & Backup</h2>
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Database, Annual Rollover & Backup</h2>
+          <p id="dbStatusSummary" class="text-xs text-slate-500 dark:text-zinc-400">IndexedDB Storage Active</p>
+        </div>
         <button type="button" data-close-modal="toolsModal"
           class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:bg-slate-200">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
+      </div>
+
+      <!-- Annual Rollover & Year Management -->
+      <div class="p-4 rounded-2xl bg-iosBlue/10 dark:bg-iosBlue/15 border border-iosBlue/25 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-iosBlue dark:text-blue-400">Annual Rollover (1-Year Retention)</h3>
+            <p class="text-xs text-slate-600 dark:text-zinc-300 mt-0.5">
+              Archives the current year's attendance, notes & replacements to a backup file and starts a fresh year with your student roster intact.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="yearSwitchSelect" class="text-xs font-semibold text-slate-600 dark:text-zinc-300 shrink-0">Viewing Year:</label>
+          <select id="yearSwitchSelect"
+            class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+          </select>
+        </div>
+
+        <button id="startNewYearBtn" type="button"
+          class="w-full p-3 rounded-xl bg-iosBlue text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-blue-600 active:scale-[0.99] transition shadow-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span id="startNewYearBtnLabel">Backup & Start Fresh New Year</span>
+        </button>
+
+        <div id="archivedYearsList" class="space-y-1.5"></div>
       </div>
 
       <div class="space-y-2.5">
@@ -457,15 +504,15 @@
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            Download Full Attendance CSV
+            Download Active Year CSV
           </span>
           <span class="text-xs font-bold uppercase">.CSV</span>
         </button>
       </div>
 
       <div class="space-y-2.5">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">iPad / iPhone Backup & Restore</h3>
-        <p class="text-xs text-slate-500 dark:text-zinc-400">Export a JSON backup file to AirDrop or save to iCloud Drive, then import it on another device.</p>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">iPad / iPhone Full Database Backup & Restore</h3>
+        <p class="text-xs text-slate-500 dark:text-zinc-400">Export a full JSON database backup to AirDrop or iCloud Drive, or restore from a saved file.</p>
 
         <div class="grid grid-cols-2 gap-2.5">
           <button id="exportJsonBtn" type="button"
@@ -486,13 +533,8 @@
         </div>
       </div>
 
-      <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-iosDarkElevated/70 text-xs text-slate-600 dark:text-zinc-300 space-y-1">
-        <div class="font-bold text-slate-800 dark:text-white">Add to iPad / iPhone Home Screen</div>
-        <p>Open in Safari, tap the <strong>Share</strong> icon, and choose <strong>Add to Home Screen</strong> for a full-screen offline app experience.</p>
-      </div>
-
       <div class="pt-1 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between">
-        <span class="text-xs text-slate-500 dark:text-zinc-400">Reset demo or local records</span>
+        <span class="text-xs text-slate-500 dark:text-zinc-400">Reset local database</span>
         <button id="clearAllDataBtn" type="button"
           class="px-3 py-1.5 rounded-xl bg-iosRed/15 text-iosRed text-xs font-bold hover:bg-iosRed/25 active:scale-95 transition">
           Clear All Data
@@ -501,7 +543,7 @@
     </div>
   </div>
 
-  <!-- Large Apple Pencil / Touch Lesson Notes Writing Pad Modal (Supports Regular & Replacement Lessons) -->
+  <!-- Large Apple Pencil / Touch Lesson Notes Writing Pad Modal -->
   <div id="annotationModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs p-0 sm:p-3">
     <div class="bg-white dark:bg-iosDarkCard w-full max-w-4xl rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200/80 dark:border-zinc-800 flex flex-col max-h-[96vh] space-y-3">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-zinc-800 shrink-0">
@@ -611,10 +653,18 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'attendance_tracker_v4';
-      const V3_STORAGE_KEY = 'attendance_tracker_v3';
-      const V2_STORAGE_KEY = 'attendance_tracker_v2';
-      const LEGACY_STORAGE_KEY = 'ios_student_attendance_v1';
+      const IDB_NAME = 'StudioAttendanceDB';
+      const IDB_VERSION = 1;
+      const STORE_META = 'meta';
+      const STORE_STUDENTS = 'students';
+      const STORE_YEARS = 'year_data';
+
+      const LEGACY_KEYS = [
+        'attendance_tracker_v4',
+        'attendance_tracker_v3',
+        'attendance_tracker_v2',
+        'ios_student_attendance_v1'
+      ];
       const THEME_KEY = 'ios_student_attendance_theme';
       const VIEW_MODE_KEY = 'attendance_tracker_view_mode';
       const APP_TITLE_KEY = 'attendance_tracker_app_title';
@@ -622,11 +672,17 @@
       const DAYS_OF_WEEK = ['All', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const JS_DAY_TO_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+      let dbInstance = null;
+      let saveDebounceTimer = null;
+
       let state = {
         appTitle: localStorage.getItem(APP_TITLE_KEY) || 'Attendance',
+        activeYear: new Date().getFullYear(),
+        viewingYear: new Date().getFullYear(),
+        archivedYears: [], // [{ year, archivedAt, studentCount, recordCount }]
         students: [],
         records: {},
-        replacements: {}, // { [studentId]: [{ id, missedDate, date, time, duration, fee, status, note, annotation }] }
+        replacements: {},
         selectedDate: getTodayISO(),
         selectedDayFilter: 'All',
         selectedSubjectFilter: 'ALL',
@@ -636,11 +692,11 @@
       };
 
       const annotationSession = {
-        targetType: 'lesson', // 'lesson' | 'replacement'
+        targetType: 'lesson',
         studentId: null,
         dateISO: null,
         replacementId: null,
-        mode: 'pen', // 'pen' | 'eraser'
+        mode: 'pen',
         color: '#1E293B',
         size: 2,
         eraserSize: 22,
@@ -653,6 +709,143 @@
 
       let pendingConfirmCallback = null;
       let toastTimer = null;
+
+      // =========================================================================
+      // IndexedDB Layer (Asynchronous, High-Capacity Storage)
+      // =========================================================================
+      function openDatabase() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+          }
+          const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+          req.onupgradeneeded = function (e) {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_META)) {
+              db.createObjectStore(STORE_META, { keyPath: 'key' });
+            }
+            if (!db.objectStoreNames.contains(STORE_STUDENTS)) {
+              db.createObjectStore(STORE_STUDENTS, { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains(STORE_YEARS)) {
+              db.createObjectStore(STORE_YEARS, { keyPath: 'year' });
+            }
+          };
+          req.onsuccess = function (e) {
+            dbInstance = e.target.result;
+            resolve(dbInstance);
+          };
+          req.onerror = function (e) {
+            reject(e.target.error);
+          };
+        });
+      }
+
+      function idbGet(storeName, key) {
+        return new Promise((resolve, reject) => {
+          if (!dbInstance) return resolve(null);
+          const tx = dbInstance.transaction(storeName, 'readonly');
+          const store = tx.objectStore(storeName);
+          const req = store.get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function idbGetAll(storeName) {
+        return new Promise((resolve, reject) => {
+          if (!dbInstance) return resolve([]);
+          const tx = dbInstance.transaction(storeName, 'readonly');
+          const store = tx.objectStore(storeName);
+          const req = store.getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function idbPut(storeName, value) {
+        return new Promise((resolve, reject) => {
+          if (!dbInstance) return resolve();
+          const tx = dbInstance.transaction(storeName, 'readwrite');
+          const store = tx.objectStore(storeName);
+          const req = store.put(value);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function idbReplaceStudents(studentsList) {
+        return new Promise((resolve, reject) => {
+          if (!dbInstance) return resolve();
+          const tx = dbInstance.transaction(STORE_STUDENTS, 'readwrite');
+          const store = tx.objectStore(STORE_STUDENTS);
+          store.clear();
+          studentsList.forEach((stu) => store.put(stu));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      function idbDeleteYear(yearNum) {
+        return new Promise((resolve, reject) => {
+          if (!dbInstance) return resolve();
+          const tx = dbInstance.transaction(STORE_YEARS, 'readwrite');
+          tx.objectStore(STORE_YEARS).delete(Number(yearNum));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function persistAllToDB() {
+        try {
+          await idbPut(STORE_META, {
+            key: 'app_config',
+            appTitle: state.appTitle,
+            activeYear: state.activeYear,
+            archivedYears: state.archivedYears,
+            updatedAt: new Date().toISOString()
+          });
+          await idbReplaceStudents(state.students);
+          await idbPut(STORE_YEARS, {
+            year: Number(state.viewingYear),
+            records: state.records,
+            replacements: state.replacements,
+            updatedAt: new Date().toISOString()
+          });
+          updateStorageBadge();
+        } catch (err) {
+          console.error('IndexedDB save failed:', err);
+          showToast('Database write warning');
+        }
+      }
+
+      function scheduleSave(immediate = false) {
+        clearTimeout(saveDebounceTimer);
+        if (immediate) {
+          persistAllToDB();
+          return;
+        }
+        saveDebounceTimer = setTimeout(() => {
+          persistAllToDB();
+        }, 300);
+      }
+
+      async function updateStorageBadge() {
+        const el = document.getElementById('dbStatusSummary');
+        if (!el) return;
+        let estText = '';
+        if (navigator.storage && navigator.storage.estimate) {
+          try {
+            const est = await navigator.storage.estimate();
+            if (est.usage !== undefined) {
+              const mb = (est.usage / (1024 * 1024)).toFixed(2);
+              estText = ` • ${mb} MB used`;
+            }
+          } catch (e) {}
+        }
+        el.textContent = `IndexedDB Active • Year ${state.viewingYear}${state.viewingYear !== state.activeYear ? ' (Archived)' : ' (Current)'}${estText}`;
+      }
 
       // =========================================================================
       // Utility & Formatting Helpers
@@ -802,7 +995,7 @@
         toastTimer = setTimeout(() => {
           banner.classList.remove('opacity-100');
           banner.classList.add('opacity-0', 'pointer-events-none');
-        }, 2200);
+        }, 2400);
       }
 
       function openConfirm(title, message, onAccept, acceptLabel = 'Confirm', isDestructive = true) {
@@ -860,7 +1053,7 @@
         if (saveChanges) {
           const previous = state.appTitle;
           applyAppTitle(input.value);
-          saveData();
+          scheduleSave(true);
           if (state.appTitle !== previous) {
             showToast('Header title updated');
           }
@@ -870,7 +1063,7 @@
       }
 
       // =========================================================================
-      // Persistence & Initial Seeding
+      // Data Normalization, Migration & Annual Rollover
       // =========================================================================
       function normalizeStudents(list) {
         return (Array.isArray(list) ? list : []).map((stu) => ({
@@ -908,49 +1101,53 @@
         return out;
       }
 
-      function loadData() {
+      async function initDatabaseAndLoad() {
+        const currentCalendarYear = new Date().getFullYear();
+
         try {
-          const raw = localStorage.getItem(STORAGE_KEY)
-            || localStorage.getItem(V3_STORAGE_KEY)
-            || localStorage.getItem(V2_STORAGE_KEY)
-            || localStorage.getItem(LEGACY_STORAGE_KEY);
-          if (!raw) {
-            seedInitialData();
-            saveData();
-            return;
-          }
-          const parsed = JSON.parse(raw);
-          if (parsed.appTitle && !localStorage.getItem(APP_TITLE_KEY)) {
-            applyAppTitle(parsed.appTitle);
-          }
-          state.students = normalizeStudents(parsed.students);
-          state.records = parsed.records && typeof parsed.records === 'object' ? parsed.records : {};
-          state.replacements = normalizeReplacements(parsed.replacements);
-          if (!localStorage.getItem(STORAGE_KEY)) {
-            saveData();
+          await openDatabase();
+          const meta = await idbGet(STORE_META, 'app_config');
+          const dbStudents = await idbGetAll(STORE_STUDENTS);
+
+          if (meta) {
+            if (meta.appTitle) applyAppTitle(meta.appTitle);
+            state.activeYear = Number(meta.activeYear) || currentCalendarYear;
+            state.viewingYear = state.activeYear;
+            state.archivedYears = Array.isArray(meta.archivedYears) ? meta.archivedYears : [];
+            state.students = normalizeStudents(dbStudents);
+
+            const yearDoc = await idbGet(STORE_YEARS, state.viewingYear);
+            state.records = yearDoc?.records || {};
+            state.replacements = normalizeReplacements(yearDoc?.replacements);
+          } else {
+            // Migrate from localStorage if upgrading from v1-v4
+            let migrated = false;
+            for (const key of LEGACY_KEYS) {
+              const raw = localStorage.getItem(key);
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed.appTitle) applyAppTitle(parsed.appTitle);
+                state.activeYear = currentCalendarYear;
+                state.viewingYear = currentCalendarYear;
+                state.students = normalizeStudents(parsed.students);
+                state.records = parsed.records && typeof parsed.records === 'object' ? parsed.records : {};
+                state.replacements = normalizeReplacements(parsed.replacements);
+                migrated = true;
+                break;
+              }
+            }
+
+            if (!migrated) {
+              seedInitialData();
+            }
+            await persistAllToDB();
           }
         } catch (err) {
-          console.error('Error loading attendance data:', err);
+          console.error('Falling back to memory/localStorage:', err);
           seedInitialData();
         }
-      }
 
-      function saveData() {
-        try {
-          const payload = {
-            version: 4,
-            appTitle: state.appTitle,
-            lessonsPerMonth: LESSONS_PER_MONTH,
-            updatedAt: new Date().toISOString(),
-            students: state.students,
-            records: state.records,
-            replacements: state.replacements
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        } catch (err) {
-          console.error('Error saving attendance data:', err);
-          showToast('Storage full: could not save');
-        }
+        checkNewYearRolloverPrompt();
       }
 
       function seedInitialData() {
@@ -960,6 +1157,8 @@
         const s2Id = generateId();
         const s3Id = generateId();
 
+        state.activeYear = new Date().getFullYear();
+        state.viewingYear = state.activeYear;
         state.students = [
           {
             id: s1Id,
@@ -1007,8 +1206,106 @@
             [today]: { status: 'present', note: 'Completed Baroque piece hands together', annotation: '' }
           }
         };
-
         state.replacements = {};
+      }
+
+      function checkNewYearRolloverPrompt() {
+        const currentCalendarYear = new Date().getFullYear();
+        const banner = document.getElementById('newYearBanner');
+        if (currentCalendarYear > state.activeYear) {
+          document.getElementById('newYearBannerTitle').textContent = `Welcome to ${currentCalendarYear}! Ready to roll over ${state.activeYear}?`;
+          document.getElementById('newYearBannerDesc').textContent = `Save a full JSON backup of ${state.activeYear} and start ${currentCalendarYear} fresh with all ${state.students.length} students kept.`;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      async function switchViewingYear(targetYear) {
+        const yearNum = Number(targetYear);
+        if (!yearNum || yearNum === state.viewingYear) return;
+
+        // Flush current year changes before switching
+        await persistAllToDB();
+
+        const yearDoc = await idbGet(STORE_YEARS, yearNum);
+        state.viewingYear = yearNum;
+        state.records = yearDoc?.records || {};
+        state.replacements = normalizeReplacements(yearDoc?.replacements);
+
+        if (yearNum === new Date().getFullYear()) {
+          state.selectedDate = getTodayISO();
+        } else {
+          state.selectedDate = `${yearNum}-01-01`;
+        }
+
+        renderAll();
+        updateStorageBadge();
+        showToast(`Loaded ${yearNum} records`);
+      }
+
+      async function performAnnualRollover(targetNewYear) {
+        const oldYear = state.activeYear;
+        const newYear = Number(targetNewYear) || (oldYear + 1);
+
+        // 1. Export JSON backup of the closing year automatically
+        const recordCount = Object.values(state.records).reduce((sum, map) => sum + Object.keys(map || {}).length, 0);
+        const archivePayload = {
+          app: 'StudentAttendanceTracker',
+          type: 'AnnualArchiveBackup',
+          version: 5,
+          archivedYear: oldYear,
+          nextYear: newYear,
+          appTitle: state.appTitle,
+          exportedAt: new Date().toISOString(),
+          students: state.students,
+          records: state.records,
+          replacements: state.replacements
+        };
+        triggerDownload(
+          `attendance_archive_${oldYear}_backup.json`,
+          JSON.stringify(archivePayload, null, 2),
+          'application/json'
+        );
+
+        // 2. Save closing year into IndexedDB archive store
+        await idbPut(STORE_YEARS, {
+          year: Number(oldYear),
+          records: state.records,
+          replacements: state.replacements,
+          archivedAt: new Date().toISOString()
+        });
+
+        const existingArchiveIdx = state.archivedYears.findIndex((a) => Number(a.year) === Number(oldYear));
+        const archiveSummary = {
+          year: Number(oldYear),
+          archivedAt: new Date().toISOString(),
+          studentCount: state.students.length,
+          recordCount
+        };
+        if (existingArchiveIdx >= 0) {
+          state.archivedYears[existingArchiveIdx] = archiveSummary;
+        } else {
+          state.archivedYears.push(archiveSummary);
+        }
+
+        // 3. Reset attendance, replacements & written notes for the fresh year while keeping all students intact
+        state.activeYear = newYear;
+        state.viewingYear = newYear;
+        state.records = {};
+        state.replacements = {};
+        if (new Date().getFullYear() === newYear) {
+          state.selectedDate = getTodayISO();
+        } else {
+          state.selectedDate = `${newYear}-01-01`;
+        }
+
+        await persistAllToDB();
+        checkNewYearRolloverPrompt();
+        closeConfirm();
+        closeModal('toolsModal');
+        renderAll();
+        showToast(`${oldYear} backed up! Fresh ${newYear} started with ${state.students.length} students.`);
       }
 
       // =========================================================================
@@ -1068,7 +1365,7 @@
         }
 
         const stu = state.students.find((s) => s.id === studentId);
-        saveData();
+        scheduleSave(true);
         renderAll();
 
         if (newStatus === 'absent' && stu && stu.isRecurring) {
@@ -1088,7 +1385,7 @@
         } else {
           state.records[studentId][dateISO] = updated;
         }
-        saveData();
+        scheduleSave(false);
       }
 
       function setLessonAnnotation(studentId, dateISO, dataUrl) {
@@ -1103,7 +1400,7 @@
         } else {
           state.records[studentId][dateISO] = updated;
         }
-        saveData();
+        scheduleSave(true);
         renderAll();
       }
 
@@ -1134,7 +1431,7 @@
           createdAt: new Date().toISOString()
         });
 
-        saveData();
+        scheduleSave(true);
         renderAll();
         showToast(`Replacement scheduled (${formatShortDate(date)} ${formatLessonTime12h(time)})`);
       }
@@ -1143,14 +1440,14 @@
         const rep = getReplacementById(studentId, replacementId);
         if (!rep) return;
         rep.note = noteText;
-        saveData();
+        scheduleSave(false);
       }
 
       function setReplacementAnnotation(studentId, replacementId, dataUrl) {
         const rep = getReplacementById(studentId, replacementId);
         if (!rep) return;
         rep.annotation = dataUrl || '';
-        saveData();
+        scheduleSave(true);
         renderAll();
       }
 
@@ -1159,7 +1456,7 @@
         if (!rep) return;
 
         rep.status = nextStatus;
-        saveData();
+        scheduleSave(true);
         renderAll();
 
         if (nextStatus === 'completed') {
@@ -1173,7 +1470,7 @@
         const list = state.replacements[studentId];
         if (!Array.isArray(list)) return;
         state.replacements[studentId] = list.filter((r) => r.id !== replacementId);
-        saveData();
+        scheduleSave(true);
         renderAll();
         showToast('Replacement entry removed');
       }
@@ -1224,6 +1521,21 @@
           monthlyFee,
           lessonFee
         };
+      }
+
+      function computeTotalsCache() {
+        const map = {};
+        let totalUnscheduledMissedAll = 0;
+        let totalMonthlyFeesAll = 0;
+
+        state.students.forEach((stu) => {
+          const t = getStudentTotals(stu.id);
+          map[stu.id] = t;
+          totalUnscheduledMissedAll += t.unscheduledMissed;
+          totalMonthlyFeesAll += t.monthlyFee;
+        });
+
+        return { map, totalUnscheduledMissedAll, totalMonthlyFeesAll };
       }
 
       function getFilteredStudents() {
@@ -1309,6 +1621,15 @@
         document.getElementById('selectedDateReadable').textContent = formatReadableDate(state.selectedDate);
         const dateWeekday = getShortWeekday(state.selectedDate);
         document.getElementById('matchDateDayBtn').textContent = `${dateWeekday} Only`;
+
+        const yearBadge = document.getElementById('activeYearBadge');
+        if (state.viewingYear !== state.activeYear) {
+          yearBadge.textContent = `${state.viewingYear} Archive`;
+          yearBadge.className = 'px-2 py-0.5 rounded-lg bg-iosOrange/20 text-amber-700 dark:text-iosOrange text-xs font-bold shrink-0';
+        } else {
+          yearBadge.textContent = `${state.activeYear}`;
+          yearBadge.className = 'px-2 py-0.5 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold shrink-0';
+        }
       }
 
       function renderDayFilterTabs() {
@@ -1336,13 +1657,13 @@
           }).join('');
       }
 
-      function renderReplacementQueue() {
+      function renderReplacementQueue(totalsCache) {
         const section = document.getElementById('replacementQueueSection');
         const rows = [];
 
         state.students.forEach((stu) => {
-          const totals = getStudentTotals(stu.id);
-          if (totals.unscheduledMissed > 0 || totals.scheduledCount > 0) {
+          const totals = totalsCache.map[stu.id];
+          if (totals && (totals.unscheduledMissed > 0 || totals.scheduledCount > 0)) {
             rows.push({ student: stu, totals });
           }
         });
@@ -1359,7 +1680,7 @@
             <div>
               <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-iosOrange"></span>
-                <span>Replacement Classes & Missed Lessons</span>
+                <span>Replacement Classes & Missed Lessons (${state.viewingYear})</span>
               </h2>
               <p class="text-xs text-slate-500 dark:text-zinc-400">Schedule replacements, write notes, and deduct from missed lessons (4 lessons = 1 month)</p>
             </div>
@@ -1402,19 +1723,11 @@
         `;
       }
 
-      function renderStudentList() {
+      function renderStudentList(totalsCache) {
         const container = document.getElementById('studentListContainer');
         const filtered = getFilteredStudents();
 
-        let totalUnscheduledMissedAll = 0;
-        let totalMonthlyFeesAll = 0;
-        state.students.forEach((stu) => {
-          const t = getStudentTotals(stu.id);
-          totalUnscheduledMissedAll += t.unscheduledMissed;
-          totalMonthlyFeesAll += t.monthlyFee;
-        });
-
-        document.getElementById('statMonthlyFees').textContent = formatRM(totalMonthlyFeesAll);
+        document.getElementById('statMonthlyFees').textContent = formatRM(totalsCache.totalMonthlyFeesAll);
 
         if (state.viewMode === 'roster') {
           let presentCount = 0;
@@ -1429,7 +1742,7 @@
           document.getElementById('statShown').textContent = filtered.length;
           document.getElementById('statPresent').textContent = presentCount;
           document.getElementById('statAbsent').textContent = absentCount;
-          document.getElementById('statMissedPool').textContent = totalUnscheduledMissedAll;
+          document.getElementById('statMissedPool').textContent = totalsCache.totalUnscheduledMissedAll;
         }
 
         if (state.students.length === 0) {
@@ -1463,7 +1776,7 @@
 
         container.innerHTML = filtered.map((stu) => {
           const rec = getRecord(stu.id, state.selectedDate);
-          const totals = getStudentTotals(stu.id);
+          const totals = totalsCache.map[stu.id];
           const formattedTime = formatLessonTime12h(stu.lessonTime);
           const timeLabel = formattedTime
             ? `${formattedTime}${stu.lessonDuration ? ` (${escapeHTML(stu.lessonDuration)})` : ''}`
@@ -1558,7 +1871,6 @@
                 </button>
               ` : ''}
 
-              <!-- Primary Handwritten Lesson Notes Button & Preview -->
               <div class="space-y-2 pt-0.5">
                 <button type="button" data-annotate-student="${stu.id}"
                   class="w-full py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99] ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-iosBlue/10 text-iosBlue dark:text-blue-400 hover:bg-iosBlue/20'}">
@@ -1591,7 +1903,7 @@
         }).join('');
       }
 
-      function renderScheduleView() {
+      function renderScheduleView(totalsCache) {
         const container = document.getElementById('scheduleViewContainer');
         const dateWeekday = getShortWeekday(state.selectedDate);
 
@@ -1653,15 +1965,7 @@
           return a.student.name.localeCompare(b.student.name);
         });
 
-        let totalUnscheduledMissedAll = 0;
-        let totalMonthlyFeesAll = 0;
-        state.students.forEach((stu) => {
-          const t = getStudentTotals(stu.id);
-          totalUnscheduledMissedAll += t.unscheduledMissed;
-          totalMonthlyFeesAll += t.monthlyFee;
-        });
-
-        document.getElementById('statMonthlyFees').textContent = formatRM(totalMonthlyFeesAll);
+        document.getElementById('statMonthlyFees').textContent = formatRM(totalsCache.totalMonthlyFeesAll);
 
         if (state.viewMode === 'schedule') {
           let presentCount = 0;
@@ -1676,7 +1980,7 @@
           document.getElementById('statShown').textContent = timedStudents.length;
           document.getElementById('statPresent').textContent = presentCount;
           document.getElementById('statAbsent').textContent = absentCount;
-          document.getElementById('statMissedPool').textContent = totalUnscheduledMissedAll;
+          document.getElementById('statMissedPool').textContent = totalsCache.totalUnscheduledMissedAll;
         }
 
         const totalOccupiedMinutes = timedStudents.reduce((acc, item) => acc + item.durationMin, 0);
@@ -1834,7 +2138,7 @@
               `);
             } else {
               const rec = getRecord(stu.id, state.selectedDate);
-              const totals = getStudentTotals(stu.id);
+              const totals = totalsCache.map[stu.id];
               let statusAccentClass = 'border-l-iosBlue';
               let statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400 text-[11px] font-bold">Unmarked</span>';
 
@@ -1987,14 +2291,60 @@
         container.innerHTML = headerHtml + timelineHtml + untimedHtml;
       }
 
+      function renderToolsYearControls() {
+        const yearSelect = document.getElementById('yearSwitchSelect');
+        if (!yearSelect) return;
+
+        const yearSet = new Set([state.activeYear, state.viewingYear]);
+        state.archivedYears.forEach((a) => yearSet.add(Number(a.year)));
+        const sortedYears = Array.from(yearSet).sort((a, b) => b - a);
+
+        yearSelect.innerHTML = sortedYears.map((yr) => {
+          const isCurrent = yr === state.activeYear;
+          const label = isCurrent ? `${yr} (Current Active Year)` : `${yr} (Archived Year)`;
+          return `<option value="${yr}" ${yr === state.viewingYear ? 'selected' : ''}>${label}</option>`;
+        }).join('');
+
+        const nextYear = Math.max(state.activeYear + 1, new Date().getFullYear());
+        document.getElementById('startNewYearBtnLabel').textContent = `Backup ${state.activeYear} & Start Fresh ${nextYear}`;
+
+        const archiveListEl = document.getElementById('archivedYearsList');
+        if (state.archivedYears.length === 0) {
+          archiveListEl.innerHTML = `<p class="text-[11px] text-slate-500 dark:text-zinc-400">No archived years yet. At year-end, tap above to archive & reset logs while keeping all students.</p>`;
+        } else {
+          archiveListEl.innerHTML = state.archivedYears
+            .slice()
+            .sort((a, b) => b.year - a.year)
+            .map((a) => `
+              <div class="flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-white/80 dark:bg-iosDarkCard/80 border border-slate-200/70 dark:border-zinc-800">
+                <div>
+                  <span class="font-bold text-slate-900 dark:text-white">${a.year} Archive</span>
+                  <span class="text-slate-500 dark:text-zinc-400"> • ${a.recordCount} entries</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-switch-year="${a.year}"
+                    class="px-2 py-1 rounded-lg bg-iosBlue/15 text-iosBlue font-bold">Open</button>
+                  <button type="button" data-purge-archive-year="${a.year}"
+                    class="px-2 py-1 rounded-lg bg-iosRed/15 text-iosRed font-bold">Purge</button>
+                </div>
+              </div>
+            `).join('');
+        }
+      }
+
       function renderAll() {
+        const totalsCache = computeTotalsCache();
         renderViewToggle();
         renderDateHeader();
         renderDayFilterTabs();
         renderSubjectDropdown();
-        renderReplacementQueue();
-        renderStudentList();
-        renderScheduleView();
+        renderReplacementQueue(totalsCache);
+        if (state.viewMode === 'schedule') {
+          renderScheduleView(totalsCache);
+        } else {
+          renderStudentList(totalsCache);
+        }
+        renderToolsYearControls();
       }
 
       // =========================================================================
@@ -2097,7 +2447,7 @@
           showToast('Student added');
         }
 
-        saveData();
+        scheduleSave(true);
         closeModal('studentModal');
         renderAll();
       }
@@ -2109,12 +2459,12 @@
 
         openConfirm(
           `Delete ${stu.name}?`,
-          'This will remove the student and all their saved attendance and replacement records.',
+          'This will remove the student and their attendance and replacement records for the active year.',
           () => {
             state.students = state.students.filter((s) => s.id !== id);
             delete state.records[id];
             delete state.replacements[id];
-            saveData();
+            scheduleSave(true);
             closeConfirm();
             closeModal('studentModal');
             renderAll();
@@ -2349,7 +2699,7 @@
       function setupAnnotationCanvas(existingDataUrl) {
         const canvas = document.getElementById('annotationCanvas');
         const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
         canvas.width = Math.max(1, Math.floor(rect.width * dpr));
         canvas.height = Math.max(1, Math.floor(rect.height * dpr));
@@ -2495,7 +2845,7 @@
         if (!annotationSession.studentId) return;
         const canvas = document.getElementById('annotationCanvas');
         const hasContent = annotationSession.strokes.length > 0 || Boolean(annotationSession.baseImage);
-        const dataUrl = hasContent ? canvas.toDataURL('image/png') : '';
+        const dataUrl = hasContent ? canvas.toDataURL('image/webp', 0.82) : '';
 
         if (annotationSession.targetType === 'replacement' && annotationSession.replacementId) {
           setReplacementAnnotation(annotationSession.studentId, annotationSession.replacementId, dataUrl);
@@ -2507,7 +2857,7 @@
         }
 
         closeModal('annotationModal');
-        showToast('Lesson notes saved');
+        showToast('Lesson notes saved to database');
       }
 
       function deleteCurrentAnnotation() {
@@ -2532,7 +2882,7 @@
         const dateHeader = formatReadableDate(state.selectedDate);
         const lines = [
           `📋 *${state.appTitle} (${dateHeader})*`,
-          `_1 Month = ${LESSONS_PER_MONTH} Lessons_`,
+          `_Year ${state.viewingYear} • 1 Month = ${LESSONS_PER_MONTH} Lessons_`,
           ''
         ];
 
@@ -2586,7 +2936,7 @@
 
       function exportCSV() {
         const rows = [
-          ['Date', 'Student Name', 'Subject', 'Grade/Level', 'Monthly Fee (RM)', 'Per-Lesson Fee (RM)', 'Recurring', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Cycle (of 4)', 'Completed Months', 'Unscheduled Missed', 'Scheduled Replacements', 'Completed Replacements']
+          ['Year', 'Date', 'Student Name', 'Subject', 'Grade/Level', 'Monthly Fee (RM)', 'Per-Lesson Fee (RM)', 'Recurring', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Cycle (of 4)', 'Completed Months', 'Unscheduled Missed', 'Scheduled Replacements', 'Completed Replacements']
         ];
 
         state.students.forEach((stu) => {
@@ -2597,6 +2947,7 @@
 
           if (dates.length === 0) {
             rows.push([
+              state.viewingYear,
               '',
               stu.name,
               stu.subject,
@@ -2620,6 +2971,7 @@
             dates.forEach((dateISO) => {
               const rec = studentRecords[dateISO];
               rows.push([
+                state.viewingYear,
                 dateISO,
                 stu.name,
                 stu.subject,
@@ -2647,14 +2999,16 @@
           row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')
         ).join('\n');
 
-        triggerDownload(`attendance_report_${getTodayISO()}.csv`, csvString, 'text/csv;charset=utf-8;');
-        showToast('CSV report downloaded');
+        triggerDownload(`attendance_${state.viewingYear}_${getTodayISO()}.csv`, csvString, 'text/csv;charset=utf-8;');
+        showToast(`CSV (${state.viewingYear}) downloaded`);
       }
 
       function exportJSON() {
         const backup = {
           app: 'StudentAttendanceTracker',
-          version: 4,
+          version: 5,
+          activeYear: state.activeYear,
+          viewingYear: state.viewingYear,
           appTitle: state.appTitle,
           lessonsPerMonth: LESSONS_PER_MONTH,
           exportedAt: new Date().toISOString(),
@@ -2662,7 +3016,7 @@
           records: state.records,
           replacements: state.replacements
         };
-        triggerDownload(`attendance_backup_${getTodayISO()}.json`, JSON.stringify(backup, null, 2), 'application/json');
+        triggerDownload(`attendance_backup_${state.viewingYear}_${getTodayISO()}.json`, JSON.stringify(backup, null, 2), 'application/json');
         showToast('JSON backup exported');
       }
 
@@ -2677,21 +3031,23 @@
             if (!Array.isArray(parsed.students) || typeof parsed.records !== 'object') {
               throw new Error('Invalid backup format');
             }
+            const importYear = Number(parsed.viewingYear || parsed.archivedYear || parsed.activeYear || state.viewingYear);
             openConfirm(
-              'Restore Backup?',
-              `Replace current roster (${state.students.length} students) with backup (${parsed.students.length} students)?`,
-              () => {
+              `Restore ${importYear} Backup?`,
+              `Replace current roster (${state.students.length} students) and ${importYear} records with backup (${parsed.students.length} students)?`,
+              async () => {
                 if (parsed.appTitle) {
                   applyAppTitle(parsed.appTitle);
                 }
                 state.students = normalizeStudents(parsed.students);
+                state.viewingYear = importYear;
                 state.records = parsed.records;
                 state.replacements = normalizeReplacements(parsed.replacements);
-                saveData();
+                await persistAllToDB();
                 closeConfirm();
                 closeModal('toolsModal');
                 renderAll();
-                showToast('Backup restored successfully');
+                showToast('Backup restored to IndexedDB');
               },
               'Restore',
               false
@@ -2765,18 +3121,69 @@
 
         document.getElementById('searchInput').addEventListener('input', (e) => {
           state.searchQuery = e.target.value;
-          renderStudentList();
+          renderStudentList(computeTotalsCache());
         });
 
         document.getElementById('subjectFilterSelect').addEventListener('change', (e) => {
           state.selectedSubjectFilter = e.target.value;
-          renderStudentList();
+          renderStudentList(computeTotalsCache());
         });
 
         document.getElementById('replacementQueueSection').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-open-replacement]');
           if (!btn) return;
           openReplacementModal(btn.getAttribute('data-open-replacement'));
+        });
+
+        // Annual Rollover Triggers
+        const triggerRolloverDialog = () => {
+          const oldYear = state.activeYear;
+          const nextYear = Math.max(oldYear + 1, new Date().getFullYear());
+          openConfirm(
+            `Archive ${oldYear} & Start ${nextYear}?`,
+            `This will download a full JSON backup of ${oldYear}, keep all ${state.students.length} students (with their times & fees), and reset attendance/replacements to 0 for ${nextYear}.`,
+            () => performAnnualRollover(nextYear),
+            `Backup & Start ${nextYear}`,
+            false
+          );
+        };
+
+        document.getElementById('bannerRolloverBtn').addEventListener('click', triggerRolloverDialog);
+        document.getElementById('startNewYearBtn').addEventListener('click', triggerRolloverDialog);
+
+        document.getElementById('yearSwitchSelect').addEventListener('change', (e) => {
+          switchViewingYear(e.target.value);
+        });
+
+        document.getElementById('archivedYearsList').addEventListener('click', (e) => {
+          const switchBtn = e.target.closest('[data-switch-year]');
+          if (switchBtn) {
+            switchViewingYear(switchBtn.getAttribute('data-switch-year'));
+            closeModal('toolsModal');
+            return;
+          }
+          const purgeBtn = e.target.closest('[data-purge-archive-year]');
+          if (purgeBtn) {
+            const yr = Number(purgeBtn.getAttribute('data-purge-archive-year'));
+            openConfirm(
+              `Purge ${yr} Archive from Device?`,
+              `Remove stored ${yr} attendance and written notes from IndexedDB to free device space? (Make sure you saved the JSON backup first.)`,
+              async () => {
+                await idbDeleteYear(yr);
+                state.archivedYears = state.archivedYears.filter((a) => Number(a.year) !== yr);
+                if (state.viewingYear === yr) {
+                  await switchViewingYear(state.activeYear);
+                } else {
+                  await persistAllToDB();
+                  renderToolsYearControls();
+                }
+                closeConfirm();
+                showToast(`${yr} archive purged`);
+              },
+              'Purge Archive',
+              true
+            );
+          }
         });
 
         const listContainer = document.getElementById('studentListContainer');
@@ -2829,13 +3236,19 @@
           }
         });
 
+        listContainer.addEventListener('focusout', (e) => {
+          if (e.target.closest('[data-note-student]')) {
+            scheduleSave(true);
+          }
+        });
+
         const scheduleContainer = document.getElementById('scheduleViewContainer');
 
         scheduleContainer.addEventListener('click', (e) => {
           const scopeBtn = e.target.closest('[data-schedule-scope]');
           if (scopeBtn) {
             state.scheduleScope = scopeBtn.getAttribute('data-schedule-scope');
-            renderScheduleView();
+            renderScheduleView(computeTotalsCache());
             return;
           }
 
@@ -2914,6 +3327,12 @@
           }
         });
 
+        scheduleContainer.addEventListener('focusout', (e) => {
+          if (e.target.closest('[data-note-student]') || e.target.closest('[data-rep-note-student]')) {
+            scheduleSave(true);
+          }
+        });
+
         document.getElementById('replacementForm').addEventListener('submit', handleReplacementFormSubmit);
 
         const repListContainer = document.getElementById('studentReplacementsList');
@@ -2950,8 +3369,16 @@
           updateReplacementNote(stuId, noteInput.getAttribute('data-modal-rep-note-id'), noteInput.value);
         });
 
+        repListContainer.addEventListener('focusout', (e) => {
+          if (e.target.closest('[data-modal-rep-note-id]')) {
+            scheduleSave(true);
+          }
+        });
+
         document.getElementById('openAddStudentBtn').addEventListener('click', () => openStudentModal(null));
         document.getElementById('openToolsBtn').addEventListener('click', () => {
+          renderToolsYearControls();
+          updateStorageBadge();
           const modal = document.getElementById('toolsModal');
           modal.classList.remove('hidden');
           modal.classList.add('flex');
@@ -2978,11 +3405,12 @@
           openConfirm(
             'Clear All Data?',
             'This will permanently remove all students, lesson times, replacement schedules, fees, notes, and written pages on this device.',
-            () => {
+            async () => {
               state.students = [];
               state.records = {};
               state.replacements = {};
-              saveData();
+              state.archivedYears = [];
+              await persistAllToDB();
               closeConfirm();
               closeModal('toolsModal');
               renderAll();
@@ -3044,9 +3472,10 @@
       // =========================================================================
       initTheme();
       applyAppTitle(state.appTitle);
-      loadData();
       bindEvents();
-      renderAll();
+      initDatabaseAndLoad().then(() => {
+        renderAll();
+      });
     })();
   </script>
 </body>
