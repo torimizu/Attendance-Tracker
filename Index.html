@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Attendance" />
+  <meta name="theme-color" content="#007AFF" />
+  <title>Student Attendance Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            iosBlue: '#007AFF',
+            iosGreen: '#34C759',
+            iosRed: '#FF3B30',
+            iosOrange: '#FF9500',
+            iosPurple: '#AF52DE',
+            iosGrayBg: '#F2F2F7',
+            iosDarkBg: '#000000',
+            iosDarkCard: '#1C1C1E',
+            iosDarkElevated: '#2C2C2E',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar hiding for horizontal filter pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+    }
+    /* Prevent scroll/zoom gestures while drawing with Apple Pencil or finger */
+    .annotation-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body class="bg-iosGrayBg dark:bg-iosDarkBg text-slate-900 dark:text-slate-100 min-h-screen pb-24 transition-colors duration-200 selection:bg-iosBlue/20">
+
+  <!-- Sticky Top Navigation & Date Bar -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-iosDarkCard/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-zinc-800">
+    <div class="max-w-3xl mx-auto px-4 pt-3 pb-3">
+      <!-- App Title & Top Actions -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-iosBlue text-white shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+            </span>
+            Attendance
+          </h1>
+          <p id="selectedDateReadable" class="text-xs font-medium text-slate-500 dark:text-zinc-400 mt-0.5 pl-10"></p>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Theme Toggle -->
+          <button id="themeToggleBtn" type="button" aria-label="Toggle Dark Mode"
+            class="p-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition">
+            <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+
+          <!-- Export & Backup Modal Trigger -->
+          <button id="openToolsBtn" type="button"
+            class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Export</span>
+          </button>
+
+          <!-- Add Student Button -->
+          <button id="openAddStudentBtn" type="button"
+            class="px-3.5 py-2.5 rounded-xl bg-iosBlue text-white hover:bg-blue-600 active:scale-95 transition text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Student</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Date Navigator & Roster/Schedule View Switcher -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-iosDarkElevated p-1.5 rounded-2xl flex-1">
+          <button id="prevDayBtn" type="button" aria-label="Previous Day"
+            class="p-2 rounded-xl bg-white dark:bg-iosDarkCard text-slate-700 dark:text-zinc-200 shadow-sm hover:bg-slate-50 dark:hover:bg-zinc-800 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-2 flex-1 justify-center">
+            <input id="datePickerInput" type="date"
+              class="bg-transparent text-sm sm:text-base font-semibold text-slate-900 dark:text-white focus:outline-none text-center cursor-pointer" />
+            <button id="todayBtn" type="button"
+              class="px-2.5 py-1 rounded-lg bg-iosBlue/15 text-iosBlue dark:bg-iosBlue/25 dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 active:scale-95 transition">
+              Today
+            </button>
+          </div>
+
+          <button id="nextDayBtn" type="button" aria-label="Next Day"
+            class="p-2 rounded-xl bg-white dark:bg-iosDarkCard text-slate-700 dark:text-zinc-200 shadow-sm hover:bg-slate-50 dark:hover:bg-zinc-800 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- iOS Segmented View Toggle (Roster vs Schedule) -->
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-iosDarkElevated p-1.5 rounded-2xl sm:w-56 shrink-0" role="tablist" aria-label="View Mode">
+          <button id="viewRosterBtn" type="button" role="tab" aria-selected="true"
+            class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95 bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-xs">
+            <svg class="w-4 h-4 text-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span>Roster</span>
+          </button>
+          <button id="viewScheduleBtn" type="button" role="tab" aria-selected="false"
+            class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95 text-slate-600 dark:text-zinc-300">
+            <svg class="w-4 h-4 text-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Schedule</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- Daily Overview Strip -->
+    <section class="grid grid-cols-4 gap-2 sm:gap-3">
+      <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm">
+        <div id="statShownLabel" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Shown</div>
+        <div id="statShown" class="text-lg sm:text-xl font-bold mt-0.5 text-slate-900 dark:text-white">0</div>
+      </div>
+      <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-iosGreen">Present</div>
+        <div id="statPresent" class="text-lg sm:text-xl font-bold mt-0.5 text-iosGreen">0</div>
+      </div>
+      <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-iosRed">Absent</div>
+        <div id="statAbsent" class="text-lg sm:text-xl font-bold mt-0.5 text-iosRed">0</div>
+      </div>
+      <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-iosOrange">Replace</div>
+        <div id="statReplacement" class="text-lg sm:text-xl font-bold mt-0.5 text-iosOrange">0</div>
+      </div>
+    </section>
+
+    <!-- Day-of-Week Filter Tabs & Search/Subject Filter -->
+    <section id="filterControlsSection" class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm space-y-3">
+      <!-- Day Filter Pills -->
+      <div class="flex items-center justify-between gap-2">
+        <div id="dayFilterTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
+          <!-- Populated dynamically -->
+        </div>
+        <button id="matchDateDayBtn" type="button" title="Filter by selected date's weekday"
+          class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
+          Date's Day
+        </button>
+      </div>
+
+      <!-- Search & Subject Filter -->
+      <div class="flex flex-col sm:flex-row gap-2">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search student, grade, or note..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+        </div>
+        <select id="subjectFilterSelect"
+          class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium text-slate-800 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-iosBlue sm:w-44">
+          <option value="ALL">All Subjects</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Student Attendance Cards List (Roster View) -->
+    <section id="studentListContainer" class="space-y-3">
+      <!-- Rendered dynamically -->
+    </section>
+
+    <!-- Daily Timetable / Schedule View -->
+    <section id="scheduleViewContainer" class="hidden space-y-4">
+      <!-- Rendered dynamically -->
+    </section>
+
+  </main>
+
+  <!-- Add / Edit Student Modal -->
+  <div id="studentModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-iosDarkCard w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200/80 dark:border-zinc-800 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-zinc-800">
+        <h2 id="studentModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">Add Student</h2>
+        <button type="button" data-close-modal="studentModal"
+          class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:bg-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="studentForm" class="space-y-4 mt-4">
+        <input type="hidden" id="editStudentId" />
+
+        <div>
+          <label for="studentNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Student Name *</label>
+          <input id="studentNameInput" type="text" required placeholder="e.g., Joo Yan"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="studentSubjectInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Instrument / Subject *</label>
+            <input id="studentSubjectInput" type="text" list="subjectSuggestions" required placeholder="e.g., Piano, Violin, Theory"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            <datalist id="subjectSuggestions">
+              <option value="Piano"></option>
+              <option value="Violin"></option>
+              <option value="Theory"></option>
+              <option value="Piano & Theory"></option>
+              <option value="Guitar"></option>
+              <option value="Vocal"></option>
+            </datalist>
+          </div>
+
+          <div>
+            <label for="studentGradeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Grade / Level</label>
+            <input id="studentGradeInput" type="text" placeholder="e.g., Grade 5 / Beginner"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+        </div>
+
+        <div>
+          <label for="studentDaySelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Scheduled Lesson Day</label>
+          <select id="studentDaySelect"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+            <option value="Mon">Monday (Mon)</option>
+            <option value="Tue">Tuesday (Tue)</option>
+            <option value="Wed">Wednesday (Wed)</option>
+            <option value="Thu">Thursday (Thu)</option>
+            <option value="Fri">Friday (Fri)</option>
+            <option value="Sat">Saturday (Sat)</option>
+            <option value="Sun">Sunday (Sun)</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="studentTimeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Lesson Start Time</label>
+            <input id="studentTimeInput" type="time"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+
+          <div>
+            <label for="studentDurationSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Duration</label>
+            <select id="studentDurationSelect"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+              <option value="">Not specified</option>
+              <option value="30m">30 mins</option>
+              <option value="45m">45 mins</option>
+              <option value="60m">60 mins</option>
+              <option value="90m">90 mins</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="studentNotesInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Student Notes (Optional)</label>
+          <textarea id="studentNotesInput" rows="2" placeholder="e.g., 4:30 PM slot, exam preparation, parent contact..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-2">
+          <button id="deleteStudentBtn" type="button"
+            class="hidden px-4 py-2.5 rounded-xl bg-iosRed/15 text-iosRed font-semibold text-sm hover:bg-iosRed/25 active:scale-95 transition">
+            Delete Student
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" data-close-modal="studentModal"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-300 font-semibold text-sm">
+              Cancel
+            </button>
+            <button type="submit"
+              class="px-5 py-2.5 rounded-xl bg-iosBlue text-white font-semibold text-sm hover:bg-blue-600 active:scale-95 transition shadow-sm">
+              Save Student
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Export, Summary & Backup Modal -->
+  <div id="toolsModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-iosDarkCard w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200/80 dark:border-zinc-800 max-h-[92vh] overflow-y-auto space-y-5">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-zinc-800">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Reports & Backup</h2>
+        <button type="button" data-close-modal="toolsModal"
+          class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:bg-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Reports Section -->
+      <div class="space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Attendance Reports</h3>
+        <button id="copyWhatsappBtn" type="button"
+          class="w-full p-3.5 rounded-2xl bg-iosGreen/15 text-emerald-700 dark:text-iosGreen font-semibold text-sm flex items-center justify-between hover:bg-iosGreen/25 active:scale-[0.99] transition">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            Copy WhatsApp Summary (Selected Date & Totals)
+          </span>
+          <span class="text-xs font-bold uppercase">Copy</span>
+        </button>
+
+        <button id="exportCsvBtn" type="button"
+          class="w-full p-3.5 rounded-2xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 font-semibold text-sm flex items-center justify-between hover:bg-iosBlue/25 active:scale-[0.99] transition">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Download Full Attendance CSV
+          </span>
+          <span class="text-xs font-bold uppercase">.CSV</span>
+        </button>
+      </div>
+
+      <!-- Device Transfer / JSON Backup -->
+      <div class="space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">iPad / iPhone Backup & Restore</h3>
+        <p class="text-xs text-slate-500 dark:text-zinc-400">Export a JSON backup file to AirDrop or save to iCloud Drive, then import it on another device.</p>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="exportJsonBtn" type="button"
+            class="p-3 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated text-slate-800 dark:text-zinc-200 font-semibold text-sm hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-iosPurple" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export JSON
+          </button>
+
+          <label class="p-3 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated text-slate-800 dark:text-zinc-200 font-semibold text-sm hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4 text-iosOrange" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Import JSON
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Home Screen Tip -->
+      <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-iosDarkElevated/70 text-xs text-slate-600 dark:text-zinc-300 space-y-1">
+        <div class="font-bold text-slate-800 dark:text-white">Add to iPad / iPhone Home Screen</div>
+        <p>Open in Safari, tap the <strong>Share</strong> icon, and choose <strong>Add to Home Screen</strong> for a full-screen offline app experience.</p>
+      </div>
+
+      <!-- Clear Sample / All Data -->
+      <div class="pt-1 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+        <span class="text-xs text-slate-500 dark:text-zinc-400">Reset demo or local records</span>
+        <button id="clearAllDataBtn" type="button"
+          class="px-3 py-1.5 rounded-xl bg-iosRed/15 text-iosRed text-xs font-bold hover:bg-iosRed/25 active:scale-95 transition">
+          Clear All Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apple Pencil / Touch Handwriting Annotation Modal -->
+  <div id="annotationModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-iosDarkCard w-full max-w-2xl rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200/80 dark:border-zinc-800 space-y-3">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-zinc-800">
+        <div>
+          <h2 id="annotationModalTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Lesson Annotation</h2>
+          <p id="annotationModalSubtitle" class="text-xs text-slate-500 dark:text-zinc-400">Draw with Apple Pencil, finger, or mouse</p>
+        </div>
+        <button type="button" data-close-modal="annotationModal"
+          class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:bg-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Pen Colors, Stroke Sizes & Canvas Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 dark:bg-iosDarkElevated p-2 rounded-2xl">
+        <!-- Color Presets -->
+        <div class="flex items-center gap-1.5" id="penColorGroup">
+          <button type="button" data-pen-color="#1E293B" aria-label="Ink Black"
+            class="w-7 h-7 rounded-full bg-slate-800 ring-2 ring-offset-2 ring-iosBlue dark:ring-offset-iosDarkElevated transition"></button>
+          <button type="button" data-pen-color="#007AFF" aria-label="Blue Pen"
+            class="w-7 h-7 rounded-full bg-iosBlue transition"></button>
+          <button type="button" data-pen-color="#FF3B30" aria-label="Red Pen"
+            class="w-7 h-7 rounded-full bg-iosRed transition"></button>
+          <button type="button" data-pen-color="#34C759" aria-label="Green Pen"
+            class="w-7 h-7 rounded-full bg-iosGreen transition"></button>
+        </div>
+
+        <!-- Stroke Width Presets -->
+        <div class="flex items-center gap-1 bg-white dark:bg-iosDarkCard p-1 rounded-xl" id="penSizeGroup">
+          <button type="button" data-pen-size="2"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-iosBlue text-white transition">Fine</button>
+          <button type="button" data-pen-size="4.5"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 transition">Medium</button>
+          <button type="button" data-pen-size="11" data-pen-alpha="0.35"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 transition">Highlight</button>
+        </div>
+
+        <!-- Undo & Clear -->
+        <div class="flex items-center gap-1.5">
+          <button id="undoStrokeBtn" type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard text-slate-700 dark:text-zinc-200 text-xs font-bold shadow-2xs hover:bg-slate-50 active:scale-95 transition">
+            Undo
+          </button>
+          <button id="clearCanvasBtn" type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-iosRed/15 text-iosRed text-xs font-bold hover:bg-iosRed/25 active:scale-95 transition">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Drawing Surface -->
+      <div class="relative w-full h-64 sm:h-80 rounded-2xl overflow-hidden border-2 border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] shadow-inner">
+        <canvas id="annotationCanvas" class="annotation-canvas w-full h-full block"></canvas>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="removeSavedAnnotationBtn" type="button"
+          class="hidden px-3.5 py-2.5 rounded-xl bg-iosRed/15 text-iosRed text-xs sm:text-sm font-semibold hover:bg-iosRed/25 active:scale-95 transition">
+          Remove Saved Sketch
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" data-close-modal="annotationModal"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-300 text-xs sm:text-sm font-semibold">
+            Cancel
+          </button>
+          <button id="saveAnnotationBtn" type="button"
+            class="px-5 py-2.5 rounded-xl bg-iosBlue text-white text-xs sm:text-sm font-semibold hover:bg-blue-600 active:scale-95 transition shadow-sm">
+            Save Annotation
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Dialog (Replaces native confirm()) -->
+  <div id="confirmDialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-iosDarkCard w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-zinc-800 text-center space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900 dark:text-white">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 dark:text-zinc-300"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="confirmCancelBtn" type="button"
+          class="py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 font-semibold text-sm">
+          Cancel
+        </button>
+        <button id="confirmAcceptBtn" type="button"
+          class="py-2.5 rounded-xl bg-iosRed text-white font-semibold text-sm">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900/95 dark:bg-zinc-800/95 text-white text-xs sm:text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-200 flex items-center gap-2 whitespace-nowrap">
+    <span id="toastText">Saved</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. Constants & Application State
+      // =========================================================================
+      const STORAGE_KEY = 'attendance_tracker_v2';
+      const LEGACY_STORAGE_KEY = 'ios_student_attendance_v1';
+      const THEME_KEY = 'ios_student_attendance_theme';
+      const VIEW_MODE_KEY = 'attendance_tracker_view_mode';
+      const DAYS_OF_WEEK = ['All', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const JS_DAY_TO_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+      let state = {
+        students: [],
+        // records structure: { [studentId]: { [YYYY-MM-DD]: { status: 'present'|'absent'|'replacement', note: '', annotation: 'data:image/png;base64,...' } } }
+        records: {},
+        selectedDate: getTodayISO(),
+        selectedDayFilter: 'All',
+        selectedSubjectFilter: 'ALL',
+        searchQuery: '',
+        viewMode: localStorage.getItem(VIEW_MODE_KEY) || 'roster', // 'roster' | 'schedule'
+        scheduleScope: 'day' // 'day' (scheduled for selected date's weekday) | 'all' (all students with times)
+      };
+
+      let pendingConfirmCallback = null;
+// ... existing code ... -->
+      function formatLessonTime12h(time24) {
+        if (!time24 || !time24.includes(':')) return '';
+        const [hourStr, minStr] = time24.split(':');
+        let hour = parseInt(hourStr, 10);
+        if (isNaN(hour)) return time24;
+        const suffix = hour >= 12 ? 'PM' : 'AM';
+        hour = hour % 12 || 12;
+        return `${hour}:${minStr} ${suffix}`;
+      }
+
+      function timeToMinutes(time24) {
+        if (!time24 || !time24.includes(':')) return null;
+        const [h, m] = time24.split(':').map(Number);
+        if (isNaN(h) || isNaN(m)) return null;
+        return h * 60 + m;
+      }
+
+      function minutesToTime24(totalMinutes) {
+        const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(totalMinutes)));
+        const h = String(Math.floor(clamped / 60)).padStart(2, '0');
+        const m = String(clamped % 60).padStart(2, '0');
+        return `${h}:${m}`;
+      }
+
+      function parseDurationMinutes(durationStr) {
+        if (!durationStr) return 45; // Default slot span if unspecified
+        const parsed = parseInt(durationStr, 10);
+        return isNaN(parsed) || parsed <= 0 ? 45 : parsed;
+      }
+
+      function formatMinutesSpan(mins) {
+        if (mins <= 0) return '0m';
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h > 0 && m > 0) return `${h}h ${m}m`;
+        if (h > 0) return `${h}h`;
+        return `${m}m`;
+      }
+
+      function parseDateISO(isoStr) {
+// ... existing code ... -->
+      // =========================================================================
+      // 3. Persistence (localStorage) & Initial Seeding
+      // =========================================================================
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (!raw) {
+            seedInitialData();
+            saveData();
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          state.students = Array.isArray(parsed.students) ? parsed.students : [];
+          state.records = parsed.records && typeof parsed.records === 'object' ? parsed.records : {};
+          if (!localStorage.getItem(STORAGE_KEY)) {
+            saveData();
+          }
+        } catch (err) {
+          console.error('Error loading attendance data:', err);
+          seedInitialData();
+        }
+      }
+
+      function saveData() {
+        try {
+          const payload = {
+            version: 2,
+            updatedAt: new Date().toISOString(),
+            students: state.students,
+            records: state.records
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          console.error('Error saving attendance data:', err);
+          showToast('Storage full: could not save');
+        }
+      }
+
+      function seedInitialData() {
+        const today = getTodayISO();
+        const todayDay = getShortWeekday(today);
+        const s1Id = generateId();
+        const s2Id = generateId();
+        const s3Id = generateId();
+
+        state.students = [
+          {
+            id: s1Id,
+            name: 'Joo Yan',
+            subject: 'Piano & Theory',
+            grade: 'Grade 5 Piano & Grade 3 Theory',
+            lessonDay: todayDay,
+            lessonTime: '14:00',
+            lessonDuration: '60m',
+            notes: 'Combined practical & theory session'
+          },
+          {
+            id: s2Id,
+            name: 'Max',
+            subject: 'Violin',
+            grade: 'Grade 3',
+            lessonDay: todayDay,
+            lessonTime: '15:30',
+            lessonDuration: '45m',
+            notes: 'Scales & sight-reading focus'
+          },
+          {
+            id: s3Id,
+            name: 'Chloe Tan',
+            subject: 'Music Theory',
+            grade: 'Grade 4',
+            lessonDay: todayDay === 'Sat' ? 'Sun' : 'Sat',
+            lessonTime: '10:30',
+            lessonDuration: '45m',
+            notes: 'Past-year cadence exercises'
+          }
+        ];
+
+        state.records = {
+          [s1Id]: {
+            [today]: { status: 'present', note: 'Completed Baroque piece hands together', annotation: '' }
+          }
+        };
+      }
+
+      // =========================================================================
+      // 4. Theme Handling (Light / Dark Mode)
+      // =========================================================================
+      function initTheme() {
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      }
+
+      // =========================================================================
+      // 5. Attendance Calculations & Mutations
+      // =========================================================================
+      function getRecord(studentId, dateISO) {
+        const raw = state.records[studentId]?.[dateISO];
+        return {
+          status: raw?.status || 'unmarked',
+          note: raw?.note || '',
+          annotation: raw?.annotation || ''
+        };
+      }
+
+      function isRecordEmpty(rec) {
+        return rec.status === 'unmarked' && !rec.note.trim() && !rec.annotation;
+      }
+
+      function setAttendanceStatus(studentId, dateISO, newStatus) {
+        if (!state.records[studentId]) {
+          state.records[studentId] = {};
+        }
+        const current = getRecord(studentId, dateISO);
+        const updated = { ...current, status: newStatus };
+
+        if (isRecordEmpty(updated)) {
+          delete state.records[studentId][dateISO];
+        } else {
+          state.records[studentId][dateISO] = updated;
+        }
+        saveData();
+        renderAll();
+      }
+
+      function setLessonNote(studentId, dateISO, noteText) {
+        if (!state.records[studentId]) {
+          state.records[studentId] = {};
+        }
+        const current = getRecord(studentId, dateISO);
+        const updated = { ...current, note: noteText };
+
+        if (isRecordEmpty(updated)) {
+          delete state.records[studentId][dateISO];
+        } else {
+          state.records[studentId][dateISO] = updated;
+        }
+        saveData();
+      }
+
+      function setLessonAnnotation(studentId, dateISO, dataUrl) {
+        if (!state.records[studentId]) {
+          state.records[studentId] = {};
+        }
+        const current = getRecord(studentId, dateISO);
+        const updated = { ...current, annotation: dataUrl || '' };
+
+        if (isRecordEmpty(updated)) {
+          delete state.records[studentId][dateISO];
+        } else {
+          state.records[studentId][dateISO] = updated;
+        }
+        saveData();
+        renderAll();
+      }
+
+      function getStudentTotals(studentId) {
+        const studentMap = state.records[studentId] || {};
+        let present = 0;
+        let absent = 0;
+        let replacement = 0;
+
+        Object.values(studentMap).forEach((entry) => {
+          if (entry.status === 'present') present++;
+          else if (entry.status === 'absent') absent++;
+          else if (entry.status === 'replacement') replacement++;
+        });
+
+        const pendingReplacement = absent - replacement;
+        return { present, absent, replacement, pendingReplacement };
+      }
+
+      function getFilteredStudents() {
+        const query = state.searchQuery.trim().toLowerCase();
+        const filtered = state.students.filter((stu) => {
+          // Day filter
+          if (state.selectedDayFilter !== 'All' && stu.lessonDay !== state.selectedDayFilter) {
+            return false;
+          }
+          // Subject filter
+          if (state.selectedSubjectFilter !== 'ALL' && stu.subject !== state.selectedSubjectFilter) {
+            return false;
+          }
+          // Search filter (matches name, subject, grade, time, student note, or date lesson note)
+          if (query) {
+            const lessonNote = getRecord(stu.id, state.selectedDate).note || '';
+            const formattedTime = formatLessonTime12h(stu.lessonTime);
+            const haystack = `${stu.name} ${stu.subject} ${stu.grade} ${stu.lessonTime || ''} ${formattedTime} ${stu.notes} ${lessonNote}`.toLowerCase();
+            if (!haystack.includes(query)) return false;
+          }
+          return true;
+        });
+
+        // Sort chronologically by lessonTime (timed students first, then alphabetical)
+        return filtered.sort((a, b) => {
+          const timeA = a.lessonTime || '';
+          const timeB = b.lessonTime || '';
+          if (timeA && timeB && timeA !== timeB) {
+            return timeA.localeCompare(timeB);
+          }
+          if (timeA && !timeB) return -1;
+          if (!timeA && timeB) return 1;
+          return a.name.localeCompare(b.name);
+        });
+      }
+
+      // =========================================================================
+      // 6. UI Rendering
+      // =========================================================================
+      function setViewMode(mode) {
+        state.viewMode = mode === 'schedule' ? 'schedule' : 'roster';
+        localStorage.setItem(VIEW_MODE_KEY, state.viewMode);
+        renderAll();
+      }
+
+      function renderViewToggle() {
+        const rosterBtn = document.getElementById('viewRosterBtn');
+        const scheduleBtn = document.getElementById('viewScheduleBtn');
+        const filterControls = document.getElementById('filterControlsSection');
+        const rosterContainer = document.getElementById('studentListContainer');
+        const scheduleContainer = document.getElementById('scheduleViewContainer');
+
+        const activeClasses = ['bg-white', 'dark:bg-iosDarkCard', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
+        const inactiveClasses = ['text-slate-600', 'dark:text-zinc-300'];
+
+        if (state.viewMode === 'schedule') {
+          scheduleBtn.classList.add(...activeClasses);
+          scheduleBtn.classList.remove(...inactiveClasses);
+          scheduleBtn.setAttribute('aria-selected', 'true');
+
+          rosterBtn.classList.remove(...activeClasses);
+          rosterBtn.classList.add(...inactiveClasses);
+          rosterBtn.setAttribute('aria-selected', 'false');
+
+          filterControls.classList.add('hidden');
+          rosterContainer.classList.add('hidden');
+          scheduleContainer.classList.remove('hidden');
+          document.getElementById('statShownLabel').textContent = 'Slots';
+        } else {
+          rosterBtn.classList.add(...activeClasses);
+          rosterBtn.classList.remove(...inactiveClasses);
+          rosterBtn.setAttribute('aria-selected', 'true');
+
+          scheduleBtn.classList.remove(...activeClasses);
+          scheduleBtn.classList.add(...inactiveClasses);
+          scheduleBtn.setAttribute('aria-selected', 'false');
+
+          filterControls.classList.remove('hidden');
+          rosterContainer.classList.remove('hidden');
+          scheduleContainer.classList.add('hidden');
+          document.getElementById('statShownLabel').textContent = 'Shown';
+        }
+      }
+
+      function renderDateHeader() {
+        document.getElementById('datePickerInput').value = state.selectedDate;
+        document.getElementById('selectedDateReadable').textContent = formatReadableDate(state.selectedDate);
+        const dateWeekday = getShortWeekday(state.selectedDate);
+        document.getElementById('matchDateDayBtn').textContent = `${dateWeekday} Only`;
+      }
+
+      function renderDayFilterTabs() {
+        const container = document.getElementById('dayFilterTabs');
+        container.innerHTML = DAYS_OF_WEEK.map((day) => {
+          const active = state.selectedDayFilter === day;
+          const classes = active
+            ? 'bg-iosBlue text-white shadow-xs'
+            : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700';
+          return `<button type="button" data-day-tab="${day}"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${classes}">${day}</button>`;
+        }).join('');
+      }
+
+      function renderSubjectDropdown() {
+        const select = document.getElementById('subjectFilterSelect');
+        const subjects = Array.from(new Set(state.students.map((s) => s.subject).filter(Boolean))).sort();
+        if (state.selectedSubjectFilter !== 'ALL' && !subjects.includes(state.selectedSubjectFilter)) {
+          state.selectedSubjectFilter = 'ALL';
+        }
+        select.innerHTML = `<option value="ALL">All Subjects (${state.students.length})</option>` +
+          subjects.map((subj) => {
+            const selected = state.selectedSubjectFilter === subj ? 'selected' : '';
+            return `<option value="${escapeHTML(subj)}" ${selected}>${escapeHTML(subj)}</option>`;
+          }).join('');
+      }
+
+      function renderStudentList() {
+        const container = document.getElementById('studentListContainer');
+        const filtered = getFilteredStudents();
+
+        if (state.viewMode === 'roster') {
+          // Update top overview counters for visible students on selected date
+          let presentCount = 0;
+          let absentCount = 0;
+          let replacementCount = 0;
+
+          filtered.forEach((stu) => {
+            const rec = getRecord(stu.id, state.selectedDate);
+            if (rec.status === 'present') presentCount++;
+            else if (rec.status === 'absent') absentCount++;
+            else if (rec.status === 'replacement') replacementCount++;
+          });
+
+          document.getElementById('statShown').textContent = filtered.length;
+          document.getElementById('statPresent').textContent = presentCount;
+          document.getElementById('statAbsent').textContent = absentCount;
+          document.getElementById('statReplacement').textContent = replacementCount;
+        }
+
+        if (state.students.length === 0) {
+      function renderScheduleView() {
+        const container = document.getElementById('scheduleViewContainer');
+        const dateWeekday = getShortWeekday(state.selectedDate);
+
+        // Determine candidate students based on scheduleScope ('day' vs 'all')
+        const scopedStudents = state.students.filter((stu) => {
+          if (state.scheduleScope === 'day') {
+            return stu.lessonDay === dateWeekday;
+          }
+          return true;
+        });
+
+        // Separate students with valid start times vs unscheduled/no time set
+        const timedStudents = [];
+        const untimedStudents = [];
+
+        scopedStudents.forEach((stu) => {
+          const startMin = timeToMinutes(stu.lessonTime);
+          if (startMin !== null) {
+            const durationMin = parseDurationMinutes(stu.lessonDuration);
+            timedStudents.push({
+              student: stu,
+              startMin,
+              endMin: startMin + durationMin,
+              durationMin,
+              hasExplicitDuration: Boolean(stu.lessonDuration)
+            });
+          } else {
+            untimedStudents.push(stu);
+          }
+        });
+
+        // Sort strictly chronologically by start time (and day/name tie-breakers)
+        timedStudents.sort((a, b) => {
+          if (a.startMin !== b.startMin) return a.startMin - b.startMin;
+          return a.student.name.localeCompare(b.student.name);
+        });
+
+        // Update top overview counters when Schedule View is active
+        if (state.viewMode === 'schedule') {
+          let presentCount = 0;
+          let absentCount = 0;
+          let replacementCount = 0;
+
+          scopedStudents.forEach((stu) => {
+            const rec = getRecord(stu.id, state.selectedDate);
+            if (rec.status === 'present') presentCount++;
+            else if (rec.status === 'absent') absentCount++;
+            else if (rec.status === 'replacement') replacementCount++;
+          });
+
+          document.getElementById('statShown').textContent = timedStudents.length;
+          document.getElementById('statPresent').textContent = presentCount;
+          document.getElementById('statAbsent').textContent = absentCount;
+          document.getElementById('statReplacement').textContent = replacementCount;
+        }
+
+        // Calculate total occupied minutes for the day
+        const totalOccupiedMinutes = timedStudents.reduce((acc, item) => acc + item.durationMin, 0);
+
+        // Schedule Header Control Card
+        const headerHtml = `
+          <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-3.5 border border-slate-200/70 dark:border-zinc-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  ${state.scheduleScope === 'day' ? `${dateWeekday} Timetable` : 'All Timed Lessons'}
+                </h2>
+                <span class="px-2 py-0.5 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">
+                  ${timedStudents.length} ${timedStudents.length === 1 ? 'Slot' : 'Slots'}${totalOccupiedMinutes > 0 ? ` • ${formatMinutesSpan(totalOccupiedMinutes)}` : ''}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                Sorted chronologically from earliest to latest lesson
+              </p>
+            </div>
+
+            <!-- Scope Switcher: Selected Day vs All Days -->
+            <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-iosDarkElevated p-1 rounded-xl sm:w-56 shrink-0">
+              <button type="button" data-schedule-scope="day"
+                class="py-1.5 px-2.5 rounded-lg text-xs font-bold transition ${state.scheduleScope === 'day' ? 'bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-zinc-300'}">
+                ${dateWeekday} Only
+              </button>
+              <button type="button" data-schedule-scope="all"
+                class="py-1.5 px-2.5 rounded-lg text-xs font-bold transition ${state.scheduleScope === 'all' ? 'bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-zinc-300'}">
+                All Days
+              </button>
+            </div>
+          </div>
+        `;
+
+        // Build chronological timeline rows with free gaps & overlap detection
+        let timelineHtml = '';
+
+        if (timedStudents.length === 0) {
+          timelineHtml = `
+            <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-8 text-center border border-slate-200/70 dark:border-zinc-800 space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-iosBlue/10 text-iosBlue mx-auto flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">No Timed Lessons Scheduled for ${dateWeekday}</h3>
+              <p class="text-sm text-slate-500 dark:text-zinc-400 max-w-sm mx-auto">
+                Add a student with a start time on ${dateWeekday}, or switch to <strong>All Days</strong> to inspect all timed lessons.
+              </p>
+              <div class="pt-1">
+                <button type="button" data-book-slot-day="${dateWeekday}" data-book-slot-time="14:00"
+                  class="px-4 py-2.5 rounded-xl bg-iosBlue text-white text-xs sm:text-sm font-semibold hover:bg-blue-600 active:scale-95 transition shadow-xs">
+                  + Book ${dateWeekday} Lesson Slot
+                </button>
+              </div>
+            </div>
+          `;
+        } else {
+          const items = [];
+          let maxEndSoFar = null;
+
+          timedStudents.forEach((slot, idx) => {
+            const stu = slot.student;
+            const rec = getRecord(stu.id, state.selectedDate);
+            const startFormatted = formatLessonTime12h(stu.lessonTime);
+            const endTime24 = minutesToTime24(slot.endMin);
+            const endFormatted = formatLessonTime12h(endTime24);
+
+            // Detect overlap with any previous slot that ends after this slot starts
+            const isOverlapping = maxEndSoFar !== null && slot.startMin < maxEndSoFar;
+
+            // Detect free gap between previous latest lesson end and this lesson start
+            if (maxEndSoFar !== null && slot.startMin > maxEndSoFar) {
+              const gapMinutes = slot.startMin - maxEndSoFar;
+              const gapStart24 = minutesToTime24(maxEndSoFar);
+              const gapStart12 = formatLessonTime12h(gapStart24);
+              const gapEnd12 = startFormatted;
+
+              items.push(`
+                <div class="relative flex items-center gap-3 pl-2 sm:pl-4 py-1">
+                  <div class="w-16 sm:w-20 shrink-0 text-right pr-2">
+                    <span class="text-[11px] font-medium text-slate-400 dark:text-zinc-500">${gapStart12}</span>
+                  </div>
+                  <div class="flex-1 flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl border border-dashed border-slate-300/90 dark:border-zinc-700 bg-slate-50/70 dark:bg-iosDarkElevated/40">
+                    <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                      <span><strong>${formatMinutesSpan(gapMinutes)} free</strong> (${gapStart12} – ${gapEnd12})</span>
+                    </div>
+                    <button type="button" data-book-slot-day="${dateWeekday}" data-book-slot-time="${gapStart24}"
+                      class="shrink-0 px-2.5 py-1 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold hover:bg-iosBlue/25 active:scale-95 transition">
+                      + Book Slot
+                    </button>
+                  </div>
+                </div>
+              `);
+            }
+
+            // Status styling for the occupied block border & badge
+            let statusAccentClass = 'border-l-iosBlue';
+            let statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400 text-[11px] font-bold">Unmarked</span>';
+
+            if (rec.status === 'present') {
+              statusAccentClass = 'border-l-iosGreen';
+              statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-iosGreen/15 text-emerald-700 dark:text-iosGreen text-[11px] font-bold">Present</span>';
+            } else if (rec.status === 'absent') {
+              statusAccentClass = 'border-l-iosRed';
+              statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-iosRed/15 text-iosRed text-[11px] font-bold">Absent</span>';
+            } else if (rec.status === 'replacement') {
+              statusAccentClass = 'border-l-iosOrange';
+              statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">Replace</span>';
+            }
+
+            const overlapBadgeHtml = isOverlapping
+              ? `<span class="px-2 py-0.5 rounded-md bg-iosRed/15 text-iosRed text-[11px] font-bold flex items-center gap-1">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                  </svg>
+                  Overlap
+                </span>`
+              : '';
+
+            const quickStatuses = [
+              { key: 'present', label: 'Present', activeClass: 'bg-iosGreen text-white shadow-2xs' },
+              { key: 'absent', label: 'Absent', activeClass: 'bg-iosRed text-white shadow-2xs' },
+              { key: 'replacement', label: 'Replace', activeClass: 'bg-iosOrange text-white shadow-2xs' }
+            ];
+
+            const quickStatusButtons = quickStatuses.map((st) => {
+              const isSelected = rec.status === st.key;
+              return `<button type="button" data-student-id="${stu.id}" data-status="${isSelected ? 'unmarked' : st.key}"
+                class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 ${isSelected ? st.activeClass : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700'}">
+                ${st.label}
+              </button>`;
+            }).join('');
+
+            items.push(`
+              <div class="relative flex items-stretch gap-3 pl-2 sm:pl-4">
+                <!-- Left Time Gutter -->
+                <div class="w-16 sm:w-20 shrink-0 text-right pr-2 pt-3 flex flex-col justify-between">
+                  <div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">${startFormatted}</div>
+                    <div class="text-[11px] font-medium text-slate-400 dark:text-zinc-500 mt-0.5">${endFormatted}</div>
+                  </div>
+                  ${idx < timedStudents.length - 1 ? '<div class="w-px flex-1 bg-slate-200 dark:bg-zinc-800 ml-auto mr-1 my-1.5"></div>' : ''}
+                </div>
+
+                <!-- Occupied Lesson Slot Card -->
+                <article class="flex-1 bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 border-l-4 ${statusAccentClass} shadow-xs space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="space-y-1">
+                      <div class="flex items-center flex-wrap gap-1.5">
+                        <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">
+                          ${startFormatted} – ${endFormatted} (${slot.durationMin}m${slot.hasExplicitDuration ? '' : ' est.'})
+                        </span>
+                        ${state.scheduleScope === 'all' ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">${escapeHTML(stu.lessonDay)}</span>` : ''}
+                        ${statusPillHtml}
+                        ${overlapBadgeHtml}
+                      </div>
+                      <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
+                      <p class="text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300">
+                        ${escapeHTML(stu.subject)}${stu.grade ? ` • <span class="text-slate-500 dark:text-zinc-400">${escapeHTML(stu.grade)}</span>` : ''}
+                      </p>
+                    </div>
+
+                    <button type="button" data-edit-student="${stu.id}" aria-label="Edit ${escapeHTML(stu.name)}"
+                      class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400 transition shrink-0">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <!-- Inline Quick Attendance & Pencil Sketch Controls -->
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div class="flex items-center gap-1.5">
+                      ${quickStatusButtons}
+                    </div>
+
+                    <button type="button" data-annotate-student="${stu.id}"
+                      class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700'}">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                      </svg>
+                      <span>${rec.annotation ? 'Edit Sketch' : 'Sketch'}</span>
+                    </button>
+                  </div>
+
+                  <!-- Inline Per-Lesson Note -->
+                  <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
+                    placeholder="Quick lesson note..."
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+
+                  ${rec.annotation ? `
+                    <div data-annotate-student="${stu.id}" role="button" tabindex="0"
+                      class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer">
+                      <img src="${rec.annotation}" alt="Handwritten note for ${escapeHTML(stu.name)}" class="w-full h-20 object-contain block" />
+                    </div>
+                  ` : ''}
+                </article>
+              </div>
+            `);
+
+            if (maxEndSoFar === null || slot.endMin > maxEndSoFar) {
+              maxEndSoFar = slot.endMin;
+            }
+          });
+
+          timelineHtml = `<div class="space-y-3">${items.join('')}</div>`;
+        }
+
+        // Unscheduled / No Time Set section at the bottom
+        let untimedHtml = '';
+        if (untimedStudents.length > 0) {
+          untimedHtml = `
+            <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/75 dark:border-zinc-800 shadow-xs space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">
+                  Unscheduled / No Time Set (${untimedStudents.length})
+                </h3>
+                <span class="text-[11px] text-slate-400 dark:text-zinc-500">Tap Assign Time to place on timetable</span>
+              </div>
+              <div class="divide-y divide-slate-100 dark:divide-zinc-800">
+                ${untimedStudents.map((stu) => `
+                  <div class="py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-sm font-bold text-slate-900 dark:text-white">${escapeHTML(stu.name)}</div>
+                      <div class="text-xs text-slate-500 dark:text-zinc-400">${escapeHTML(stu.subject)} • ${escapeHTML(stu.lessonDay)}</div>
+                    </div>
+                    <button type="button" data-edit-student="${stu.id}"
+                      class="px-3 py-1.5 rounded-xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 active:scale-95 transition">
+                      Assign Time
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        container.innerHTML = headerHtml + timelineHtml + untimedHtml;
+      }
+
+      function renderAll() {
+        renderViewToggle();
+        renderDateHeader();
+        renderDayFilterTabs();
+        renderSubjectDropdown();
+        renderStudentList();
+        renderScheduleView();
+      }
+
+      // =========================================================================
+      // 7. Student Modal Management (Add / Edit / Delete)
+      // =========================================================================
+      function openStudentModal(studentId = null, presetSlot = null) {
+        const modal = document.getElementById('studentModal');
+        const title = document.getElementById('studentModalTitle');
+        const deleteBtn = document.getElementById('deleteStudentBtn');
+
+        if (studentId) {
+          const stu = state.students.find((s) => s.id === studentId);
+          if (!stu) return;
+          title.textContent = 'Edit Student';
+          document.getElementById('editStudentId').value = stu.id;
+          document.getElementById('studentNameInput').value = stu.name;
+          document.getElementById('studentSubjectInput').value = stu.subject;
+          document.getElementById('studentGradeInput').value = stu.grade || '';
+          document.getElementById('studentDaySelect').value = stu.lessonDay || 'Sat';
+          document.getElementById('studentTimeInput').value = stu.lessonTime || '';
+          document.getElementById('studentDurationSelect').value = stu.lessonDuration || '';
+          document.getElementById('studentNotesInput').value = stu.notes || '';
+          deleteBtn.classList.remove('hidden');
+        } else {
+          title.textContent = 'Add Student';
+          document.getElementById('editStudentId').value = '';
+          document.getElementById('studentForm').reset();
+          document.getElementById('studentDaySelect').value = presetSlot?.day || getShortWeekday(state.selectedDate);
+          document.getElementById('studentTimeInput').value = presetSlot?.time || '';
+          document.getElementById('studentDurationSelect').value = '45m';
+          deleteBtn.classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function handleStudentFormSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('editStudentId').value;
+        const name = document.getElementById('studentNameInput').value.trim();
+        const subject = document.getElementById('studentSubjectInput').value.trim() || 'Lesson';
+        const grade = document.getElementById('studentGradeInput').value.trim();
+        const lessonDay = document.getElementById('studentDaySelect').value;
+        const lessonTime = document.getElementById('studentTimeInput').value;
+        const lessonDuration = document.getElementById('studentDurationSelect').value;
+        const notes = document.getElementById('studentNotesInput').value.trim();
+
+        if (!name) return;
+
+        if (id) {
+          const index = state.students.findIndex((s) => s.id === id);
+          if (index !== -1) {
+            state.students[index] = {
+              ...state.students[index],
+              name,
+              subject,
+              grade,
+              lessonDay,
+              lessonTime,
+              lessonDuration,
+              notes
+            };
+            showToast('Student updated');
+          }
+        } else {
+          state.students.push({
+            id: generateId(),
+            name,
+            subject,
+            grade,
+            lessonDay,
+            lessonTime,
+            lessonDuration,
+            notes
+          });
+          showToast('Student added');
+        }
+
+        saveData();
+        closeModal('studentModal');
+        renderAll();
+      }
+
+      function handleDeleteStudent() {
+        const id = document.getElementById('editStudentId').value;
+        const stu = state.students.find((s) => s.id === id);
+        if (!stu) return;
+
+        openConfirm(
+          `Delete ${stu.name}?`,
+          'This will remove the student and all their saved attendance records.',
+          () => {
+            state.students = state.students.filter((s) => s.id !== id);
+            delete state.records[id];
+            saveData();
+            closeConfirm();
+            closeModal('studentModal');
+            renderAll();
+            showToast('Student deleted');
+          },
+          'Delete',
+          true
+        );
+      }
+
+      // =========================================================================
+      // 7B. Apple Pencil / Touch Drawing Annotation Pad
+      // =========================================================================
+      function openAnnotationModal(studentId) {
+        const stu = state.students.find((s) => s.id === studentId);
+        if (!stu) return;
+
+        const rec = getRecord(studentId, state.selectedDate);
+        annotationSession.studentId = studentId;
+        annotationSession.dateISO = state.selectedDate;
+        annotationSession.strokes = [];
+        annotationSession.currentStroke = null;
+        annotationSession.isDrawing = false;
+        annotationSession.baseImage = null;
+
+        document.getElementById('annotationModalTitle').textContent = `${stu.name} • Lesson Sketch`;
+        document.getElementById('annotationModalSubtitle').textContent = `${formatReadableDate(state.selectedDate)} • Apple Pencil & Touch Ready`;
+
+        const removeBtn = document.getElementById('removeSavedAnnotationBtn');
+        if (rec.annotation) {
+          removeBtn.classList.remove('hidden');
+        } else {
+          removeBtn.classList.add('hidden');
+        }
+
+        const modal = document.getElementById('annotationModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        requestAnimationFrame(() => {
+          setupAnnotationCanvas(rec.annotation);
+        });
+      }
+
+      function setupAnnotationCanvas(existingDataUrl) {
+        const canvas = document.getElementById('annotationCanvas');
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        if (existingDataUrl) {
+          const img = new Image();
+          img.onload = function () {
+            annotationSession.baseImage = img;
+            redrawAnnotationCanvas();
+          };
+          img.src = existingDataUrl;
+        } else {
+          redrawAnnotationCanvas();
+        }
+      }
+
+      function drawRuledPaperBackground(ctx, width, height) {
+        ctx.fillStyle = '#FFFDF9';
+        ctx.fillRect(0, 0, width, height);
+
+        // Subtle ruled notebook lines for handwriting alignment
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1;
+        const lineSpacing = 28;
+        for (let y = lineSpacing; y < height; y += lineSpacing) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+      }
+
+      function redrawAnnotationCanvas() {
+        const canvas = document.getElementById('annotationCanvas');
+        const rect = canvas.getBoundingClientRect();
+        const ctx = canvas.getContext('2d');
+
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        drawRuledPaperBackground(ctx, rect.width, rect.height);
+
+        if (annotationSession.baseImage) {
+          ctx.drawImage(annotationSession.baseImage, 0, 0, rect.width, rect.height);
+        }
+
+        const allStrokes = annotationSession.currentStroke
+          ? [...annotationSession.strokes, annotationSession.currentStroke]
+          : annotationSession.strokes;
+
+        allStrokes.forEach((stroke) => {
+          if (!stroke.points.length) return;
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = stroke.color;
+          ctx.globalAlpha = stroke.alpha;
+
+          if (stroke.points.length === 1) {
+            const pt = stroke.points[0];
+            const radius = (stroke.size * (pt.pressure || 0.5)) / 2;
+            ctx.fillStyle = stroke.color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, Math.max(1, radius), 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            for (let i = 1; i < stroke.points.length; i++) {
+              const p0 = stroke.points[i - 1];
+              const p1 = stroke.points[i];
+              const pressureFactor = p1.pressure && p1.pressure > 0 ? (0.55 + p1.pressure * 0.9) : 1;
+              ctx.lineWidth = stroke.size * pressureFactor;
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y);
+              ctx.lineTo(p1.x, p1.y);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        });
+      }
+
+      function getCanvasCoords(e) {
+        const canvas = document.getElementById('annotationCanvas');
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+          pressure: e.pointerType === 'pen' ? e.pressure : 0.5
+        };
+      }
+
+      function handleCanvasPointerDown(e) {
+        e.preventDefault();
+        const canvas = document.getElementById('annotationCanvas');
+        canvas.setPointerCapture(e.pointerId);
+        annotationSession.isDrawing = true;
+        annotationSession.currentStroke = {
+          color: annotationSession.color,
+          size: annotationSession.size,
+          alpha: annotationSession.alpha,
+          points: [getCanvasCoords(e)]
+        };
+        redrawAnnotationCanvas();
+      }
+
+      function handleCanvasPointerMove(e) {
+        if (!annotationSession.isDrawing || !annotationSession.currentStroke) return;
+        e.preventDefault();
+        annotationSession.currentStroke.points.push(getCanvasCoords(e));
+        redrawAnnotationCanvas();
+      }
+
+      function handleCanvasPointerUp(e) {
+        if (!annotationSession.isDrawing) return;
+        e.preventDefault();
+        if (annotationSession.currentStroke) {
+          annotationSession.strokes.push(annotationSession.currentStroke);
+          annotationSession.currentStroke = null;
+        }
+        annotationSession.isDrawing = false;
+        redrawAnnotationCanvas();
+      }
+
+      function saveCurrentAnnotation() {
+        if (!annotationSession.studentId || !annotationSession.dateISO) return;
+        const canvas = document.getElementById('annotationCanvas');
+        const hasContent = annotationSession.strokes.length > 0 || Boolean(annotationSession.baseImage);
+
+        if (!hasContent) {
+          setLessonAnnotation(annotationSession.studentId, annotationSession.dateISO, '');
+        } else {
+          // Export compact PNG data URL
+          const dataUrl = canvas.toDataURL('image/png');
+          setLessonAnnotation(annotationSession.studentId, annotationSession.dateISO, dataUrl);
+        }
+
+        closeModal('annotationModal');
+        showToast('Lesson sketch saved');
+      }
+
+      // =========================================================================
+      // 8. Export (CSV, WhatsApp Summary, JSON Backup) & Import
+      // =========================================================================
+      function copyWhatsAppSummary() {
+        const filtered = getFilteredStudents();
+        const dateHeader = formatReadableDate(state.selectedDate);
+        const lines = [
+          `📋 *Attendance Summary (${dateHeader})*`,
+          ''
+        ];
+
+        if (filtered.length === 0) {
+          lines.push('No students in current filter.');
+        } else {
+          filtered.forEach((stu) => {
+            const rec = getRecord(stu.id, state.selectedDate);
+            const totals = getStudentTotals(stu.id);
+            const icon = rec.status === 'present' ? '✅' : rec.status === 'absent' ? '❌' : rec.status === 'replacement' ? '🔄' : '⬜';
+            const statusLabel = rec.status.charAt(0).toUpperCase() + rec.status.slice(1);
+            const timePart = stu.lessonTime ? ` @ ${formatLessonTime12h(stu.lessonTime)}` : '';
+            const notePart = rec.note ? ` — _${rec.note}_` : '';
+            const sketchPart = rec.annotation ? ' ✍️[Sketch]' : '';
+            lines.push(`${icon} *${stu.name}*${timePart} (${stu.subject}${stu.grade ? ` - ${stu.grade}` : ''}): ${statusLabel}${notePart}${sketchPart}`);
+            lines.push(`   Totals: P:${totals.present} | A:${totals.absent} | R:${totals.replacement} | Make-up Due: ${totals.pendingReplacement}`);
+          });
+        }
+
+        const textToCopy = lines.join('\n');
+
+        // Use textarea + execCommand('copy') for reliable iFrame/iOS clipboard support
+        const textArea = document.createElement('textarea');
+        textArea.value = textToCopy;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-9999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+
+        try {
+          document.execCommand('copy');
+          showToast('WhatsApp summary copied!');
+        } catch (err) {
+          showToast('Could not copy summary');
+        }
+        document.body.removeChild(textArea);
+      }
+
+      function triggerDownload(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportCSV() {
+        const rows = [
+          ['Date', 'Student Name', 'Subject', 'Grade/Level', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Lesson Note', 'Has Sketch', 'Total Present', 'Total Absent', 'Total Replacement', 'Make-up Due']
+        ];
+
+        state.students.forEach((stu) => {
+          const totals = getStudentTotals(stu.id);
+          const studentRecords = state.records[stu.id] || {};
+          const dates = Object.keys(studentRecords).sort();
+          const formattedTime = formatLessonTime12h(stu.lessonTime) || '';
+
+          if (dates.length === 0) {
+            rows.push([
+              '',
+              stu.name,
+              stu.subject,
+              stu.grade || '',
+              stu.lessonDay || '',
+              formattedTime,
+              stu.lessonDuration || '',
+              'Unmarked',
+              '',
+              'No',
+              totals.present,
+              totals.absent,
+              totals.replacement,
+              totals.pendingReplacement
+            ]);
+          } else {
+            dates.forEach((dateISO) => {
+              const rec = studentRecords[dateISO];
+              rows.push([
+                dateISO,
+                stu.name,
+                stu.subject,
+                stu.grade || '',
+                stu.lessonDay || '',
+                formattedTime,
+                stu.lessonDuration || '',
+                rec.status,
+                rec.note || '',
+                rec.annotation ? 'Yes' : 'No',
+                totals.present,
+                totals.absent,
+                totals.replacement,
+                totals.pendingReplacement
+              ]);
+            });
+          }
+        });
+
+        const csvString = rows.map((row) =>
+          row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+        ).join('\n');
+
+        triggerDownload(`attendance_report_${getTodayISO()}.csv`, csvString, 'text/csv;charset=utf-8;');
+        showToast('CSV report downloaded');
+      }
+
+      function exportJSON() {
+        const backup = {
+          app: 'StudentAttendanceTracker',
+          exportedAt: new Date().toISOString(),
+          students: state.students,
+          records: state.records
+        };
+        triggerDownload(`attendance_backup_${getTodayISO()}.json`, JSON.stringify(backup, null, 2), 'application/json');
+        showToast('JSON backup exported');
+      }
+
+      function handleImportJSON(e) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          try {
+            const parsed = JSON.parse(event.target.result);
+            if (!Array.isArray(parsed.students) || typeof parsed.records !== 'object') {
+              throw new Error('Invalid backup format');
+            }
+            openConfirm(
+              'Restore Backup?',
+              `Replace current roster (${state.students.length} students) with backup (${parsed.students.length} students)?`,
+              () => {
+                state.students = parsed.students;
+                state.records = parsed.records;
+                saveData();
+                closeConfirm();
+                closeModal('toolsModal');
+                renderAll();
+                showToast('Backup restored successfully');
+              },
+              'Restore',
+              false
+            );
+          } catch (err) {
+            showToast('Invalid JSON backup file');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // =========================================================================
+      // 9. Event Listeners
+      // =========================================================================
+      function bindEvents() {
+        // Theme
+        document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+
+        // View Switcher (Roster vs Schedule)
+        document.getElementById('viewRosterBtn').addEventListener('click', () => setViewMode('roster'));
+        document.getElementById('viewScheduleBtn').addEventListener('click', () => setViewMode('schedule'));
+
+        // Date navigation
+        document.getElementById('prevDayBtn').addEventListener('click', () => {
+          state.selectedDate = shiftDateISO(state.selectedDate, -1);
+          renderAll();
+        });
+
+        document.getElementById('nextDayBtn').addEventListener('click', () => {
+          state.selectedDate = shiftDateISO(state.selectedDate, 1);
+          renderAll();
+        });
+
+        document.getElementById('todayBtn').addEventListener('click', () => {
+          state.selectedDate = getTodayISO();
+          renderAll();
+        });
+
+        document.getElementById('datePickerInput').addEventListener('change', (e) => {
+          if (e.target.value) {
+            state.selectedDate = e.target.value;
+            renderAll();
+          }
+        });
+
+        // Day filter tabs
+        document.getElementById('dayFilterTabs').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-day-tab]');
+          if (!btn) return;
+          state.selectedDayFilter = btn.getAttribute('data-day-tab');
+          renderAll();
+        });
+
+        document.getElementById('matchDateDayBtn').addEventListener('click', () => {
+          state.selectedDayFilter = getShortWeekday(state.selectedDate);
+          renderAll();
+        });
+
+        // Search & subject filter
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderStudentList();
+        });
+
+        document.getElementById('subjectFilterSelect').addEventListener('change', (e) => {
+          state.selectedSubjectFilter = e.target.value;
+          renderStudentList();
+        });
+
+        // Delegated events inside Student List
+        const listContainer = document.getElementById('studentListContainer');
+
+        listContainer.addEventListener('click', (e) => {
+          const statusBtn = e.target.closest('[data-status]');
+          if (statusBtn) {
+            const studentId = statusBtn.getAttribute('data-student-id');
+            const newStatus = statusBtn.getAttribute('data-status');
+            setAttendanceStatus(studentId, state.selectedDate, newStatus);
+            return;
+          }
+
+          const editBtn = e.target.closest('[data-edit-student]');
+          if (editBtn) {
+            openStudentModal(editBtn.getAttribute('data-edit-student'));
+            return;
+          }
+
+          const annotateBtn = e.target.closest('[data-annotate-student]');
+          if (annotateBtn) {
+            openAnnotationModal(annotateBtn.getAttribute('data-annotate-student'));
+            return;
+          }
+
+          const resetBtn = e.target.closest('#resetFiltersBtn');
+          if (resetBtn) {
+            state.selectedDayFilter = 'All';
+            state.selectedSubjectFilter = 'ALL';
+            state.searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            renderAll();
+          }
+        });
+
+        listContainer.addEventListener('input', (e) => {
+          const noteInput = e.target.closest('[data-note-student]');
+          if (noteInput) {
+            const studentId = noteInput.getAttribute('data-note-student');
+            setLessonNote(studentId, state.selectedDate, noteInput.value);
+          }
+        });
+
+        // Delegated events inside Schedule View
+        const scheduleContainer = document.getElementById('scheduleViewContainer');
+
+        scheduleContainer.addEventListener('click', (e) => {
+          const scopeBtn = e.target.closest('[data-schedule-scope]');
+          if (scopeBtn) {
+            state.scheduleScope = scopeBtn.getAttribute('data-schedule-scope');
+            renderScheduleView();
+            return;
+          }
+
+          const bookSlotBtn = e.target.closest('[data-book-slot-time]');
+          if (bookSlotBtn) {
+            const day = bookSlotBtn.getAttribute('data-book-slot-day') || getShortWeekday(state.selectedDate);
+            const time = bookSlotBtn.getAttribute('data-book-slot-time') || '';
+            openStudentModal(null, { day, time });
+            return;
+          }
+
+          const statusBtn = e.target.closest('[data-status]');
+          if (statusBtn) {
+            const studentId = statusBtn.getAttribute('data-student-id');
+            const newStatus = statusBtn.getAttribute('data-status');
+            setAttendanceStatus(studentId, state.selectedDate, newStatus);
+            return;
+          }
+
+          const editBtn = e.target.closest('[data-edit-student]');
+          if (editBtn) {
+            openStudentModal(editBtn.getAttribute('data-edit-student'));
+            return;
+          }
+
+          const annotateBtn = e.target.closest('[data-annotate-student]');
+          if (annotateBtn) {
+            openAnnotationModal(annotateBtn.getAttribute('data-annotate-student'));
+            return;
+          }
+        });
+
+        scheduleContainer.addEventListener('input', (e) => {
+          const noteInput = e.target.closest('[data-note-student]');
+          if (noteInput) {
+            const studentId = noteInput.getAttribute('data-note-student');
+            setLessonNote(studentId, state.selectedDate, noteInput.value);
+          }
+        });
+
+        // Modals open/close
+        document.getElementById('openAddStudentBtn').addEventListener('click', () => openStudentModal(null));
+        document.getElementById('openToolsBtn').addEventListener('click', () => {
+          const modal = document.getElementById('toolsModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+        });
+
+        // Student form & delete
+        document.getElementById('studentForm').addEventListener('submit', handleStudentFormSubmit);
+        document.getElementById('deleteStudentBtn').addEventListener('click', handleDeleteStudent);
+
+        // Confirm dialog
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+        document.getElementById('confirmAcceptBtn').addEventListener('click', () => {
+          if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
+        });
+
+        // Export / Backup actions
+        document.getElementById('copyWhatsappBtn').addEventListener('click', copyWhatsAppSummary);
+        document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+        document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
+        document.getElementById('importJsonInput').addEventListener('change', handleImportJSON);
+
+        document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+          openConfirm(
+            'Clear All Data?',
+            'This will permanently remove all students, lesson times, notes, and sketches on this device.',
+            () => {
+              state.students = [];
+              state.records = {};
+              saveData();
+              closeConfirm();
+              closeModal('toolsModal');
+              renderAll();
+              showToast('All data cleared');
+            },
+            'Clear Everything',
+            true
+          );
+        });
+
+        // Annotation Canvas & Toolbar Events
+        const canvas = document.getElementById('annotationCanvas');
+        canvas.addEventListener('pointerdown', handleCanvasPointerDown);
+        canvas.addEventListener('pointermove', handleCanvasPointerMove);
+        canvas.addEventListener('pointerup', handleCanvasPointerUp);
+        canvas.addEventListener('pointercancel', handleCanvasPointerUp);
+
+        document.getElementById('penColorGroup').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pen-color]');
+          if (!btn) return;
+          annotationSession.color = btn.getAttribute('data-pen-color');
+          document.querySelectorAll('#penColorGroup [data-pen-color]').forEach((el) => {
+            el.classList.remove('ring-2', 'ring-offset-2', 'ring-iosBlue', 'dark:ring-offset-iosDarkElevated');
+          });
+          btn.classList.add('ring-2', 'ring-offset-2', 'ring-iosBlue', 'dark:ring-offset-iosDarkElevated');
+        });
+
+        document.getElementById('penSizeGroup').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-pen-size]');
+          if (!btn) return;
+          annotationSession.size = parseFloat(btn.getAttribute('data-pen-size'));
+          annotationSession.alpha = parseFloat(btn.getAttribute('data-pen-alpha') || '1');
+          document.querySelectorAll('#penSizeGroup [data-pen-size]').forEach((el) => {
+            el.classList.remove('bg-iosBlue', 'text-white');
+            el.classList.add('text-slate-600', 'dark:text-zinc-300');
+          });
+          btn.classList.remove('text-slate-600', 'dark:text-zinc-300');
+          btn.classList.add('bg-iosBlue', 'text-white');
+        });
+
+        document.getElementById('undoStrokeBtn').addEventListener('click', () => {
+          if (annotationSession.strokes.length > 0) {
+            annotationSession.strokes.pop();
+            redrawAnnotationCanvas();
+          }
+        });
+
+        document.getElementById('clearCanvasBtn').addEventListener('click', () => {
+          annotationSession.strokes = [];
+          annotationSession.baseImage = null;
+          redrawAnnotationCanvas();
+        });
+
+        document.getElementById('saveAnnotationBtn').addEventListener('click', saveCurrentAnnotation);
+
+        document.getElementById('removeSavedAnnotationBtn').addEventListener('click', () => {
+          if (!annotationSession.studentId || !annotationSession.dateISO) return;
+          setLessonAnnotation(annotationSession.studentId, annotationSession.dateISO, '');
+          closeModal('annotationModal');
+          showToast('Saved sketch removed');
+        });
+      }
+
+      // =========================================================================
+      // 10. Bootstrap App
+      // =========================================================================
+      initTheme();
+      loadData();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
