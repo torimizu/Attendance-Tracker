@@ -33,17 +33,17 @@
     };
   </script>
   <style>
-    /* Custom scrollbar hiding for horizontal filter pills */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
     .no-scrollbar {
       -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
     input[type="date"]::-webkit-calendar-picker-indicator,
     input[type="time"]::-webkit-calendar-picker-indicator {
       cursor: pointer;
     }
-    /* Prevent scroll/zoom gestures while drawing with Apple Pencil or finger */
     .annotation-canvas {
       touch-action: none;
       cursor: crosshair;
@@ -55,7 +55,6 @@
   <!-- Sticky Top Navigation & Date Bar -->
   <header class="sticky top-0 z-30 bg-white/85 dark:bg-iosDarkCard/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-zinc-800">
     <div class="max-w-3xl mx-auto px-4 pt-3 pb-3">
-      <!-- App Title & Top Actions -->
       <div class="flex items-center justify-between gap-2 mb-3">
         <div>
           <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
@@ -70,7 +69,6 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <!-- Theme Toggle -->
           <button id="themeToggleBtn" type="button" aria-label="Toggle Dark Mode"
             class="p-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition">
             <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -81,7 +79,6 @@
             </svg>
           </button>
 
-          <!-- Export & Backup Modal Trigger -->
           <button id="openToolsBtn" type="button"
             class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition text-xs sm:text-sm font-semibold flex items-center gap-1.5">
             <svg class="w-4 h-4 text-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -90,7 +87,6 @@
             <span>Export</span>
           </button>
 
-          <!-- Add Student Button -->
           <button id="openAddStudentBtn" type="button"
             class="px-3.5 py-2.5 rounded-xl bg-iosBlue text-white hover:bg-blue-600 active:scale-95 transition text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -128,7 +124,6 @@
           </button>
         </div>
 
-        <!-- iOS Segmented View Toggle (Roster vs Schedule) -->
         <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-iosDarkElevated p-1.5 rounded-2xl sm:w-56 shrink-0" role="tablist" aria-label="View Mode">
           <button id="viewRosterBtn" type="button" role="tab" aria-selected="true"
             class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95 bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-xs">
@@ -174,18 +169,14 @@
 
     <!-- Day-of-Week Filter Tabs & Search/Subject Filter -->
     <section id="filterControlsSection" class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm space-y-3">
-      <!-- Day Filter Pills -->
       <div class="flex items-center justify-between gap-2">
-        <div id="dayFilterTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
-          <!-- Populated dynamically -->
-        </div>
+        <div id="dayFilterTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1"></div>
         <button id="matchDateDayBtn" type="button" title="Filter by selected date's weekday"
           class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
           Date's Day
         </button>
       </div>
 
-      <!-- Search & Subject Filter -->
       <div class="flex flex-col sm:flex-row gap-2">
         <div class="relative flex-1">
           <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -201,15 +192,11 @@
       </div>
     </section>
 
-    <!-- Student Attendance Cards List (Roster View) -->
-    <section id="studentListContainer" class="space-y-3">
-      <!-- Rendered dynamically -->
-    </section>
+    <!-- Roster View -->
+    <section id="studentListContainer" class="space-y-3"></section>
 
-    <!-- Daily Timetable / Schedule View -->
-    <section id="scheduleViewContainer" class="hidden space-y-4">
-      <!-- Rendered dynamically -->
-    </section>
+    <!-- Schedule View -->
+    <section id="scheduleViewContainer" class="hidden space-y-4"></section>
 
   </main>
 
@@ -330,7 +317,6 @@
         </button>
       </div>
 
-      <!-- Reports Section -->
       <div class="space-y-2.5">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Attendance Reports</h3>
         <button id="copyWhatsappBtn" type="button"
@@ -356,7 +342,6 @@
         </button>
       </div>
 
-      <!-- Device Transfer / JSON Backup -->
       <div class="space-y-2.5">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">iPad / iPhone Backup & Restore</h3>
         <p class="text-xs text-slate-500 dark:text-zinc-400">Export a JSON backup file to AirDrop or save to iCloud Drive, then import it on another device.</p>
@@ -380,13 +365,11 @@
         </div>
       </div>
 
-      <!-- Home Screen Tip -->
       <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-iosDarkElevated/70 text-xs text-slate-600 dark:text-zinc-300 space-y-1">
         <div class="font-bold text-slate-800 dark:text-white">Add to iPad / iPhone Home Screen</div>
         <p>Open in Safari, tap the <strong>Share</strong> icon, and choose <strong>Add to Home Screen</strong> for a full-screen offline app experience.</p>
       </div>
 
-      <!-- Clear Sample / All Data -->
       <div class="pt-1 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between">
         <span class="text-xs text-slate-500 dark:text-zinc-400">Reset demo or local records</span>
         <button id="clearAllDataBtn" type="button"
@@ -413,9 +396,7 @@
         </button>
       </div>
 
-      <!-- Pen Colors, Stroke Sizes & Canvas Actions -->
       <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 dark:bg-iosDarkElevated p-2 rounded-2xl">
-        <!-- Color Presets -->
         <div class="flex items-center gap-1.5" id="penColorGroup">
           <button type="button" data-pen-color="#1E293B" aria-label="Ink Black"
             class="w-7 h-7 rounded-full bg-slate-800 ring-2 ring-offset-2 ring-iosBlue dark:ring-offset-iosDarkElevated transition"></button>
@@ -427,7 +408,6 @@
             class="w-7 h-7 rounded-full bg-iosGreen transition"></button>
         </div>
 
-        <!-- Stroke Width Presets -->
         <div class="flex items-center gap-1 bg-white dark:bg-iosDarkCard p-1 rounded-xl" id="penSizeGroup">
           <button type="button" data-pen-size="2"
             class="px-2.5 py-1 rounded-lg text-xs font-bold bg-iosBlue text-white transition">Fine</button>
@@ -437,7 +417,6 @@
             class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 transition">Highlight</button>
         </div>
 
-        <!-- Undo & Clear -->
         <div class="flex items-center gap-1.5">
           <button id="undoStrokeBtn" type="button"
             class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard text-slate-700 dark:text-zinc-200 text-xs font-bold shadow-2xs hover:bg-slate-50 active:scale-95 transition">
@@ -450,12 +429,10 @@
         </div>
       </div>
 
-      <!-- Drawing Surface -->
       <div class="relative w-full h-64 sm:h-80 rounded-2xl overflow-hidden border-2 border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] shadow-inner">
         <canvas id="annotationCanvas" class="annotation-canvas w-full h-full block"></canvas>
       </div>
 
-      <!-- Footer Actions -->
       <div class="flex items-center justify-between gap-2 pt-1">
         <button id="removeSavedAnnotationBtn" type="button"
           class="hidden px-3.5 py-2.5 rounded-xl bg-iosRed/15 text-iosRed text-xs sm:text-sm font-semibold hover:bg-iosRed/25 active:scale-95 transition">
@@ -475,7 +452,7 @@
     </div>
   </div>
 
-  <!-- Custom Confirmation Dialog (Replaces native confirm()) -->
+  <!-- Custom Confirmation Dialog -->
   <div id="confirmDialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs p-4">
     <div class="bg-white dark:bg-iosDarkCard w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-zinc-800 text-center space-y-4">
       <h3 id="confirmTitle" class="text-base font-bold text-slate-900 dark:text-white">Confirm Action</h3>
@@ -503,9 +480,6 @@
     (function () {
       'use strict';
 
-      // =========================================================================
-      // 1. Constants & Application State
-      // =========================================================================
       const STORAGE_KEY = 'attendance_tracker_v2';
       const LEGACY_STORAGE_KEY = 'ios_student_attendance_v1';
       const THEME_KEY = 'ios_student_attendance_theme';
@@ -515,18 +489,90 @@
 
       let state = {
         students: [],
-        // records structure: { [studentId]: { [YYYY-MM-DD]: { status: 'present'|'absent'|'replacement', note: '', annotation: 'data:image/png;base64,...' } } }
         records: {},
         selectedDate: getTodayISO(),
         selectedDayFilter: 'All',
         selectedSubjectFilter: 'ALL',
         searchQuery: '',
-        viewMode: localStorage.getItem(VIEW_MODE_KEY) || 'roster', // 'roster' | 'schedule'
-        scheduleScope: 'day' // 'day' (scheduled for selected date's weekday) | 'all' (all students with times)
+        viewMode: localStorage.getItem(VIEW_MODE_KEY) || 'roster',
+        scheduleScope: 'day'
+      };
+
+      const annotationSession = {
+        studentId: null,
+        dateISO: null,
+        color: '#1E293B',
+        size: 2,
+        alpha: 1,
+        strokes: [],
+        currentStroke: null,
+        isDrawing: false,
+        baseImage: null
       };
 
       let pendingConfirmCallback = null;
-// ... existing code ... -->
+      let toastTimer = null;
+
+      // =========================================================================
+      // Utility & Formatting Helpers
+      // =========================================================================
+      function generateId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+        return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+      }
+
+      function escapeHTML(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getTodayISO() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function parseDateISO(isoStr) {
+        const parts = (isoStr || getTodayISO()).split('-').map(Number);
+        return new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+      }
+
+      function shiftDateISO(isoStr, deltaDays) {
+        const dt = parseDateISO(isoStr);
+        dt.setDate(dt.getDate() + deltaDays);
+        const year = dt.getFullYear();
+        const month = String(dt.getMonth() + 1).padStart(2, '0');
+        const day = String(dt.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function getShortWeekday(isoStr) {
+        const dt = parseDateISO(isoStr);
+        return JS_DAY_TO_SHORT[dt.getDay()];
+      }
+
+      function formatReadableDate(isoStr) {
+        const dt = parseDateISO(isoStr);
+        try {
+          return dt.toLocaleDateString(undefined, {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+          });
+        } catch (e) {
+          return isoStr;
+        }
+      }
+
       function formatLessonTime12h(time24) {
         if (!time24 || !time24.includes(':')) return '';
         const [hourStr, minStr] = time24.split(':');
@@ -552,7 +598,7 @@
       }
 
       function parseDurationMinutes(durationStr) {
-        if (!durationStr) return 45; // Default slot span if unspecified
+        if (!durationStr) return 45;
         const parsed = parseInt(durationStr, 10);
         return isNaN(parsed) || parsed <= 0 ? 45 : parsed;
       }
@@ -566,10 +612,44 @@
         return `${m}m`;
       }
 
-      function parseDateISO(isoStr) {
-// ... existing code ... -->
+      function showToast(message) {
+        const banner = document.getElementById('toastBanner');
+        const textEl = document.getElementById('toastText');
+        textEl.textContent = message;
+        banner.classList.remove('opacity-0', 'pointer-events-none');
+        banner.classList.add('opacity-100');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.remove('opacity-100');
+          banner.classList.add('opacity-0', 'pointer-events-none');
+        }, 2200);
+      }
+
+      function openConfirm(title, message, onAccept, acceptLabel = 'Confirm', isDestructive = true) {
+        pendingConfirmCallback = onAccept;
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        const acceptBtn = document.getElementById('confirmAcceptBtn');
+        acceptBtn.textContent = acceptLabel;
+        acceptBtn.className = isDestructive
+          ? 'py-2.5 rounded-xl bg-iosRed text-white font-semibold text-sm'
+          : 'py-2.5 rounded-xl bg-iosBlue text-white font-semibold text-sm';
+
+        const dialog = document.getElementById('confirmDialog');
+        dialog.classList.remove('hidden');
+        dialog.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        pendingConfirmCallback = null;
+        const dialog = document.getElementById('confirmDialog');
+        dialog.classList.add('hidden');
+        dialog.classList.remove('flex');
+      }
+
       // =========================================================================
-      // 3. Persistence (localStorage) & Initial Seeding
+      // Persistence & Initial Seeding
       // =========================================================================
       function loadData() {
         try {
@@ -654,7 +734,7 @@
       }
 
       // =========================================================================
-      // 4. Theme Handling (Light / Dark Mode)
+      // Theme Handling
       // =========================================================================
       function initTheme() {
         const savedTheme = localStorage.getItem(THEME_KEY);
@@ -672,7 +752,7 @@
       }
 
       // =========================================================================
-      // 5. Attendance Calculations & Mutations
+      // Attendance Calculations & Mutations
       // =========================================================================
       function getRecord(studentId, dateISO) {
         const raw = state.records[studentId]?.[dateISO];
@@ -753,15 +833,12 @@
       function getFilteredStudents() {
         const query = state.searchQuery.trim().toLowerCase();
         const filtered = state.students.filter((stu) => {
-          // Day filter
           if (state.selectedDayFilter !== 'All' && stu.lessonDay !== state.selectedDayFilter) {
             return false;
           }
-          // Subject filter
           if (state.selectedSubjectFilter !== 'ALL' && stu.subject !== state.selectedSubjectFilter) {
             return false;
           }
-          // Search filter (matches name, subject, grade, time, student note, or date lesson note)
           if (query) {
             const lessonNote = getRecord(stu.id, state.selectedDate).note || '';
             const formattedTime = formatLessonTime12h(stu.lessonTime);
@@ -771,7 +848,6 @@
           return true;
         });
 
-        // Sort chronologically by lessonTime (timed students first, then alphabetical)
         return filtered.sort((a, b) => {
           const timeA = a.lessonTime || '';
           const timeB = b.lessonTime || '';
@@ -785,7 +861,7 @@
       }
 
       // =========================================================================
-      // 6. UI Rendering
+      // UI Rendering
       // =========================================================================
       function setViewMode(mode) {
         state.viewMode = mode === 'schedule' ? 'schedule' : 'roster';
@@ -869,7 +945,6 @@
         const filtered = getFilteredStudents();
 
         if (state.viewMode === 'roster') {
-          // Update top overview counters for visible students on selected date
           let presentCount = 0;
           let absentCount = 0;
           let replacementCount = 0;
@@ -888,11 +963,137 @@
         }
 
         if (state.students.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-8 text-center border border-slate-200/70 dark:border-zinc-800 shadow-sm space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-iosBlue/10 text-iosBlue mx-auto flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+              </div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">No Students Yet</h3>
+              <p class="text-sm text-slate-500 dark:text-zinc-400">Tap <strong>+ Student</strong> above to add your roster and track daily attendance.</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-8 text-center border border-slate-200/70 dark:border-zinc-800 shadow-sm space-y-2">
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">No Matching Students</h3>
+              <p class="text-sm text-slate-500 dark:text-zinc-400">Try clearing your search or switching the day/subject filter.</p>
+              <button type="button" id="resetFiltersBtn"
+                class="mt-2 px-4 py-2 rounded-xl bg-iosBlue/15 text-iosBlue text-xs font-bold hover:bg-iosBlue/25 transition">
+                Reset Filters
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = filtered.map((stu) => {
+          const rec = getRecord(stu.id, state.selectedDate);
+          const totals = getStudentTotals(stu.id);
+          const formattedTime = formatLessonTime12h(stu.lessonTime);
+          const timeLabel = formattedTime
+            ? `${formattedTime}${stu.lessonDuration ? ` (${escapeHTML(stu.lessonDuration)})` : ''}`
+            : '';
+
+          let makeupBadge = '';
+          if (totals.pendingReplacement > 0) {
+            makeupBadge = `<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">
+              Make-up Due: ${totals.pendingReplacement}
+            </span>`;
+          } else if (totals.pendingReplacement < 0) {
+            makeupBadge = `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
+              Advance Replace: ${Math.abs(totals.pendingReplacement)}
+            </span>`;
+          }
+
+          const statusOptions = [
+            { key: 'present', label: 'Present', activeClass: 'bg-iosGreen text-white shadow-xs' },
+            { key: 'absent', label: 'Absent', activeClass: 'bg-iosRed text-white shadow-xs' },
+            { key: 'replacement', label: 'Replace', activeClass: 'bg-iosOrange text-white shadow-xs' }
+          ];
+
+          const statusButtonsHtml = statusOptions.map((opt) => {
+            const isActive = rec.status === opt.key;
+            const nextStatus = isActive ? 'unmarked' : opt.key;
+            const btnClass = isActive
+              ? opt.activeClass
+              : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700';
+
+            return `<button type="button" data-student-id="${stu.id}" data-status="${nextStatus}"
+              class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition active:scale-95 ${btnClass}">
+              ${opt.label}
+            </button>`;
+          }).join('');
+
+          return `
+            <article class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 shadow-sm space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="flex items-center flex-wrap gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">
+                      ${escapeHTML(stu.lessonDay || 'Day')}
+                    </span>
+                    ${timeLabel ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${timeLabel}</span>` : ''}
+                    ${makeupBadge}
+                  </div>
+                  <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
+                  <p class="text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300">
+                    ${escapeHTML(stu.subject)}${stu.grade ? ` • <span class="text-slate-500 dark:text-zinc-400">${escapeHTML(stu.grade)}</span>` : ''}
+                  </p>
+                  ${stu.notes ? `<p class="text-xs text-slate-400 dark:text-zinc-400">${escapeHTML(stu.notes)}</p>` : ''}
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-annotate-student="${stu.id}" aria-label="Annotate lesson for ${escapeHTML(stu.name)}"
+                    class="px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition active:scale-95 ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400'}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                    </svg>
+                    <span class="hidden sm:inline">${rec.annotation ? 'Sketch' : 'Annotate'}</span>
+                  </button>
+
+                  <button type="button" data-edit-student="${stu.id}" aria-label="Edit ${escapeHTML(stu.name)}"
+                    class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                ${statusButtonsHtml}
+              </div>
+
+              <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
+                placeholder="Add lesson note (e.g., replacement date, homework)..."
+                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs sm:text-sm text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+
+              ${rec.annotation ? `
+                <div data-annotate-student="${stu.id}" role="button" tabindex="0"
+                  class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer">
+                  <img src="${rec.annotation}" alt="Handwritten note for ${escapeHTML(stu.name)}" class="w-full h-24 object-contain block" />
+                </div>
+              ` : ''}
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-zinc-800 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                <span class="text-iosGreen">Present: ${totals.present}</span>
+                <span class="text-iosRed">Absent: ${totals.absent}</span>
+                <span class="text-iosOrange">Replaced: ${totals.replacement}</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
       function renderScheduleView() {
         const container = document.getElementById('scheduleViewContainer');
         const dateWeekday = getShortWeekday(state.selectedDate);
 
-        // Determine candidate students based on scheduleScope ('day' vs 'all')
         const scopedStudents = state.students.filter((stu) => {
           if (state.scheduleScope === 'day') {
             return stu.lessonDay === dateWeekday;
@@ -900,7 +1101,6 @@
           return true;
         });
 
-        // Separate students with valid start times vs unscheduled/no time set
         const timedStudents = [];
         const untimedStudents = [];
 
@@ -920,13 +1120,11 @@
           }
         });
 
-        // Sort strictly chronologically by start time (and day/name tie-breakers)
         timedStudents.sort((a, b) => {
           if (a.startMin !== b.startMin) return a.startMin - b.startMin;
           return a.student.name.localeCompare(b.student.name);
         });
 
-        // Update top overview counters when Schedule View is active
         if (state.viewMode === 'schedule') {
           let presentCount = 0;
           let absentCount = 0;
@@ -945,10 +1143,8 @@
           document.getElementById('statReplacement').textContent = replacementCount;
         }
 
-        // Calculate total occupied minutes for the day
         const totalOccupiedMinutes = timedStudents.reduce((acc, item) => acc + item.durationMin, 0);
 
-        // Schedule Header Control Card
         const headerHtml = `
           <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-3.5 border border-slate-200/70 dark:border-zinc-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -965,7 +1161,6 @@
               </p>
             </div>
 
-            <!-- Scope Switcher: Selected Day vs All Days -->
             <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-iosDarkElevated p-1 rounded-xl sm:w-56 shrink-0">
               <button type="button" data-schedule-scope="day"
                 class="py-1.5 px-2.5 rounded-lg text-xs font-bold transition ${state.scheduleScope === 'day' ? 'bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-zinc-300'}">
@@ -979,7 +1174,6 @@
           </div>
         `;
 
-        // Build chronological timeline rows with free gaps & overlap detection
         let timelineHtml = '';
 
         if (timedStudents.length === 0) {
@@ -1013,10 +1207,8 @@
             const endTime24 = minutesToTime24(slot.endMin);
             const endFormatted = formatLessonTime12h(endTime24);
 
-            // Detect overlap with any previous slot that ends after this slot starts
             const isOverlapping = maxEndSoFar !== null && slot.startMin < maxEndSoFar;
 
-            // Detect free gap between previous latest lesson end and this lesson start
             if (maxEndSoFar !== null && slot.startMin > maxEndSoFar) {
               const gapMinutes = slot.startMin - maxEndSoFar;
               const gapStart24 = minutesToTime24(maxEndSoFar);
@@ -1042,7 +1234,6 @@
               `);
             }
 
-            // Status styling for the occupied block border & badge
             let statusAccentClass = 'border-l-iosBlue';
             let statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400 text-[11px] font-bold">Unmarked</span>';
 
@@ -1082,7 +1273,6 @@
 
             items.push(`
               <div class="relative flex items-stretch gap-3 pl-2 sm:pl-4">
-                <!-- Left Time Gutter -->
                 <div class="w-16 sm:w-20 shrink-0 text-right pr-2 pt-3 flex flex-col justify-between">
                   <div>
                     <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">${startFormatted}</div>
@@ -1091,7 +1281,6 @@
                   ${idx < timedStudents.length - 1 ? '<div class="w-px flex-1 bg-slate-200 dark:bg-zinc-800 ml-auto mr-1 my-1.5"></div>' : ''}
                 </div>
 
-                <!-- Occupied Lesson Slot Card -->
                 <article class="flex-1 bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 border-l-4 ${statusAccentClass} shadow-xs space-y-3">
                   <div class="flex items-start justify-between gap-2">
                     <div class="space-y-1">
@@ -1117,7 +1306,6 @@
                     </button>
                   </div>
 
-                  <!-- Inline Quick Attendance & Pencil Sketch Controls -->
                   <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <div class="flex items-center gap-1.5">
                       ${quickStatusButtons}
@@ -1132,7 +1320,6 @@
                     </button>
                   </div>
 
-                  <!-- Inline Per-Lesson Note -->
                   <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
                     placeholder="Quick lesson note..."
                     class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
@@ -1155,7 +1342,6 @@
           timelineHtml = `<div class="space-y-3">${items.join('')}</div>`;
         }
 
-        // Unscheduled / No Time Set section at the bottom
         let untimedHtml = '';
         if (untimedStudents.length > 0) {
           untimedHtml = `
@@ -1197,7 +1383,7 @@
       }
 
       // =========================================================================
-      // 7. Student Modal Management (Add / Edit / Delete)
+      // Student Modal Management
       // =========================================================================
       function openStudentModal(studentId = null, presetSlot = null) {
         const modal = document.getElementById('studentModal');
@@ -1307,7 +1493,7 @@
       }
 
       // =========================================================================
-      // 7B. Apple Pencil / Touch Drawing Annotation Pad
+      // Apple Pencil / Touch Drawing Annotation Pad
       // =========================================================================
       function openAnnotationModal(studentId) {
         const stu = state.students.find((s) => s.id === studentId);
@@ -1349,6 +1535,7 @@
         canvas.height = Math.max(1, Math.floor(rect.height * dpr));
 
         const ctx = canvas.getContext('2d');
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.scale(dpr, dpr);
 
         if (existingDataUrl) {
@@ -1367,7 +1554,6 @@
         ctx.fillStyle = '#FFFDF9';
         ctx.fillRect(0, 0, width, height);
 
-        // Subtle ruled notebook lines for handwriting alignment
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
         ctx.lineWidth = 1;
         const lineSpacing = 28;
@@ -1476,7 +1662,6 @@
         if (!hasContent) {
           setLessonAnnotation(annotationSession.studentId, annotationSession.dateISO, '');
         } else {
-          // Export compact PNG data URL
           const dataUrl = canvas.toDataURL('image/png');
           setLessonAnnotation(annotationSession.studentId, annotationSession.dateISO, dataUrl);
         }
@@ -1486,7 +1671,7 @@
       }
 
       // =========================================================================
-      // 8. Export (CSV, WhatsApp Summary, JSON Backup) & Import
+      // Export & Import
       // =========================================================================
       function copyWhatsAppSummary() {
         const filtered = getFilteredStudents();
@@ -1514,7 +1699,6 @@
 
         const textToCopy = lines.join('\n');
 
-        // Use textarea + execCommand('copy') for reliable iFrame/iOS clipboard support
         const textArea = document.createElement('textarea');
         textArea.value = textToCopy;
         textArea.style.position = 'fixed';
@@ -1650,17 +1834,14 @@
       }
 
       // =========================================================================
-      // 9. Event Listeners
+      // Event Listeners
       // =========================================================================
       function bindEvents() {
-        // Theme
         document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
 
-        // View Switcher (Roster vs Schedule)
         document.getElementById('viewRosterBtn').addEventListener('click', () => setViewMode('roster'));
         document.getElementById('viewScheduleBtn').addEventListener('click', () => setViewMode('schedule'));
 
-        // Date navigation
         document.getElementById('prevDayBtn').addEventListener('click', () => {
           state.selectedDate = shiftDateISO(state.selectedDate, -1);
           renderAll();
@@ -1683,7 +1864,6 @@
           }
         });
 
-        // Day filter tabs
         document.getElementById('dayFilterTabs').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-day-tab]');
           if (!btn) return;
@@ -1696,7 +1876,6 @@
           renderAll();
         });
 
-        // Search & subject filter
         document.getElementById('searchInput').addEventListener('input', (e) => {
           state.searchQuery = e.target.value;
           renderStudentList();
@@ -1707,7 +1886,6 @@
           renderStudentList();
         });
 
-        // Delegated events inside Student List
         const listContainer = document.getElementById('studentListContainer');
 
         listContainer.addEventListener('click', (e) => {
@@ -1749,7 +1927,6 @@
           }
         });
 
-        // Delegated events inside Schedule View
         const scheduleContainer = document.getElementById('scheduleViewContainer');
 
         scheduleContainer.addEventListener('click', (e) => {
@@ -1797,7 +1974,6 @@
           }
         });
 
-        // Modals open/close
         document.getElementById('openAddStudentBtn').addEventListener('click', () => openStudentModal(null));
         document.getElementById('openToolsBtn').addEventListener('click', () => {
           const modal = document.getElementById('toolsModal');
@@ -1809,17 +1985,14 @@
           btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
         });
 
-        // Student form & delete
         document.getElementById('studentForm').addEventListener('submit', handleStudentFormSubmit);
         document.getElementById('deleteStudentBtn').addEventListener('click', handleDeleteStudent);
 
-        // Confirm dialog
         document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
         document.getElementById('confirmAcceptBtn').addEventListener('click', () => {
           if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
         });
 
-        // Export / Backup actions
         document.getElementById('copyWhatsappBtn').addEventListener('click', copyWhatsAppSummary);
         document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
         document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
@@ -1843,7 +2016,6 @@
           );
         });
 
-        // Annotation Canvas & Toolbar Events
         const canvas = document.getElementById('annotationCanvas');
         canvas.addEventListener('pointerdown', handleCanvasPointerDown);
         canvas.addEventListener('pointermove', handleCanvasPointerMove);
@@ -1897,7 +2069,7 @@
       }
 
       // =========================================================================
-      // 10. Bootstrap App
+      // Bootstrap App
       // =========================================================================
       initTheme();
       loadData();
