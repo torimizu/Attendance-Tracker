@@ -113,7 +113,7 @@
         </div>
       </div>
 
-      <!-- Date Navigator & Roster / Schedule / Payment View Switcher -->
+      <!-- Date Navigator & Roster/Schedule View Switcher -->
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <div class="flex items-center justify-between gap-2 bg-slate-100 dark:bg-iosDarkElevated p-1.5 rounded-2xl flex-1">
           <button id="prevDayBtn" type="button" aria-label="Previous Day"
@@ -140,27 +140,20 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-iosDarkElevated p-1.5 rounded-2xl sm:w-76 shrink-0" role="tablist" aria-label="View Mode">
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-iosDarkElevated p-1.5 rounded-2xl sm:w-56 shrink-0" role="tablist" aria-label="View Mode">
           <button id="viewRosterBtn" type="button" role="tab" aria-selected="true"
-            class="py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1 transition active:scale-95 bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-xs">
-            <svg class="w-4 h-4 text-iosBlue shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95 bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-xs">
+            <svg class="w-4 h-4 text-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
             <span>Roster</span>
           </button>
           <button id="viewScheduleBtn" type="button" role="tab" aria-selected="false"
-            class="py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1 transition active:scale-95 text-slate-600 dark:text-zinc-300">
-            <svg class="w-4 h-4 text-iosBlue shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            class="py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95 text-slate-600 dark:text-zinc-300">
+            <svg class="w-4 h-4 text-iosBlue" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <span>Schedule</span>
-          </button>
-          <button id="viewPaymentBtn" type="button" role="tab" aria-selected="false"
-            class="py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1 transition active:scale-95 text-slate-600 dark:text-zinc-300">
-            <svg class="w-4 h-4 text-iosGreen shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            <span>Payment</span>
           </button>
         </div>
       </div>
@@ -206,16 +199,16 @@
       </div>
     </section>
 
-    <!-- Replacement Classes Queue Banner (Shows Exact Missed Dates Needing Replacement) -->
+    <!-- Replacement Classes Queue Banner -->
     <section id="replacementQueueSection" class="hidden bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-iosOrange/35 dark:border-iosOrange/30 shadow-sm space-y-3"></section>
 
     <!-- Day-of-Week Filter Tabs & Search/Subject Filter -->
     <section id="filterControlsSection" class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm space-y-3">
       <div class="flex items-center justify-between gap-2">
         <div id="dayFilterTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1"></div>
-        <button id="matchDateDayBtn" type="button" title="Filter by selected date's weekday"
+        <button id="matchDateDayBtn" type="button" title="Filter by selected date's schedule"
           class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
-          Date's Day
+          Date's Lessons
         </button>
       </div>
 
@@ -239,9 +232,6 @@
 
     <!-- Schedule View -->
     <section id="scheduleViewContainer" class="hidden space-y-4"></section>
-
-    <!-- Payment View -->
-    <section id="paymentViewContainer" class="hidden space-y-4"></section>
 
   </main>
 
@@ -283,23 +273,16 @@
           </div>
 
           <div>
-            <label for="studentGradeSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Grade (From Payment Table)</label>
-            <select id="studentGradeSelect"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
-            </select>
+            <label for="studentGradeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Grade / Level</label>
+            <input id="studentGradeInput" type="text" placeholder="e.g., Grade 5 / Grade 3"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
-        </div>
-
-        <div>
-          <label for="studentGradeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Grade / Level Label (Custom or Selected)</label>
-          <input id="studentGradeInput" type="text" placeholder="e.g., Grade 5, Grade 3 Theory, Beginner"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="studentMonthlyFeeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Monthly Fee (RM)</label>
-            <input id="studentMonthlyFeeInput" type="number" min="0" step="0.5" placeholder="Auto from Grade or type RM"
+            <label for="studentMonthlyFeeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Monthly Fee (4 Lessons, RM)</label>
+            <input id="studentMonthlyFeeInput" type="number" min="0" step="0.5" placeholder="e.g., 240"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
 
@@ -310,16 +293,24 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated">
-          <div>
-            <div class="text-sm font-bold text-slate-900 dark:text-white">Recurring Monthly Student</div>
-            <div class="text-xs text-slate-500 dark:text-zinc-400">4 lessons = 1 month; absences track exact missed dates for replacement</div>
+        <!-- Schedule Pattern Selector: Weekly Recurring vs Custom 4 Dates per Month -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Lesson Scheduling Mode</label>
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-iosDarkElevated p-1.5 rounded-2xl">
+            <button id="modeWeeklyBtn" type="button"
+              class="py-2 px-3 rounded-xl text-xs font-bold transition bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-2xs">
+              Weekly Recurring
+            </button>
+            <button id="modeCustomDatesBtn" type="button"
+              class="py-2 px-3 rounded-xl text-xs font-bold transition text-slate-600 dark:text-zinc-300">
+              Custom Dates (4/Mo)
+            </button>
           </div>
-          <input id="studentRecurringCheckbox" type="checkbox" checked
-            class="w-5 h-5 rounded accent-iosBlue cursor-pointer" />
+          <input type="hidden" id="studentScheduleModeInput" value="weekly" />
         </div>
 
-        <div>
+        <!-- Weekly Day Picker (Shown when mode = weekly) -->
+        <div id="weeklyDayGroup">
           <label for="studentDaySelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Scheduled Lesson Day</label>
           <select id="studentDaySelect"
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
@@ -333,9 +324,31 @@
           </select>
         </div>
 
+        <!-- Custom 4-Lesson Dates Picker (Shown when mode = custom) -->
+        <div id="customDatesGroup" class="hidden p-3.5 rounded-2xl bg-iosBlue/8 dark:bg-iosBlue/15 border border-iosBlue/25 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-iosBlue dark:text-blue-400" id="customDatesMonthTitle">4 Lesson Dates for Month</div>
+              <div class="text-[11px] text-slate-500 dark:text-zinc-400">Pick up to 4 individual dates (with optional per-date time override)</div>
+            </div>
+            <button id="autoFillFourWeeksBtn" type="button"
+              class="shrink-0 px-2.5 py-1.5 rounded-xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold hover:bg-iosBlue/25 transition">
+              +7d From #1
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="customScheduleMonthInput" class="text-xs font-semibold text-slate-600 dark:text-zinc-300 shrink-0">Month:</label>
+            <input id="customScheduleMonthInput" type="month"
+              class="flex-1 px-3 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+
+          <div id="customFourSlotsContainer" class="space-y-2"></div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="studentTimeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Lesson Start Time</label>
+            <label for="studentTimeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Default Start Time</label>
             <input id="studentTimeInput" type="time"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
@@ -351,6 +364,15 @@
               <option value="90m">90 mins</option>
             </select>
           </div>
+        </div>
+
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated">
+          <div>
+            <div class="text-sm font-bold text-slate-900 dark:text-white">Track Absences for Replacement</div>
+            <div class="text-xs text-slate-500 dark:text-zinc-400">4 lessons = 1 month; absences track exact missed dates for replacement</div>
+          </div>
+          <input id="studentRecurringCheckbox" type="checkbox" checked
+            class="w-5 h-5 rounded accent-iosBlue cursor-pointer" />
         </div>
 
         <div>
@@ -379,6 +401,53 @@
     </div>
   </div>
 
+  <!-- Quick Edit Monthly 4-Lesson Dates Modal -->
+  <div id="customDatesQuickModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white dark:bg-iosDarkCard w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200/80 dark:border-zinc-800 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-zinc-800">
+        <div>
+          <h2 id="quickDatesModalTitle" class="text-lg font-bold text-slate-900 dark:text-white">4-Lesson Monthly Schedule</h2>
+          <p id="quickDatesModalSubtitle" class="text-xs text-slate-500 dark:text-zinc-400"></p>
+        </div>
+        <button type="button" data-close-modal="customDatesQuickModal"
+          class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:bg-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="quickDatesForm" class="space-y-4">
+        <input type="hidden" id="quickDatesStudentId" />
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-1">
+            <label for="quickDatesMonthInput" class="text-xs font-semibold text-slate-600 dark:text-zinc-300">Month:</label>
+            <input id="quickDatesMonthInput" type="month"
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+          <button id="quickAutoFillBtn" type="button"
+            class="px-3 py-2 rounded-xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 transition">
+            +7d From #1
+          </button>
+        </div>
+
+        <div id="quickDatesSlotsContainer" class="space-y-2.5"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="customDatesQuickModal"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-300 font-semibold text-sm">
+            Cancel
+          </button>
+          <button type="submit"
+            class="px-5 py-2.5 rounded-xl bg-iosBlue text-white font-semibold text-sm hover:bg-blue-600 active:scale-95 transition shadow-sm">
+            Save 4 Lesson Dates
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Schedule Replacement Class Modal -->
   <div id="replacementModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
     <div class="bg-white dark:bg-iosDarkCard w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200/80 dark:border-zinc-800 max-h-[92vh] overflow-y-auto space-y-4">
@@ -400,7 +469,6 @@
       <form id="replacementForm" class="space-y-4">
         <input type="hidden" id="replacementStudentId" />
 
-        <!-- Explicit Missed Lesson Date Selector -->
         <div>
           <label for="replacementMissedDateSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Which Missed Lesson Day Needs Replacement? *</label>
           <select id="replacementMissedDateSelect"
@@ -459,7 +527,6 @@
         </div>
       </form>
 
-      <!-- Existing Replacements List (with Written & Text Notes) -->
       <div id="studentReplacementsList" class="pt-3 border-t border-slate-200 dark:border-zinc-800 space-y-2.5"></div>
     </div>
   </div>
@@ -485,7 +552,7 @@
         <div>
           <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-iosGreen">Monthly Attendance & Fee Payment Report</h3>
           <p id="monthlyExportMonthLabel" class="text-xs text-slate-600 dark:text-zinc-300 mt-0.5">
-            Exports attendance counts, exact missed dates, monthly fee amount, paid date, and Paid/Unpaid status for the selected month.
+            Exports attendance counts, exact missed dates, monthly fee amount, and Paid/Unpaid status for the selected month.
           </p>
         </div>
 
@@ -513,7 +580,7 @@
         <div>
           <h3 class="text-xs font-bold uppercase tracking-wider text-iosBlue dark:text-blue-400">Annual Rollover (1-Year Retention)</h3>
           <p class="text-xs text-slate-600 dark:text-zinc-300 mt-0.5">
-            Archives the current year's attendance, fee records, notes & replacements to a backup file and starts a fresh year with your student roster & grade fees intact.
+            Archives the current year's attendance, fee records, notes & replacements to a backup file and starts a fresh year with your student roster intact.
           </p>
         </div>
 
@@ -725,18 +792,18 @@
       let dbInstance = null;
       let saveDebounceTimer = null;
 
-      // gradeFees: [ { id: string, name: string, amount: number } ]
-      // payments: { [studentId]: { [YYYY-MM]: { paid: boolean, paidDate: string } } }
+      // customSchedules shape: { [studentId]: { [YYYY-MM]: [ { date: 'YYYY-MM-DD', time: 'HH:MM' }, ... ] } }
+      // payments shape: { [studentId]: { [YYYY-MM]: { paid: boolean, paidDate: string } } }
       let state = {
         appTitle: localStorage.getItem(APP_TITLE_KEY) || 'Attendance',
         activeYear: new Date().getFullYear(),
         viewingYear: new Date().getFullYear(),
         archivedYears: [],
-        gradeFees: [],
         students: [],
         records: {},
         replacements: {},
         payments: {},
+        customSchedules: {},
         selectedDate: getTodayISO(),
         selectedDayFilter: 'All',
         selectedSubjectFilter: 'ALL',
@@ -858,7 +925,6 @@
             appTitle: state.appTitle,
             activeYear: state.activeYear,
             archivedYears: state.archivedYears,
-            gradeFees: state.gradeFees,
             updatedAt: new Date().toISOString()
           });
           await idbReplaceStudents(state.students);
@@ -867,6 +933,7 @@
             records: state.records,
             replacements: state.replacements,
             payments: state.payments,
+            customSchedules: state.customSchedules,
             updatedAt: new Date().toISOString()
           });
           updateStorageBadge();
@@ -928,21 +995,10 @@
         return Number.isInteger(num) ? `RM ${num}` : `RM ${num.toFixed(2)}`;
       }
 
-      function getGradeFeeEntry(gradeName) {
-        if (!gradeName) return null;
-        const target = String(gradeName).trim().toLowerCase();
-        if (!target) return null;
-        return state.gradeFees.find((g) => String(g.name || '').trim().toLowerCase() === target) || null;
-      }
-
       function getEffectiveMonthlyFee(stu) {
         if (!stu) return 0;
         const monthly = parseFloat(stu.monthlyFee);
         if (isFinite(monthly) && monthly > 0) return monthly;
-        const gradeEntry = getGradeFeeEntry(stu.grade);
-        if (gradeEntry && isFinite(Number(gradeEntry.amount)) && Number(gradeEntry.amount) > 0) {
-          return Number(gradeEntry.amount);
-        }
         const perLesson = parseFloat(stu.lessonFee);
         if (isFinite(perLesson) && perLesson > 0) return perLesson * LESSONS_PER_MONTH;
         return 0;
@@ -952,8 +1008,8 @@
         if (!stu) return 0;
         const perLesson = parseFloat(stu.lessonFee);
         if (isFinite(perLesson) && perLesson > 0) return perLesson;
-        const monthly = getEffectiveMonthlyFee(stu);
-        if (monthly > 0) return monthly / LESSONS_PER_MONTH;
+        const monthly = parseFloat(stu.monthlyFee);
+        if (isFinite(monthly) && monthly > 0) return monthly / LESSONS_PER_MONTH;
         return 0;
       }
 
@@ -966,7 +1022,7 @@
       }
 
       function getYearMonth(dateISO) {
-        return (dateISO || getTodayISO()).slice(0, 7); // YYYY-MM
+        return (dateISO || getTodayISO()).slice(0, 7);
       }
 
       function formatMonthReadable(yearMonth) {
@@ -1108,6 +1164,55 @@
       }
 
       // =========================================================================
+      // Custom 4-Lesson Dates Helpers
+      // =========================================================================
+      function getCustomMonthSlots(studentId, yearMonth) {
+        const list = state.customSchedules[studentId]?.[yearMonth];
+        return Array.isArray(list) ? list : [];
+      }
+
+      function setCustomMonthSlots(studentId, yearMonth, slotsArray) {
+        if (!state.customSchedules[studentId]) {
+          state.customSchedules[studentId] = {};
+        }
+        const cleaned = (Array.isArray(slotsArray) ? slotsArray : [])
+          .filter((item) => item && item.date)
+          .slice(0, LESSONS_PER_MONTH)
+          .map((item) => ({
+            date: item.date,
+            time: item.time || ''
+          }))
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        if (cleaned.length === 0) {
+          delete state.customSchedules[studentId][yearMonth];
+        } else {
+          state.customSchedules[studentId][yearMonth] = cleaned;
+        }
+      }
+
+      function getStudentScheduleForDate(stu, dateISO) {
+        if (!stu) return { isScheduled: false, time: '' };
+        if (stu.scheduleMode === 'custom') {
+          const ym = getYearMonth(dateISO);
+          const slots = getCustomMonthSlots(stu.id, ym);
+          const match = slots.find((s) => s.date === dateISO);
+          if (match) {
+            return {
+              isScheduled: true,
+              time: match.time || stu.lessonTime || ''
+            };
+          }
+          return { isScheduled: false, time: stu.lessonTime || '' };
+        }
+        const weekday = getShortWeekday(dateISO);
+        return {
+          isScheduled: stu.lessonDay === weekday,
+          time: stu.lessonTime || ''
+        };
+      }
+
+      // =========================================================================
       // Editable App Title Handling
       // =========================================================================
       function applyAppTitle(newTitle) {
@@ -1152,15 +1257,6 @@
       // =========================================================================
       // Data Normalization, Migration & Annual Rollover
       // =========================================================================
-      function normalizeGradeFees(list) {
-        if (!Array.isArray(list)) return [];
-        return list.map((g) => ({
-          id: g.id || generateId(),
-          name: String(g.name ?? ''),
-          amount: g.amount !== undefined && g.amount !== '' ? Math.max(0, Number(g.amount) || 0) : 0
-        }));
-      }
-
       function normalizeStudents(list) {
         return (Array.isArray(list) ? list : []).map((stu) => ({
           id: stu.id || generateId(),
@@ -1169,6 +1265,7 @@
           grade: stu.grade || '',
           monthlyFee: stu.monthlyFee !== undefined && stu.monthlyFee !== '' ? Number(stu.monthlyFee) : '',
           lessonFee: stu.lessonFee !== undefined && stu.lessonFee !== '' ? Number(stu.lessonFee) : '',
+          scheduleMode: stu.scheduleMode === 'custom' ? 'custom' : 'weekly',
           isRecurring: stu.isRecurring !== undefined ? Boolean(stu.isRecurring) : true,
           lessonDay: stu.lessonDay || 'Sat',
           lessonTime: stu.lessonTime || '',
@@ -1216,6 +1313,29 @@
         return out;
       }
 
+      function normalizeCustomSchedules(schedMap) {
+        if (!schedMap || typeof schedMap !== 'object') return {};
+        const out = {};
+        Object.keys(schedMap).forEach((stuId) => {
+          const monthObj = schedMap[stuId];
+          if (monthObj && typeof monthObj === 'object') {
+            out[stuId] = {};
+            Object.keys(monthObj).forEach((ym) => {
+              const arr = Array.isArray(monthObj[ym]) ? monthObj[ym] : [];
+              out[stuId][ym] = arr
+                .filter((slot) => slot && slot.date)
+                .slice(0, LESSONS_PER_MONTH)
+                .map((slot) => ({
+                  date: slot.date,
+                  time: slot.time || ''
+                }))
+                .sort((a, b) => a.date.localeCompare(b.date));
+            });
+          }
+        });
+        return out;
+      }
+
       async function initDatabaseAndLoad() {
         const currentCalendarYear = new Date().getFullYear();
 
@@ -1229,13 +1349,13 @@
             state.activeYear = Number(meta.activeYear) || currentCalendarYear;
             state.viewingYear = state.activeYear;
             state.archivedYears = Array.isArray(meta.archivedYears) ? meta.archivedYears : [];
-            state.gradeFees = normalizeGradeFees(meta.gradeFees);
             state.students = normalizeStudents(dbStudents);
 
             const yearDoc = await idbGet(STORE_YEARS, state.viewingYear);
             state.records = yearDoc?.records || {};
             state.replacements = normalizeReplacements(yearDoc?.replacements);
             state.payments = normalizePayments(yearDoc?.payments);
+            state.customSchedules = normalizeCustomSchedules(yearDoc?.customSchedules);
           } else {
             let migrated = false;
             for (const key of LEGACY_KEYS) {
@@ -1245,11 +1365,11 @@
                 if (parsed.appTitle) applyAppTitle(parsed.appTitle);
                 state.activeYear = currentCalendarYear;
                 state.viewingYear = currentCalendarYear;
-                state.gradeFees = normalizeGradeFees(parsed.gradeFees || defaultGradeFees());
                 state.students = normalizeStudents(parsed.students);
                 state.records = parsed.records && typeof parsed.records === 'object' ? parsed.records : {};
                 state.replacements = normalizeReplacements(parsed.replacements);
                 state.payments = normalizePayments(parsed.payments);
+                state.customSchedules = normalizeCustomSchedules(parsed.customSchedules);
                 migrated = true;
                 break;
               }
@@ -1268,15 +1388,6 @@
         checkNewYearRolloverPrompt();
       }
 
-      function defaultGradeFees() {
-        return [
-          { id: generateId(), name: 'Grade 1', amount: 160 },
-          { id: generateId(), name: 'Grade 3', amount: 220 },
-          { id: generateId(), name: 'Grade 5', amount: 280 },
-          { id: generateId(), name: 'Grade 8', amount: 390 }
-        ];
-      }
-
       function seedInitialData() {
         const today = getTodayISO();
         const ym = getYearMonth(today);
@@ -1287,15 +1398,15 @@
 
         state.activeYear = new Date().getFullYear();
         state.viewingYear = state.activeYear;
-        state.gradeFees = defaultGradeFees();
         state.students = [
           {
             id: s1Id,
             name: 'Joo Yan',
             subject: 'Piano & Theory',
-            grade: 'Grade 5',
+            grade: 'Grade 5 Piano & Grade 3 Theory',
             monthlyFee: 280,
             lessonFee: 70,
+            scheduleMode: 'weekly',
             isRecurring: true,
             lessonDay: todayDay,
             lessonTime: '14:00',
@@ -1309,19 +1420,21 @@
             grade: 'Grade 3',
             monthlyFee: 220,
             lessonFee: 55,
+            scheduleMode: 'custom',
             isRecurring: true,
             lessonDay: todayDay,
             lessonTime: '15:30',
             lessonDuration: '45m',
-            notes: 'Recurring weekly slot'
+            notes: '4 individual dates scheduled per month'
           },
           {
             id: s3Id,
             name: 'Chloe Tan',
             subject: 'Music Theory',
-            grade: 'Grade 1',
-            monthlyFee: 160,
-            lessonFee: 40,
+            grade: 'Grade 4',
+            monthlyFee: 180,
+            lessonFee: 45,
+            scheduleMode: 'weekly',
             isRecurring: true,
             lessonDay: todayDay === 'Sat' ? 'Sun' : 'Sat',
             lessonTime: '10:30',
@@ -1336,7 +1449,17 @@
             [today]: { status: 'present', note: 'Grade 5 pieces & Grade 3 theory', annotation: '' }
           },
           [s2Id]: {
-            [prevSat]: { status: 'absent', note: 'Missed Saturday lesson', annotation: '' }
+            [prevSat]: { status: 'absent', note: 'Missed lesson', annotation: '' }
+          }
+        };
+        state.customSchedules = {
+          [s2Id]: {
+            [ym]: [
+              { date: prevSat, time: '15:30' },
+              { date: today, time: '15:30' },
+              { date: shiftDateISO(today, 5), time: '16:30' },
+              { date: shiftDateISO(today, 12), time: '15:30' }
+            ]
           }
         };
         state.replacements = {};
@@ -1370,6 +1493,7 @@
         state.records = yearDoc?.records || {};
         state.replacements = normalizeReplacements(yearDoc?.replacements);
         state.payments = normalizePayments(yearDoc?.payments);
+        state.customSchedules = normalizeCustomSchedules(yearDoc?.customSchedules);
 
         if (yearNum === new Date().getFullYear()) {
           state.selectedDate = getTodayISO();
@@ -1394,12 +1518,12 @@
           archivedYear: oldYear,
           nextYear: newYear,
           appTitle: state.appTitle,
-          gradeFees: state.gradeFees,
           exportedAt: new Date().toISOString(),
           students: state.students,
           records: state.records,
           replacements: state.replacements,
-          payments: state.payments
+          payments: state.payments,
+          customSchedules: state.customSchedules
         };
         triggerDownload(
           `attendance_archive_${oldYear}_backup.json`,
@@ -1412,6 +1536,7 @@
           records: state.records,
           replacements: state.replacements,
           payments: state.payments,
+          customSchedules: state.customSchedules,
           archivedAt: new Date().toISOString()
         });
 
@@ -1433,6 +1558,7 @@
         state.records = {};
         state.replacements = {};
         state.payments = {};
+        state.customSchedules = {};
         if (new Date().getFullYear() === newYear) {
           state.selectedDate = getTodayISO();
         } else {
@@ -1466,105 +1592,7 @@
       }
 
       // =========================================================================
-      // Grade Fee Management & Payment Logic
-      // =========================================================================
-      function addGradeFeeRow(name = '', amount = '') {
-        state.gradeFees.push({
-          id: generateId(),
-          name: String(name),
-          amount: amount !== '' ? Math.max(0, Number(amount) || 0) : 0
-        });
-        scheduleSave(true);
-        renderPaymentView(computeTotalsCache());
-      }
-
-      function updateGradeFeeRow(gradeId, field, value) {
-        const item = state.gradeFees.find((g) => g.id === gradeId);
-        if (!item) return;
-        if (field === 'name') {
-          item.name = String(value);
-        } else if (field === 'amount') {
-          item.amount = Math.max(0, parseFloat(value) || 0);
-        }
-        scheduleSave(false);
-      }
-
-      function applyGradeFeeToMatchingStudents(gradeId) {
-        const gradeEntry = state.gradeFees.find((g) => g.id === gradeId);
-        if (!gradeEntry || !gradeEntry.name.trim()) return;
-        const target = gradeEntry.name.trim().toLowerCase();
-        let updatedCount = 0;
-        state.students.forEach((stu) => {
-          if (String(stu.grade || '').trim().toLowerCase() === target) {
-            stu.monthlyFee = Number(gradeEntry.amount) || 0;
-            stu.lessonFee = Number(gradeEntry.amount) > 0 ? Number((Number(gradeEntry.amount) / LESSONS_PER_MONTH).toFixed(2)) : '';
-            updatedCount++;
-          }
-        });
-        scheduleSave(true);
-        renderAll();
-        showToast(`Updated ${updatedCount} student(s) in "${gradeEntry.name.trim()}" to ${formatRM(gradeEntry.amount)}/mo`);
-      }
-
-      function removeGradeFeeRow(gradeId) {
-        state.gradeFees = state.gradeFees.filter((g) => g.id !== gradeId);
-        scheduleSave(true);
-        renderPaymentView(computeTotalsCache());
-        showToast('Grade fee removed');
-      }
-
-      function getPaymentStatus(studentId, yearMonth) {
-        const entry = state.payments[studentId]?.[yearMonth];
-        return {
-          paid: Boolean(entry?.paid),
-          paidDate: entry?.paidDate || ''
-        };
-      }
-
-      function setStudentPaymentPaidDate(studentId, yearMonth, paidDateISO) {
-        const stu = state.students.find((s) => s.id === studentId);
-        if (!stu || !yearMonth) return;
-
-        if (!state.payments[studentId]) {
-          state.payments[studentId] = {};
-        }
-        const current = getPaymentStatus(studentId, yearMonth);
-        const hasDate = Boolean(paidDateISO);
-
-        state.payments[studentId][yearMonth] = {
-          paid: hasDate ? true : current.paid,
-          paidDate: paidDateISO || ''
-        };
-
-        scheduleSave(true);
-        renderAll();
-        if (hasDate) {
-          showToast(`${stu.name} paid date set to ${formatShortDate(paidDateISO)}`);
-        }
-      }
-
-      function togglePaymentStatus(studentId, yearMonth) {
-        const stu = state.students.find((s) => s.id === studentId);
-        if (!stu || !yearMonth) return;
-
-        if (!state.payments[studentId]) {
-          state.payments[studentId] = {};
-        }
-        const current = getPaymentStatus(studentId, yearMonth);
-        const nextPaid = !current.paid;
-
-        state.payments[studentId][yearMonth] = {
-          paid: nextPaid,
-          paidDate: nextPaid ? (current.paidDate || state.selectedDate || getTodayISO()) : ''
-        };
-
-        scheduleSave(true);
-        renderAll();
-        showToast(`${stu.name} (${formatMonthReadable(yearMonth)}): ${nextPaid ? 'Paid' : 'Unpaid'}`);
-      }
-
-      // =========================================================================
-      // Attendance, Exact Missed Dates & Replacement Logic
+      // Attendance, Exact Missed Dates, Monthly Payment & Replacement Logic
       // =========================================================================
       function getRecord(studentId, dateISO) {
         const raw = state.records[studentId]?.[dateISO];
@@ -1586,6 +1614,34 @@
 
       function getReplacementById(studentId, replacementId) {
         return getStudentReplacements(studentId).find((r) => r.id === replacementId) || null;
+      }
+
+      function getPaymentStatus(studentId, yearMonth) {
+        const entry = state.payments[studentId]?.[yearMonth];
+        return {
+          paid: Boolean(entry?.paid),
+          paidDate: entry?.paidDate || ''
+        };
+      }
+
+      function togglePaymentStatus(studentId, yearMonth) {
+        const stu = state.students.find((s) => s.id === studentId);
+        if (!stu || !yearMonth) return;
+
+        if (!state.payments[studentId]) {
+          state.payments[studentId] = {};
+        }
+        const current = getPaymentStatus(studentId, yearMonth);
+        const nextPaid = !current.paid;
+
+        state.payments[studentId][yearMonth] = {
+          paid: nextPaid,
+          paidDate: nextPaid ? getTodayISO() : ''
+        };
+
+        scheduleSave(true);
+        renderAll();
+        showToast(`${stu.name} (${formatMonthReadable(yearMonth)}): ${nextPaid ? 'Paid' : 'Unpaid'}`);
       }
 
       function setAttendanceStatus(studentId, dateISO, newStatus) {
@@ -1902,25 +1958,40 @@
 
       function getFilteredStudents() {
         const query = state.searchQuery.trim().toLowerCase();
+        const ym = getYearMonth(state.selectedDate);
+
         const filtered = state.students.filter((stu) => {
-          if (state.selectedDayFilter !== 'All' && stu.lessonDay !== state.selectedDayFilter) {
-            return false;
+          if (state.selectedDayFilter === 'DATE_EXACT') {
+            const sched = getStudentScheduleForDate(stu, state.selectedDate);
+            const hasRecordToday = Boolean(state.records[stu.id]?.[state.selectedDate]);
+            if (!sched.isScheduled && !hasRecordToday) return false;
+          } else if (state.selectedDayFilter !== 'All') {
+            if (stu.scheduleMode === 'custom') {
+              const slots = getCustomMonthSlots(stu.id, ym);
+              const matchesDayInMonth = slots.some((s) => getShortWeekday(s.date) === state.selectedDayFilter);
+              if (!matchesDayInMonth) return false;
+            } else if (stu.lessonDay !== state.selectedDayFilter) {
+              return false;
+            }
           }
+
           if (state.selectedSubjectFilter !== 'ALL' && stu.subject !== state.selectedSubjectFilter) {
             return false;
           }
           if (query) {
             const lessonNote = getRecord(stu.id, state.selectedDate).note || '';
-            const formattedTime = formatLessonTime12h(stu.lessonTime);
-            const haystack = `${stu.name} ${stu.subject} ${stu.grade} ${stu.lessonTime || ''} ${formattedTime} ${stu.notes} ${lessonNote}`.toLowerCase();
+            const schedInfo = getStudentScheduleForDate(stu, state.selectedDate);
+            const effectiveTime = schedInfo.time || stu.lessonTime || '';
+            const formattedTime = formatLessonTime12h(effectiveTime);
+            const haystack = `${stu.name} ${stu.subject} ${stu.grade} ${effectiveTime} ${formattedTime} ${stu.notes} ${lessonNote}`.toLowerCase();
             if (!haystack.includes(query)) return false;
           }
           return true;
         });
 
         return filtered.sort((a, b) => {
-          const timeA = a.lessonTime || '';
-          const timeB = b.lessonTime || '';
+          const timeA = getStudentScheduleForDate(a, state.selectedDate).time || a.lessonTime || '';
+          const timeB = getStudentScheduleForDate(b, state.selectedDate).time || b.lessonTime || '';
           if (timeA && timeB && timeA !== timeB) {
             return timeA.localeCompare(timeB);
           }
@@ -1934,9 +2005,7 @@
       // UI Rendering
       // =========================================================================
       function setViewMode(mode) {
-        if (mode === 'schedule') state.viewMode = 'schedule';
-        else if (mode === 'payment') state.viewMode = 'payment';
-        else state.viewMode = 'roster';
+        state.viewMode = mode === 'schedule' ? 'schedule' : 'roster';
         localStorage.setItem(VIEW_MODE_KEY, state.viewMode);
         renderAll();
       }
@@ -1944,44 +2013,38 @@
       function renderViewToggle() {
         const rosterBtn = document.getElementById('viewRosterBtn');
         const scheduleBtn = document.getElementById('viewScheduleBtn');
-        const paymentBtn = document.getElementById('viewPaymentBtn');
         const filterControls = document.getElementById('filterControlsSection');
         const rosterContainer = document.getElementById('studentListContainer');
         const scheduleContainer = document.getElementById('scheduleViewContainer');
-        const paymentContainer = document.getElementById('paymentViewContainer');
 
         const activeClasses = ['bg-white', 'dark:bg-iosDarkCard', 'text-slate-900', 'dark:text-white', 'shadow-xs'];
         const inactiveClasses = ['text-slate-600', 'dark:text-zinc-300'];
 
-        [rosterBtn, scheduleBtn, paymentBtn].forEach((btn) => {
-          btn.classList.remove(...activeClasses);
-          btn.classList.add(...inactiveClasses);
-          btn.setAttribute('aria-selected', 'false');
-        });
-
-        rosterContainer.classList.add('hidden');
-        scheduleContainer.classList.add('hidden');
-        paymentContainer.classList.add('hidden');
-        filterControls.classList.add('hidden');
-
         if (state.viewMode === 'schedule') {
-          scheduleBtn.classList.remove(...inactiveClasses);
           scheduleBtn.classList.add(...activeClasses);
+          scheduleBtn.classList.remove(...inactiveClasses);
           scheduleBtn.setAttribute('aria-selected', 'true');
+
+          rosterBtn.classList.remove(...activeClasses);
+          rosterBtn.classList.add(...inactiveClasses);
+          rosterBtn.setAttribute('aria-selected', 'false');
+
+          filterControls.classList.add('hidden');
+          rosterContainer.classList.add('hidden');
           scheduleContainer.classList.remove('hidden');
           document.getElementById('statShownLabel').textContent = 'Slots';
-        } else if (state.viewMode === 'payment') {
-          paymentBtn.classList.remove(...inactiveClasses);
-          paymentBtn.classList.add(...activeClasses);
-          paymentBtn.setAttribute('aria-selected', 'true');
-          paymentContainer.classList.remove('hidden');
-          document.getElementById('statShownLabel').textContent = 'Students';
         } else {
-          rosterBtn.classList.remove(...inactiveClasses);
           rosterBtn.classList.add(...activeClasses);
+          rosterBtn.classList.remove(...inactiveClasses);
           rosterBtn.setAttribute('aria-selected', 'true');
+
+          scheduleBtn.classList.remove(...activeClasses);
+          scheduleBtn.classList.add(...inactiveClasses);
+          scheduleBtn.setAttribute('aria-selected', 'false');
+
           filterControls.classList.remove('hidden');
           rosterContainer.classList.remove('hidden');
+          scheduleContainer.classList.add('hidden');
           document.getElementById('statShownLabel').textContent = 'Shown';
         }
       }
@@ -1989,8 +2052,12 @@
       function renderDateHeader() {
         document.getElementById('datePickerInput').value = state.selectedDate;
         document.getElementById('selectedDateReadable').textContent = formatReadableDate(state.selectedDate);
-        const dateWeekday = getShortWeekday(state.selectedDate);
-        document.getElementById('matchDateDayBtn').textContent = `${dateWeekday} Only`;
+        const matchBtn = document.getElementById('matchDateDayBtn');
+        const isExactActive = state.selectedDayFilter === 'DATE_EXACT';
+        matchBtn.textContent = `${formatShortDate(state.selectedDate)} Only`;
+        matchBtn.className = isExactActive
+          ? 'shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-iosBlue text-white shadow-xs transition'
+          : 'shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700 transition';
 
         const ym = getYearMonth(state.selectedDate);
         document.getElementById('statMonthPaidLabel').textContent = `${formatMonthReadable(ym)} Paid`;
@@ -2032,13 +2099,8 @@
 
       function renderReplacementQueue(totalsCache) {
         const section = document.getElementById('replacementQueueSection');
-        if (state.viewMode === 'payment') {
-          section.classList.add('hidden');
-          section.innerHTML = '';
-          return;
-        }
-
         const rows = [];
+
         state.students.forEach((stu) => {
           const totals = totalsCache.map[stu.id];
           if (totals && (totals.unscheduledMissed > 0 || totals.scheduledCount > 0)) {
@@ -2108,165 +2170,6 @@
         `;
       }
 
-      function renderPaymentView(totalsCache) {
-        const container = document.getElementById('paymentViewContainer');
-        const ym = getYearMonth(state.selectedDate);
-        const monthLabel = formatMonthReadable(ym);
-        const unpaidTotal = Math.max(0, totalsCache.totalFeesExpected - totalsCache.paidFeesTotal);
-
-        if (state.viewMode === 'payment') {
-          let presentToday = 0;
-          let absentToday = 0;
-          state.students.forEach((stu) => {
-            const st = getRecord(stu.id, state.selectedDate).status;
-            if (st === 'present') presentToday++;
-            else if (st === 'absent') absentToday++;
-          });
-          document.getElementById('statShown').textContent = state.students.length;
-          document.getElementById('statPresent').textContent = presentToday;
-          document.getElementById('statAbsent').textContent = absentToday;
-          document.getElementById('statMissedPool').textContent = totalsCache.totalUnscheduledMissedAll;
-        }
-
-        document.getElementById('statMonthlyFees').textContent =
-          `${totalsCache.paidStudentsCount}/${state.students.length} (${formatRM(totalsCache.paidFeesTotal)})`;
-
-        // 1. Custom Grade Fee Table Card
-        const gradeRowsHtml = state.gradeFees.length === 0
-          ? `<p class="text-xs text-slate-500 dark:text-zinc-400 py-2">No grades added yet. Tap <strong>+ Add Grade</strong> to type your grade names and fee amounts.</p>`
-          : state.gradeFees.map((g) => `
-            <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800">
-              <input type="text" data-grade-id="${g.id}" data-grade-field="name" value="${escapeHTML(g.name)}"
-                placeholder="Grade name (e.g., Grade 5)"
-                class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-bold text-slate-500 dark:text-zinc-400">RM</span>
-                <input type="number" min="0" step="0.5" data-grade-id="${g.id}" data-grade-field="amount" value="${escapeHTML(g.amount)}"
-                  placeholder="0"
-                  class="w-24 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-              </div>
-              <div class="flex items-center gap-1.5 justify-end">
-                <button type="button" data-apply-grade-id="${g.id}" title="Apply this fee to all students with matching grade"
-                  class="px-2.5 py-2 rounded-xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 active:scale-95 transition">
-                  Sync Students
-                </button>
-                <button type="button" data-delete-grade-id="${g.id}" aria-label="Remove grade"
-                  class="px-2.5 py-2 rounded-xl bg-iosRed/15 text-iosRed text-xs font-bold hover:bg-iosRed/25 active:scale-95 transition">
-                  Remove
-                </button>
-              </div>
-            </div>
-          `).join('');
-
-        const gradeFeesCardHtml = `
-          <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 shadow-sm space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Grade Fee Amounts (Custom)</h2>
-                <p class="text-xs text-slate-500 dark:text-zinc-400">Write your grades and monthly RM fees — selectable inside the student menu</p>
-              </div>
-              <button type="button" id="addGradeFeeBtn"
-                class="shrink-0 px-3 py-2 rounded-xl bg-iosBlue text-white text-xs font-bold hover:bg-blue-600 active:scale-95 transition flex items-center gap-1">
-                <span>+ Add Grade</span>
-              </button>
-            </div>
-            <div id="gradeFeesList" class="space-y-2">
-              ${gradeRowsHtml}
-            </div>
-          </div>
-        `;
-
-        // 2. Monthly Payment Status & Paid Date Per Student
-        const summaryCardHtml = `
-          <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 shadow-sm">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:divide-zinc-800">
-              <div>
-                <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">${escapeHTML(monthLabel)} Fee Payments</h2>
-                <p class="text-xs text-slate-500 dark:text-zinc-400">Toggle Paid / Unpaid and select the exact date the fee was paid</p>
-              </div>
-              <button type="button" data-quick-action="export-month-csv"
-                class="px-3.5 py-2 rounded-xl bg-iosGreen text-white text-xs font-bold hover:opacity-95 active:scale-95 transition self-start sm:self-auto">
-                Export ${escapeHTML(monthLabel)} CSV
-              </button>
-            </div>
-            <div class="grid grid-cols-3 gap-2 pt-3 text-center">
-              <div class="p-2.5 rounded-2xl bg-iosGreen/10">
-                <div class="text-[11px] font-bold uppercase text-emerald-700 dark:text-iosGreen">Paid</div>
-                <div class="text-sm sm:text-base font-bold text-emerald-700 dark:text-iosGreen mt-0.5">
-                  ${totalsCache.paidStudentsCount}/${state.students.length} • ${formatRM(totalsCache.paidFeesTotal)}
-                </div>
-              </div>
-              <div class="p-2.5 rounded-2xl bg-iosRed/10">
-                <div class="text-[11px] font-bold uppercase text-iosRed">Unpaid</div>
-                <div class="text-sm sm:text-base font-bold text-iosRed mt-0.5">
-                  ${state.students.length - totalsCache.paidStudentsCount} • ${formatRM(unpaidTotal)}
-                </div>
-              </div>
-              <div class="p-2.5 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated">
-                <div class="text-[11px] font-bold uppercase text-slate-500 dark:text-zinc-400">Expected</div>
-                <div class="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-0.5">
-                  ${formatRM(totalsCache.totalFeesExpected)}
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-
-        if (state.students.length === 0) {
-          container.innerHTML = gradeFeesCardHtml + summaryCardHtml + `
-            <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-8 text-center border border-slate-200/70 dark:border-zinc-800">
-              <p class="text-sm text-slate-500 dark:text-zinc-400">No students added yet.</p>
-            </div>
-          `;
-          return;
-        }
-
-        const studentRowsHtml = state.students.map((stu) => {
-          const totals = totalsCache.map[stu.id];
-          const paidVal = totals.monthPaidDate || '';
-
-          return `
-            <article class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 shadow-sm space-y-3">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="space-y-1">
-                  <div class="flex items-center flex-wrap gap-1.5">
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">${escapeHTML(stu.name)}</h3>
-                    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">
-                      ${escapeHTML(stu.subject)}${stu.grade ? ` • ${escapeHTML(stu.grade)}` : ''}
-                    </span>
-                    <span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
-                      ${formatRM(totals.monthlyFee)}/mo
-                    </span>
-                  </div>
-                  <p class="text-xs text-slate-500 dark:text-zinc-400">
-                    ${totals.monthPaid
-                      ? `Paid for ${escapeHTML(monthLabel)}${paidVal ? ` on <strong>${escapeHTML(formatReadableDate(paidVal))}</strong>` : ''}`
-                      : `Not yet paid for ${escapeHTML(monthLabel)}`}
-                  </p>
-                </div>
-
-                <div class="flex items-center flex-wrap gap-2">
-                  <button type="button" data-toggle-paid-student="${stu.id}" data-year-month="${ym}"
-                    class="px-3.5 py-2 rounded-xl text-xs font-bold transition active:scale-95 ${totals.monthPaid
-                      ? 'bg-iosGreen text-white shadow-2xs'
-                      : 'bg-iosRed/15 text-iosRed hover:bg-iosRed/25'}">
-                    ${totals.monthPaid ? '✓ Paid' : 'Mark Paid'}
-                  </button>
-
-                  <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-iosDarkElevated px-2.5 py-1.5 rounded-xl">
-                    <label for="paidDate_${stu.id}" class="text-[11px] font-bold text-slate-500 dark:text-zinc-400">Paid Date:</label>
-                    <input id="paidDate_${stu.id}" type="date" data-paid-date-student="${stu.id}" data-year-month="${ym}" value="${escapeHTML(paidVal)}"
-                      class="bg-transparent text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer" />
-                  </div>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join('');
-
-        container.innerHTML = gradeFeesCardHtml + summaryCardHtml + `<div class="space-y-3">${studentRowsHtml}</div>`;
-      }
-
       function renderStudentList(totalsCache) {
         const container = document.getElementById('studentListContainer');
         const filtered = getFilteredStudents();
@@ -2323,10 +2226,70 @@
         container.innerHTML = filtered.map((stu) => {
           const rec = getRecord(stu.id, state.selectedDate);
           const totals = totalsCache.map[stu.id];
-          const formattedTime = formatLessonTime12h(stu.lessonTime);
+          const schedToday = getStudentScheduleForDate(stu, state.selectedDate);
+          const effectiveTime = schedToday.time || stu.lessonTime || '';
+          const formattedTime = formatLessonTime12h(effectiveTime);
           const timeLabel = formattedTime
             ? `${formattedTime}${stu.lessonDuration ? ` (${escapeHTML(stu.lessonDuration)})` : ''}`
             : '';
+
+          const isCustomMode = stu.scheduleMode === 'custom';
+          const customSlots = isCustomMode ? getCustomMonthSlots(stu.id, ym) : [];
+
+          const scheduleBadgeHtml = isCustomMode
+            ? `<button type="button" data-quick-dates-student="${stu.id}"
+                title="Tap to edit the 4 individual lesson dates for ${escapeHTML(formatMonthReadable(ym))}"
+                class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold hover:bg-iosBlue/25 transition">
+                Custom 4 Dates (${customSlots.length}/4)
+              </button>`
+            : `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">
+                ${escapeHTML(stu.lessonDay || 'Day')}
+              </span>`;
+
+          let customDatesStripHtml = '';
+          if (isCustomMode) {
+            if (customSlots.length === 0) {
+              customDatesStripHtml = `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-iosBlue/8 dark:bg-iosBlue/15 border border-dashed border-iosBlue/30">
+                  <span class="text-xs text-slate-600 dark:text-zinc-300">No 4 dates set for ${escapeHTML(formatMonthReadable(ym))}</span>
+                  <button type="button" data-quick-dates-student="${stu.id}"
+                    class="px-2.5 py-1 rounded-lg bg-iosBlue text-white text-[11px] font-bold active:scale-95 transition">
+                    Pick 4 Dates
+                  </button>
+                </div>
+              `;
+            } else {
+              const pills = customSlots.map((slot, idx) => {
+                const slotRec = getRecord(stu.id, slot.date);
+                const isSelectedDay = slot.date === state.selectedDate;
+                let dotColor = 'bg-iosBlue';
+                if (slotRec.status === 'present') dotColor = 'bg-iosGreen';
+                else if (slotRec.status === 'absent') dotColor = 'bg-iosRed';
+                else if (slotRec.status === 'replacement') dotColor = 'bg-iosOrange';
+
+                const pillStyle = isSelectedDay
+                  ? 'bg-iosBlue text-white ring-2 ring-iosBlue/30'
+                  : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700';
+
+                const slotTimeStr = slot.time && slot.time !== stu.lessonTime ? ` ${formatLessonTime12h(slot.time)}` : '';
+                return `<button type="button" data-jump-date="${escapeHTML(slot.date)}"
+                  class="px-2 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition ${pillStyle}">
+                  <span class="w-1.5 h-1.5 rounded-full ${isSelectedDay ? 'bg-white' : dotColor}"></span>
+                  <span>#${idx + 1}: ${escapeHTML(formatDateWithDay(slot.date))}${escapeHTML(slotTimeStr)}</span>
+                </button>`;
+              }).join('');
+
+              customDatesStripHtml = `
+                <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  ${pills}
+                  <button type="button" data-quick-dates-student="${stu.id}"
+                    class="px-2 py-1 rounded-lg bg-iosBlue/10 text-iosBlue dark:text-blue-400 text-[11px] font-bold hover:bg-iosBlue/20 transition">
+                    Edit Dates
+                  </button>
+                </div>
+              `;
+            }
+          }
 
           const cycleBadge = `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
             Month Cycle: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}${totals.completedMonths > 0 ? ` (${totals.completedMonths}m done)` : ''}
@@ -2345,7 +2308,7 @@
           const paidBadgeHtml = `<button type="button" data-toggle-paid-student="${stu.id}" data-year-month="${ym}"
             title="Tap to toggle ${escapeHTML(formatMonthReadable(ym))} fee payment status"
             class="px-2.5 py-0.5 rounded-md text-[11px] font-bold transition active:scale-95 ${paidBtnClass}">
-            ${totals.monthPaid ? `✓ Paid${totals.monthPaidDate ? ` • ${escapeHTML(formatShortDate(totals.monthPaidDate))}` : ''}` : `✕ Unpaid (${ym})`}
+            ${totals.monthPaid ? `✓ Paid (${formatShortDate(ym + '-01').split(' ')[0]} ${ym.slice(0, 4)})${totals.monthPaidDate ? ` • ${escapeHTML(formatShortDate(totals.monthPaidDate))}` : ''}` : `✕ Unpaid (${ym})`}
           </button>`;
 
           let missedBadge = '';
@@ -2391,9 +2354,7 @@
               <div class="flex items-start justify-between gap-2">
                 <div class="space-y-1.5">
                   <div class="flex items-center flex-wrap gap-1.5">
-                    <span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">
-                      ${escapeHTML(stu.lessonDay || 'Day')}
-                    </span>
+                    ${scheduleBadgeHtml}
                     ${timeLabel ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${timeLabel}</span>` : ''}
                     ${feeBadge}
                     ${paidBadgeHtml}
@@ -2414,6 +2375,8 @@
                   </svg>
                 </button>
               </div>
+
+              ${customDatesStripHtml}
 
               <div class="grid grid-cols-3 gap-2">
                 ${statusButtonsHtml}
@@ -2464,34 +2427,82 @@
       function renderScheduleView(totalsCache) {
         const container = document.getElementById('scheduleViewContainer');
         const dateWeekday = getShortWeekday(state.selectedDate);
+        const ym = getYearMonth(state.selectedDate);
 
         document.getElementById('statMonthlyFees').textContent =
           `${totalsCache.paidStudentsCount}/${state.students.length} (${formatRM(totalsCache.paidFeesTotal)})`;
 
-        const scopedStudents = state.students.filter((stu) => {
-          if (state.scheduleScope === 'day') {
-            return stu.lessonDay === dateWeekday;
-          }
-          return true;
-        });
-
         const timedStudents = [];
         const untimedStudents = [];
+        const scopedStudentsForStats = [];
 
-        scopedStudents.forEach((stu) => {
-          const startMin = timeToMinutes(stu.lessonTime);
-          if (startMin !== null) {
-            const durationMin = parseDurationMinutes(stu.lessonDuration);
-            timedStudents.push({
-              kind: 'regular',
-              student: stu,
-              startMin,
-              endMin: startMin + durationMin,
-              durationMin,
-              hasExplicitDuration: Boolean(stu.lessonDuration)
-            });
+        state.students.forEach((stu) => {
+          if (stu.scheduleMode === 'custom') {
+            const slots = getCustomMonthSlots(stu.id, ym);
+            if (state.scheduleScope === 'day') {
+              const match = slots.find((s) => s.date === state.selectedDate);
+              if (!match) return;
+              scopedStudentsForStats.push(stu);
+              const effTime = match.time || stu.lessonTime;
+              const startMin = timeToMinutes(effTime);
+              if (startMin !== null) {
+                const durationMin = parseDurationMinutes(stu.lessonDuration);
+                timedStudents.push({
+                  kind: 'regular',
+                  student: stu,
+                  slotDate: match.date,
+                  startMin,
+                  endMin: startMin + durationMin,
+                  durationMin,
+                  hasExplicitDuration: Boolean(stu.lessonDuration)
+                });
+              } else {
+                untimedStudents.push(stu);
+              }
+            } else {
+              if (slots.length === 0) {
+                untimedStudents.push(stu);
+              } else {
+                slots.forEach((slot) => {
+                  const effTime = slot.time || stu.lessonTime;
+                  const startMin = timeToMinutes(effTime);
+                  if (startMin !== null) {
+                    const durationMin = parseDurationMinutes(stu.lessonDuration);
+                    timedStudents.push({
+                      kind: 'regular',
+                      student: stu,
+                      slotDate: slot.date,
+                      startMin,
+                      endMin: startMin + durationMin,
+                      durationMin,
+                      hasExplicitDuration: Boolean(stu.lessonDuration)
+                    });
+                  } else if (!untimedStudents.includes(stu)) {
+                    untimedStudents.push(stu);
+                  }
+                });
+              }
+            }
           } else {
-            untimedStudents.push(stu);
+            if (state.scheduleScope === 'day' && stu.lessonDay !== dateWeekday) {
+              return;
+            }
+            scopedStudentsForStats.push(stu);
+            const startMin = timeToMinutes(stu.lessonTime);
+            if (startMin !== null) {
+              const durationMin = parseDurationMinutes(stu.lessonDuration);
+              timedStudents.push({
+                kind: 'regular',
+                student: stu,
+                slotDate: '',
+                startMin,
+                endMin: startMin + durationMin,
+                durationMin,
+                hasExplicitDuration: Boolean(stu.lessonDuration)
+              });
+            } else {
+              untimedStudents.push(stu);
+            }
           }
         });
 
@@ -2512,6 +2523,7 @@
                 kind: 'replacement',
                 replacement: rep,
                 student: stu,
+                slotDate: rep.date,
                 startMin,
                 endMin: startMin + durationMin,
                 durationMin,
@@ -2522,6 +2534,9 @@
         });
 
         timedStudents.sort((a, b) => {
+          if (state.scheduleScope === 'all' && a.slotDate && b.slotDate && a.slotDate !== b.slotDate) {
+            return a.slotDate.localeCompare(b.slotDate);
+          }
           if (a.startMin !== b.startMin) return a.startMin - b.startMin;
           return a.student.name.localeCompare(b.student.name);
         });
@@ -2530,7 +2545,7 @@
           let presentCount = 0;
           let absentCount = 0;
 
-          scopedStudents.forEach((stu) => {
+          scopedStudentsForStats.forEach((stu) => {
             const rec = getRecord(stu.id, state.selectedDate);
             if (rec.status === 'present') presentCount++;
             else if (rec.status === 'absent') absentCount++;
@@ -2549,21 +2564,21 @@
             <div>
               <div class="flex items-center gap-2">
                 <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                  ${state.scheduleScope === 'day' ? `${dateWeekday} Timetable` : 'All Timed Lessons & Replacements'}
+                  ${state.scheduleScope === 'day' ? `${formatShortDate(state.selectedDate)} (${dateWeekday}) Timetable` : 'All Timed Lessons & Replacements'}
                 </h2>
                 <span class="px-2 py-0.5 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">
                   ${timedStudents.length} ${timedStudents.length === 1 ? 'Slot' : 'Slots'}${totalOccupiedMinutes > 0 ? ` • ${formatMinutesSpan(totalOccupiedMinutes)}` : ''}
                 </span>
               </div>
               <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                Includes regular lessons and scheduled replacement classes
+                Includes weekly lessons, custom 4-date lessons, and scheduled replacements
               </p>
             </div>
 
             <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-iosDarkElevated p-1 rounded-xl sm:w-56 shrink-0">
               <button type="button" data-schedule-scope="day"
                 class="py-1.5 px-2.5 rounded-lg text-xs font-bold transition ${state.scheduleScope === 'day' ? 'bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-zinc-300'}">
-                ${dateWeekday} Only
+                ${formatShortDate(state.selectedDate)}
               </button>
               <button type="button" data-schedule-scope="all"
                 class="py-1.5 px-2.5 rounded-lg text-xs font-bold transition ${state.scheduleScope === 'all' ? 'bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-zinc-300'}">
@@ -2583,9 +2598,9 @@
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <h3 class="text-base font-bold text-slate-900 dark:text-white">No Timed Lessons Scheduled for ${dateWeekday}</h3>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">No Timed Lessons Scheduled for ${formatShortDate(state.selectedDate)}</h3>
               <p class="text-sm text-slate-500 dark:text-zinc-400 max-w-sm mx-auto">
-                Add a student with a start time on ${dateWeekday}, or switch to <strong>All Days</strong> to inspect all timed lessons.
+                Add a student with a start time on ${dateWeekday}, assign custom 4-lesson dates for ${formatShortDate(state.selectedDate)}, or switch to <strong>All Days</strong>.
               </p>
               <div class="pt-1">
                 <button type="button" data-book-slot-day="${dateWeekday}" data-book-slot-time="14:00"
@@ -2603,9 +2618,9 @@
             const stu = slot.student;
             const startFormatted = formatLessonTime12h(minutesToTime24(slot.startMin));
             const endFormatted = formatLessonTime12h(minutesToTime24(slot.endMin));
-            const isOverlapping = maxEndSoFar !== null && slot.startMin < maxEndSoFar;
+            const isOverlapping = state.scheduleScope === 'day' && maxEndSoFar !== null && slot.startMin < maxEndSoFar;
 
-            if (maxEndSoFar !== null && slot.startMin > maxEndSoFar) {
+            if (state.scheduleScope === 'day' && maxEndSoFar !== null && slot.startMin > maxEndSoFar) {
               const gapMinutes = slot.startMin - maxEndSoFar;
               const gapStart24 = minutesToTime24(maxEndSoFar);
               const gapStart12 = formatLessonTime12h(gapStart24);
@@ -2653,7 +2668,7 @@
                             Replacement Class (${slot.durationMin}m)
                           </span>
                           ${repFeeDisplay ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-iosGreen text-[11px] font-bold">${escapeHTML(repFeeDisplay)}</span>` : ''}
-                          ${state.scheduleScope === 'all' ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${escapeHTML(formatShortDate(rep.date))}</span>` : ''}
+                          ${state.scheduleScope === 'all' ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${escapeHTML(formatDateWithDay(rep.date))}</span>` : ''}
                           <span class="px-2 py-0.5 rounded-md ${isDone ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-iosBlue/15 text-iosBlue'} text-[11px] font-bold">
                             ${isDone ? 'Deducted & Done' : 'Scheduled'}
                           </span>
@@ -2696,7 +2711,8 @@
                 </div>
               `);
             } else {
-              const rec = getRecord(stu.id, state.selectedDate);
+              const targetDate = slot.slotDate || state.selectedDate;
+              const rec = getRecord(stu.id, targetDate);
               const totals = totalsCache.map[stu.id];
               let statusAccentClass = 'border-l-iosBlue';
               let statusPillHtml = '<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400 text-[11px] font-bold">Unmarked</span>';
@@ -2721,6 +2737,10 @@
                   </span>`
                 : '';
 
+              const dayOrDateTag = stu.scheduleMode === 'custom'
+                ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">${escapeHTML(formatDateWithDay(slot.slotDate))}</span>`
+                : (state.scheduleScope === 'all' ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">${escapeHTML(stu.lessonDay)}</span>` : '');
+
               const quickStatuses = [
                 { key: 'present', label: 'Present', activeClass: 'bg-iosGreen text-white shadow-2xs' },
                 { key: 'absent', label: 'Absent', activeClass: 'bg-iosRed text-white shadow-2xs' },
@@ -2729,7 +2749,7 @@
 
               const quickStatusButtons = quickStatuses.map((st) => {
                 const isSelected = rec.status === st.key;
-                return `<button type="button" data-student-id="${stu.id}" data-status="${isSelected ? 'unmarked' : st.key}"
+                return `<button type="button" data-student-id="${stu.id}" data-target-date="${escapeHTML(targetDate)}" data-status="${isSelected ? 'unmarked' : st.key}"
                   class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 ${isSelected ? st.activeClass : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700'}">
                   ${st.label}
                 </button>`;
@@ -2758,7 +2778,7 @@
                           <span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
                             ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}
                           </span>
-                          ${state.scheduleScope === 'all' ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">${escapeHTML(stu.lessonDay)}</span>` : ''}
+                          ${dayOrDateTag}
                           ${statusPillHtml}
                           ${overlapBadgeHtml}
                         </div>
@@ -2783,12 +2803,12 @@
 
                       <div class="flex items-center gap-1.5">
                         ${stu.isRecurring && totals.unscheduledMissed > 0 ? `
-                          <button type="button" data-open-replacement="${stu.id}" data-missed-date="${rec.status === 'absent' ? state.selectedDate : ''}"
+                          <button type="button" data-open-replacement="${stu.id}" data-missed-date="${rec.status === 'absent' ? targetDate : ''}"
                             class="px-2.5 py-1.5 rounded-xl bg-iosOrange text-white text-xs font-bold hover:opacity-95 active:scale-95 transition">
                             + Rep. (${totals.unscheduledMissedDates.length > 0 ? totals.unscheduledMissedDates.map((d) => formatShortDate(d)).join(', ') : totals.unscheduledMissed})
                           </button>
                         ` : ''}
-                        <button type="button" data-annotate-student="${stu.id}"
+                        <button type="button" data-annotate-student="${stu.id}" data-target-date="${escapeHTML(targetDate)}"
                           class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-iosBlue/10 text-iosBlue dark:text-blue-400 hover:bg-iosBlue/20'}">
                           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
@@ -2799,13 +2819,13 @@
                     </div>
 
                     ${rec.annotation ? `
-                      <div data-annotate-student="${stu.id}" role="button" tabindex="0"
+                      <div data-annotate-student="${stu.id}" data-target-date="${escapeHTML(targetDate)}" role="button" tabindex="0"
                         class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer">
                         <img src="${rec.annotation}" alt="Written lesson notes for ${escapeHTML(stu.name)}" class="w-full h-32 object-contain block" />
                       </div>
                     ` : ''}
 
-                    <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
+                    <input type="text" data-note-student="${stu.id}" data-target-date="${escapeHTML(targetDate)}" value="${escapeHTML(rec.note)}"
                       placeholder="Quick text tag..."
                       class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
                   </article>
@@ -2827,21 +2847,30 @@
             <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/75 dark:border-zinc-800 shadow-xs space-y-2.5">
               <div class="flex items-center justify-between">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">
-                  Unscheduled / No Time Set (${untimedStudents.length})
+                  Unscheduled / No Dates or Time Set (${untimedStudents.length})
                 </h3>
-                <span class="text-[11px] text-slate-400 dark:text-zinc-500">Tap Assign Time to place on timetable</span>
+                <span class="text-[11px] text-slate-400 dark:text-zinc-500">Tap Assign to place on timetable</span>
               </div>
               <div class="divide-y divide-slate-100 dark:divide-zinc-800">
                 ${untimedStudents.map((stu) => `
                   <div class="py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-2">
                     <div>
                       <div class="text-sm font-bold text-slate-900 dark:text-white">${escapeHTML(stu.name)}</div>
-                      <div class="text-xs text-slate-500 dark:text-zinc-400">${escapeHTML(stu.subject)} • ${escapeHTML(stu.lessonDay)}</div>
+                      <div class="text-xs text-slate-500 dark:text-zinc-400">
+                        ${escapeHTML(stu.subject)} • ${stu.scheduleMode === 'custom' ? 'Custom 4 Dates/Mo' : escapeHTML(stu.lessonDay)}
+                      </div>
                     </div>
-                    <button type="button" data-edit-student="${stu.id}"
-                      class="px-3 py-1.5 rounded-xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 active:scale-95 transition">
-                      Assign Time
-                    </button>
+                    ${stu.scheduleMode === 'custom' ? `
+                      <button type="button" data-quick-dates-student="${stu.id}"
+                        class="px-3 py-1.5 rounded-xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 active:scale-95 transition">
+                        Pick 4 Dates
+                      </button>
+                    ` : `
+                      <button type="button" data-edit-student="${stu.id}"
+                        class="px-3 py-1.5 rounded-xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 active:scale-95 transition">
+                        Assign Time
+                      </button>
+                    `}
                   </div>
                 `).join('')}
               </div>
@@ -2858,7 +2887,7 @@
         const monthExportLabel = document.getElementById('monthlyExportMonthLabel');
         const monthExportBtnText = document.getElementById('exportMonthBtnText');
         if (monthExportLabel) {
-          monthExportLabel.textContent = `Report month: ${monthReadable} (${ym}) — includes attendance counts, missed dates, monthly fee, paid date, and Paid/Unpaid status.`;
+          monthExportLabel.textContent = `Report month: ${monthReadable} (${ym}) — includes attendance counts, missed dates, monthly fee, and Paid/Unpaid status.`;
         }
         if (monthExportBtnText) {
           monthExportBtnText.textContent = `Export ${monthReadable} CSV`;
@@ -2913,8 +2942,6 @@
         renderReplacementQueue(totalsCache);
         if (state.viewMode === 'schedule') {
           renderScheduleView(totalsCache);
-        } else if (state.viewMode === 'payment') {
-          renderPaymentView(totalsCache);
         } else {
           renderStudentList(totalsCache);
         }
@@ -2922,39 +2949,97 @@
       }
 
       // =========================================================================
-      // Student Modal Management (With Custom Grade Selector)
+      // Student Modal & Custom 4-Date Slots Rendering
       // =========================================================================
-      function populateStudentGradeDropdown(currentGradeValue) {
-        const select = document.getElementById('studentGradeSelect');
-        const names = state.gradeFees
-          .map((g) => String(g.name || '').trim())
-          .filter(Boolean);
-
-        const matched = state.gradeFees.find(
-          (g) => String(g.name || '').trim().toLowerCase() === String(currentGradeValue || '').trim().toLowerCase()
-        );
-
-        let optionsHtml = `<option value="">-- Select a Grade from Payment Tab --</option>`;
-        optionsHtml += names.map((n) => {
-          const entry = getGradeFeeEntry(n);
-          const feeHint = entry && entry.amount > 0 ? ` (${formatRM(entry.amount)}/mo)` : '';
-          const isSel = matched && matched.name === n ? 'selected' : '';
-          return `<option value="${escapeHTML(n)}" ${isSel}>${escapeHTML(n)}${feeHint}</option>`;
-        }).join('');
-
-        if (currentGradeValue && !matched) {
-          optionsHtml += `<option value="__CUSTOM__" selected>Custom: ${escapeHTML(currentGradeValue)}</option>`;
-        } else {
-          optionsHtml += `<option value="__CUSTOM__">+ Type Custom Grade...</option>`;
+      function renderFourDateSlotRows(containerEl, slots, defaultTime = '') {
+        const rowsHtml = [];
+        for (let i = 0; i < LESSONS_PER_MONTH; i++) {
+          const item = slots[i] || { date: '', time: '' };
+          rowsHtml.push(`
+            <div class="grid grid-cols-12 gap-2 items-center">
+              <span class="col-span-2 text-xs font-bold text-slate-500 dark:text-zinc-400">Day ${i + 1}</span>
+              <input type="date" data-slot-date="${i}" value="${escapeHTML(item.date)}"
+                class="col-span-6 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <input type="time" data-slot-time="${i}" value="${escapeHTML(item.time || defaultTime)}"
+                title="Optional custom start time for Lesson #${i + 1}"
+                class="col-span-4 px-2 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            </div>
+          `);
         }
+        containerEl.innerHTML = rowsHtml.join('');
+      }
 
-        select.innerHTML = optionsHtml;
+      function collectFourDateSlotRows(containerEl, defaultTime = '') {
+        const result = [];
+        for (let i = 0; i < LESSONS_PER_MONTH; i++) {
+          const dateVal = containerEl.querySelector(`[data-slot-date="${i}"]`)?.value || '';
+          const timeVal = containerEl.querySelector(`[data-slot-time="${i}"]`)?.value || '';
+          if (dateVal) {
+            result.push({
+              date: dateVal,
+              time: timeVal && timeVal !== defaultTime ? timeVal : ''
+            });
+          }
+        }
+        return result;
+      }
+
+      function autoFillSevenDaysFromFirst(containerEl) {
+        const firstDateInput = containerEl.querySelector('[data-slot-date="0"]');
+        const firstTimeInput = containerEl.querySelector('[data-slot-time="0"]');
+        if (!firstDateInput || !firstDateInput.value) {
+          showToast('Pick Day 1 date first');
+          return;
+        }
+        const baseDate = firstDateInput.value;
+        const baseTime = firstTimeInput?.value || '';
+        for (let i = 1; i < LESSONS_PER_MONTH; i++) {
+          const dInput = containerEl.querySelector(`[data-slot-date="${i}"]`);
+          const tInput = containerEl.querySelector(`[data-slot-time="${i}"]`);
+          if (dInput) dInput.value = shiftDateISO(baseDate, i * 7);
+          if (tInput && baseTime && !tInput.value) tInput.value = baseTime;
+        }
+      }
+
+      function syncStudentScheduleModeUI(mode) {
+        const isCustom = mode === 'custom';
+        document.getElementById('studentScheduleModeInput').value = isCustom ? 'custom' : 'weekly';
+
+        const weeklyBtn = document.getElementById('modeWeeklyBtn');
+        const customBtn = document.getElementById('modeCustomDatesBtn');
+        const weeklyGroup = document.getElementById('weeklyDayGroup');
+        const customGroup = document.getElementById('customDatesGroup');
+
+        const activeCls = ['bg-white', 'dark:bg-iosDarkCard', 'text-slate-900', 'dark:text-white', 'shadow-2xs'];
+        const inactiveCls = ['text-slate-600', 'dark:text-zinc-300'];
+
+        if (isCustom) {
+          customBtn.classList.add(...activeCls);
+          customBtn.classList.remove(...inactiveCls);
+          weeklyBtn.classList.remove(...activeCls);
+          weeklyBtn.classList.add(...inactiveCls);
+          weeklyGroup.classList.add('hidden');
+          customGroup.classList.remove('hidden');
+        } else {
+          weeklyBtn.classList.add(...activeCls);
+          weeklyBtn.classList.remove(...inactiveCls);
+          customBtn.classList.remove(...activeCls);
+          customBtn.classList.add(...inactiveCls);
+          weeklyGroup.classList.remove('hidden');
+          customGroup.classList.add('hidden');
+        }
       }
 
       function openStudentModal(studentId = null, presetSlot = null) {
         const modal = document.getElementById('studentModal');
         const title = document.getElementById('studentModalTitle');
         const deleteBtn = document.getElementById('deleteStudentBtn');
+        const activeYM = getYearMonth(state.selectedDate);
+        const monthInput = document.getElementById('customScheduleMonthInput');
+        const slotsContainer = document.getElementById('customFourSlotsContainer');
+
+        monthInput.value = activeYM;
+        document.getElementById('customDatesMonthTitle').textContent = `4 Lesson Dates for ${formatMonthReadable(activeYM)}`;
 
         if (studentId) {
           const stu = state.students.find((s) => s.id === studentId);
@@ -2963,7 +3048,6 @@
           document.getElementById('editStudentId').value = stu.id;
           document.getElementById('studentNameInput').value = stu.name;
           document.getElementById('studentSubjectInput').value = stu.subject;
-          populateStudentGradeDropdown(stu.grade || '');
           document.getElementById('studentGradeInput').value = stu.grade || '';
           document.getElementById('studentMonthlyFeeInput').value = stu.monthlyFee !== '' && stu.monthlyFee !== undefined ? stu.monthlyFee : '';
           document.getElementById('studentLessonFeeInput').value = stu.lessonFee !== '' && stu.lessonFee !== undefined ? stu.lessonFee : '';
@@ -2972,22 +3056,48 @@
           document.getElementById('studentTimeInput').value = stu.lessonTime || '';
           document.getElementById('studentDurationSelect').value = stu.lessonDuration || '';
           document.getElementById('studentNotesInput').value = stu.notes || '';
+
+          const mode = stu.scheduleMode === 'custom' ? 'custom' : 'weekly';
+          syncStudentScheduleModeUI(mode);
+          const existingSlots = getCustomMonthSlots(stu.id, activeYM);
+          renderFourDateSlotRows(slotsContainer, existingSlots, stu.lessonTime || '');
           deleteBtn.classList.remove('hidden');
         } else {
           title.textContent = 'Add Student';
           document.getElementById('editStudentId').value = '';
           document.getElementById('studentForm').reset();
-          populateStudentGradeDropdown('');
-          document.getElementById('studentGradeInput').value = '';
           document.getElementById('studentMonthlyFeeInput').value = '';
           document.getElementById('studentLessonFeeInput').value = '';
           document.getElementById('studentRecurringCheckbox').checked = true;
           document.getElementById('studentDaySelect').value = presetSlot?.day || getShortWeekday(state.selectedDate);
           document.getElementById('studentTimeInput').value = presetSlot?.time || '';
           document.getElementById('studentDurationSelect').value = '45m';
+          monthInput.value = activeYM;
+          syncStudentScheduleModeUI('weekly');
+          renderFourDateSlotRows(slotsContainer, [], presetSlot?.time || '');
           deleteBtn.classList.add('hidden');
         }
 
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function openQuickDatesModal(studentId) {
+        const stu = state.students.find((s) => s.id === studentId);
+        if (!stu) return;
+
+        const ym = getYearMonth(state.selectedDate);
+        document.getElementById('quickDatesStudentId').value = stu.id;
+        document.getElementById('quickDatesModalTitle').textContent = `${stu.name} • 4 Lesson Dates`;
+        document.getElementById('quickDatesModalSubtitle').textContent = `${stu.subject} • ${formatMonthReadable(ym)}`;
+
+        const monthInput = document.getElementById('quickDatesMonthInput');
+        monthInput.value = ym;
+
+        const slots = getCustomMonthSlots(stu.id, ym);
+        renderFourDateSlotRows(document.getElementById('quickDatesSlotsContainer'), slots, stu.lessonTime || '');
+
+        const modal = document.getElementById('customDatesQuickModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       }
@@ -3003,25 +3113,26 @@
         const id = document.getElementById('editStudentId').value;
         const name = document.getElementById('studentNameInput').value.trim();
         const subject = document.getElementById('studentSubjectInput').value.trim() || 'Lesson';
-        const gradeSelectVal = document.getElementById('studentGradeSelect').value;
-        const gradeTypedVal = document.getElementById('studentGradeInput').value.trim();
-        const grade = gradeTypedVal || (gradeSelectVal && gradeSelectVal !== '__CUSTOM__' ? gradeSelectVal : '');
-
+        const grade = document.getElementById('studentGradeInput').value.trim();
         const monthlyRaw = document.getElementById('studentMonthlyFeeInput').value.trim();
         const lessonRaw = document.getElementById('studentLessonFeeInput').value.trim();
-        const matchedGradeFee = getGradeFeeEntry(grade);
-        const monthlyFee = monthlyRaw === ''
-          ? (matchedGradeFee && matchedGradeFee.amount > 0 ? Number(matchedGradeFee.amount) : '')
-          : Math.max(0, parseFloat(monthlyRaw) || 0);
+        const monthlyFee = monthlyRaw === '' ? '' : Math.max(0, parseFloat(monthlyRaw) || 0);
         const lessonFee = lessonRaw === '' ? '' : Math.max(0, parseFloat(lessonRaw) || 0);
+        const scheduleMode = document.getElementById('studentScheduleModeInput').value === 'custom' ? 'custom' : 'weekly';
         const isRecurring = document.getElementById('studentRecurringCheckbox').checked;
         const lessonDay = document.getElementById('studentDaySelect').value;
         const lessonTime = document.getElementById('studentTimeInput').value;
         const lessonDuration = document.getElementById('studentDurationSelect').value;
         const notes = document.getElementById('studentNotesInput').value.trim();
 
+        const targetYM = document.getElementById('customScheduleMonthInput').value || getYearMonth(state.selectedDate);
+        const customSlots = scheduleMode === 'custom'
+          ? collectFourDateSlotRows(document.getElementById('customFourSlotsContainer'), lessonTime)
+          : [];
+
         if (!name) return;
 
+        let savedStudentId = id;
         if (id) {
           const index = state.students.findIndex((s) => s.id === id);
           if (index !== -1) {
@@ -3032,6 +3143,7 @@
               grade,
               monthlyFee,
               lessonFee,
+              scheduleMode,
               isRecurring,
               lessonDay,
               lessonTime,
@@ -3041,13 +3153,15 @@
             showToast('Student updated');
           }
         } else {
+          savedStudentId = generateId();
           state.students.push({
-            id: generateId(),
+            id: savedStudentId,
             name,
             subject,
             grade,
             monthlyFee,
             lessonFee,
+            scheduleMode,
             isRecurring,
             lessonDay,
             lessonTime,
@@ -3057,9 +3171,29 @@
           showToast('Student added');
         }
 
+        if (scheduleMode === 'custom' && savedStudentId) {
+          setCustomMonthSlots(savedStudentId, targetYM, customSlots);
+        }
+
         scheduleSave(true);
         closeModal('studentModal');
         renderAll();
+      }
+
+      function handleQuickDatesFormSubmit(e) {
+        e.preventDefault();
+        const studentId = document.getElementById('quickDatesStudentId').value;
+        const stu = state.students.find((s) => s.id === studentId);
+        if (!stu) return;
+
+        const targetYM = document.getElementById('quickDatesMonthInput').value || getYearMonth(state.selectedDate);
+        const slots = collectFourDateSlotRows(document.getElementById('quickDatesSlotsContainer'), stu.lessonTime || '');
+        setCustomMonthSlots(studentId, targetYM, slots);
+
+        scheduleSave(true);
+        closeModal('customDatesQuickModal');
+        renderAll();
+        showToast(`Saved ${slots.length} lesson date(s) for ${formatMonthReadable(targetYM)}`);
       }
 
       function handleDeleteStudent() {
@@ -3075,6 +3209,7 @@
             delete state.records[id];
             delete state.replacements[id];
             delete state.payments[id];
+            delete state.customSchedules[id];
             scheduleSave(true);
             closeConfirm();
             closeModal('studentModal');
@@ -3087,7 +3222,7 @@
       }
 
       // =========================================================================
-      // Replacement Class Modal Management (Explicit Missed Date Picker)
+      // Replacement Class Modal Management
       // =========================================================================
       function openReplacementModal(studentId, preferredMissedDate = '') {
         const stu = state.students.find((s) => s.id === studentId);
@@ -3259,14 +3394,15 @@
         }
       }
 
-      function openAnnotationModal(studentId) {
+      function openAnnotationModal(studentId, targetDateISO = null) {
         const stu = state.students.find((s) => s.id === studentId);
         if (!stu) return;
 
-        const rec = getRecord(studentId, state.selectedDate);
+        const useDate = targetDateISO || state.selectedDate;
+        const rec = getRecord(studentId, useDate);
         annotationSession.targetType = 'lesson';
         annotationSession.studentId = studentId;
-        annotationSession.dateISO = state.selectedDate;
+        annotationSession.dateISO = useDate;
         annotationSession.replacementId = null;
         annotationSession.mode = 'pen';
         annotationSession.strokes = [];
@@ -3277,7 +3413,7 @@
         syncToolButtonsUI();
 
         document.getElementById('annotationModalTitle').textContent = `${stu.name} • Lesson Notes`;
-        document.getElementById('annotationModalSubtitle').textContent = `${formatReadableDate(state.selectedDate)} • Pen & Eraser Ready`;
+        document.getElementById('annotationModalSubtitle').textContent = `${formatReadableDate(useDate)} • Pen & Eraser Ready`;
 
         const removeBtn = document.getElementById('removeSavedAnnotationBtn');
         removeBtn.classList.toggle('hidden', !rec.annotation);
@@ -3512,7 +3648,7 @@
             'Student Name',
             'Subject',
             'Grade/Level',
-            'Scheduled Day',
+            'Schedule Pattern',
             'Lesson Time',
             'Monthly Fee (RM)',
             'Fee Status',
@@ -3529,12 +3665,17 @@
 
         state.students.forEach((stu) => {
           const m = getStudentMonthBreakdown(stu.id, ym);
+          const customSlots = stu.scheduleMode === 'custom' ? getCustomMonthSlots(stu.id, ym) : [];
+          const patternStr = stu.scheduleMode === 'custom'
+            ? `Custom (${customSlots.map((s) => s.date).join('; ')})`
+            : `Weekly (${stu.lessonDay || ''})`;
+
           rows.push([
             ym,
             stu.name,
             stu.subject,
             stu.grade || '',
-            stu.lessonDay || '',
+            patternStr,
             formatLessonTime12h(stu.lessonTime) || '',
             m.monthlyFee > 0 ? m.monthlyFee : 0,
             m.paid ? 'Paid' : 'Unpaid',
@@ -3571,7 +3712,7 @@
           const missedStr = m.monthUnscheduledMissedDates.length > 0
             ? ` | Need Rep: ${m.monthUnscheduledMissedDates.map((d) => formatShortDate(d)).join(', ')}`
             : '';
-          lines.push(`• *${stu.name}* (${stu.subject}${stu.grade ? `, ${stu.grade}` : ''}): ${paidStr} | Present: ${m.monthPresent}, Absent: ${m.monthAbsent}, Rep Done: ${m.monthRepsCompleted + m.monthDirectRep}${missedStr}`);
+          lines.push(`• *${stu.name}* (${stu.subject}): ${paidStr} | Present: ${m.monthPresent}, Absent: ${m.monthAbsent}, Rep Done: ${m.monthRepsCompleted + m.monthDirectRep}${missedStr}`);
         });
 
         const textToCopy = lines.join('\n');
@@ -3608,10 +3749,12 @@
           filtered.forEach((stu) => {
             const rec = getRecord(stu.id, state.selectedDate);
             const totals = getStudentTotals(stu.id);
+            const schedToday = getStudentScheduleForDate(stu, state.selectedDate);
+            const effTime = schedToday.time || stu.lessonTime;
             const icon = rec.status === 'present' ? '✅' : rec.status === 'absent' ? '❌' : rec.status === 'replacement' ? '🔄' : '⬜';
             const statusLabel = rec.status.charAt(0).toUpperCase() + rec.status.slice(1);
-            const timePart = stu.lessonTime ? ` @ ${formatLessonTime12h(stu.lessonTime)}` : '';
-            const feePart = ` [${totals.monthPaid ? `PAID${totals.monthPaidDate ? ` ${totals.monthPaidDate}` : ''}` : 'UNPAID'}${totals.monthlyFee > 0 ? ` ${formatRM(totals.monthlyFee)}` : ''}]`;
+            const timePart = effTime ? ` @ ${formatLessonTime12h(effTime)}` : '';
+            const feePart = ` [${totals.monthPaid ? 'PAID' : 'UNPAID'}${totals.monthlyFee > 0 ? ` ${formatRM(totals.monthlyFee)}` : ''}]`;
             const notePart = rec.note ? ` — _${rec.note}_` : '';
             const sketchPart = rec.annotation ? ' ✍️[Written Notes]' : '';
             const missedDatesPart = totals.unscheduledMissedDates.length > 0
@@ -3655,7 +3798,7 @@
 
       function exportCSV() {
         const rows = [
-          ['Year', 'Date', 'Student Name', 'Subject', 'Grade/Level', 'Monthly Fee (RM)', 'Month Paid Status', 'Paid Date', 'Recurring', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Cycle (of 4)', 'Completed Months', 'Unscheduled Missed Dates', 'Scheduled Replacements', 'Completed Replacements']
+          ['Year', 'Date', 'Student Name', 'Subject', 'Grade/Level', 'Monthly Fee (RM)', 'Month Paid Status', 'Schedule Mode', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Cycle (of 4)', 'Completed Months', 'Unscheduled Missed Dates', 'Scheduled Replacements', 'Completed Replacements']
         ];
 
         state.students.forEach((stu) => {
@@ -3674,8 +3817,7 @@
               stu.grade || '',
               totals.monthlyFee || '',
               totals.monthPaid ? 'Paid' : 'Unpaid',
-              totals.monthPaidDate || '',
-              stu.isRecurring ? 'Yes' : 'No',
+              stu.scheduleMode === 'custom' ? 'Custom 4 Dates' : 'Weekly',
               stu.lessonDay || '',
               formattedTime,
               stu.lessonDuration || '',
@@ -3691,7 +3833,7 @@
           } else {
             dates.forEach((dateISO) => {
               const rec = studentRecords[dateISO];
-              const pInfo = getPaymentStatus(stu.id, getYearMonth(dateISO));
+              const rowPaid = getPaymentStatus(stu.id, getYearMonth(dateISO)).paid ? 'Paid' : 'Unpaid';
               rows.push([
                 state.viewingYear,
                 dateISO,
@@ -3699,9 +3841,8 @@
                 stu.subject,
                 stu.grade || '',
                 totals.monthlyFee || '',
-                pInfo.paid ? 'Paid' : 'Unpaid',
-                pInfo.paidDate || '',
-                stu.isRecurring ? 'Yes' : 'No',
+                rowPaid,
+                stu.scheduleMode === 'custom' ? 'Custom 4 Dates' : 'Weekly',
                 stu.lessonDay || '',
                 formattedTime,
                 stu.lessonDuration || '',
@@ -3733,13 +3874,13 @@
           activeYear: state.activeYear,
           viewingYear: state.viewingYear,
           appTitle: state.appTitle,
-          gradeFees: state.gradeFees,
           lessonsPerMonth: LESSONS_PER_MONTH,
           exportedAt: new Date().toISOString(),
           students: state.students,
           records: state.records,
           replacements: state.replacements,
-          payments: state.payments
+          payments: state.payments,
+          customSchedules: state.customSchedules
         };
         triggerDownload(`attendance_backup_${state.viewingYear}_${getTodayISO()}.json`, JSON.stringify(backup, null, 2), 'application/json');
         showToast('JSON backup exported');
@@ -3764,14 +3905,12 @@
                 if (parsed.appTitle) {
                   applyAppTitle(parsed.appTitle);
                 }
-                if (Array.isArray(parsed.gradeFees)) {
-                  state.gradeFees = normalizeGradeFees(parsed.gradeFees);
-                }
                 state.students = normalizeStudents(parsed.students);
                 state.viewingYear = importYear;
                 state.records = parsed.records;
                 state.replacements = normalizeReplacements(parsed.replacements);
                 state.payments = normalizePayments(parsed.payments);
+                state.customSchedules = normalizeCustomSchedules(parsed.customSchedules);
                 await persistAllToDB();
                 closeConfirm();
                 closeModal('toolsModal');
@@ -3813,83 +3952,6 @@
 
         document.getElementById('viewRosterBtn').addEventListener('click', () => setViewMode('roster'));
         document.getElementById('viewScheduleBtn').addEventListener('click', () => setViewMode('schedule'));
-        document.getElementById('viewPaymentBtn').addEventListener('click', () => setViewMode('payment'));
-
-        // Student Grade Select auto-fills grade label & monthly fee when chosen
-        document.getElementById('studentGradeSelect').addEventListener('change', (e) => {
-          const val = e.target.value;
-          const gradeInput = document.getElementById('studentGradeInput');
-          const monthlyInput = document.getElementById('studentMonthlyFeeInput');
-          if (val === '__CUSTOM__') {
-            gradeInput.focus();
-          } else if (val) {
-            gradeInput.value = val;
-            const entry = getGradeFeeEntry(val);
-            if (entry && entry.amount > 0) {
-              monthlyInput.value = entry.amount;
-            }
-          }
-        });
-
-        // Payment View events (grade fees & paid dates)
-        const paymentContainer = document.getElementById('paymentViewContainer');
-        paymentContainer.addEventListener('click', (e) => {
-          if (e.target.closest('#addGradeFeeBtn')) {
-            addGradeFeeRow('', 0);
-            return;
-          }
-          const applyBtn = e.target.closest('[data-apply-grade-id]');
-          if (applyBtn) {
-            applyGradeFeeToMatchingStudents(applyBtn.getAttribute('data-apply-grade-id'));
-            return;
-          }
-          const delGradeBtn = e.target.closest('[data-delete-grade-id]');
-          if (delGradeBtn) {
-            removeGradeFeeRow(delGradeBtn.getAttribute('data-delete-grade-id'));
-            return;
-          }
-          const paidBtn = e.target.closest('[data-toggle-paid-student]');
-          if (paidBtn) {
-            togglePaymentStatus(
-              paidBtn.getAttribute('data-toggle-paid-student'),
-              paidBtn.getAttribute('data-year-month')
-            );
-            return;
-          }
-          const quickAct = e.target.closest('[data-quick-action="export-month-csv"]');
-          if (quickAct) {
-            exportMonthlyAttendanceAndFeesCSV();
-          }
-        });
-
-        paymentContainer.addEventListener('input', (e) => {
-          const gradeEl = e.target.closest('[data-grade-id]');
-          if (gradeEl) {
-            updateGradeFeeRow(
-              gradeEl.getAttribute('data-grade-id'),
-              gradeEl.getAttribute('data-grade-field'),
-              gradeEl.value
-            );
-          }
-        });
-
-        paymentContainer.addEventListener('change', (e) => {
-          const paidDateEl = e.target.closest('[data-paid-date-student]');
-          if (paidDateEl) {
-            setStudentPaymentPaidDate(
-              paidDateEl.getAttribute('data-paid-date-student'),
-              paidDateEl.getAttribute('data-year-month'),
-              paidDateEl.value
-            );
-          }
-        });
-
-        paymentContainer.addEventListener('focusout', (e) => {
-          if (e.target.closest('[data-grade-id]')) {
-            scheduleSave(true);
-            renderAll();
-          }
-        });
 
         document.getElementById('prevDayBtn').addEventListener('click', () => {
           state.selectedDate = shiftDateISO(state.selectedDate, -1);
@@ -3921,7 +3983,7 @@
         });
 
         document.getElementById('matchDateDayBtn').addEventListener('click', () => {
-          state.selectedDayFilter = getShortWeekday(state.selectedDate);
+          state.selectedDayFilter = state.selectedDayFilter === 'DATE_EXACT' ? 'All' : 'DATE_EXACT';
           renderAll();
         });
 
@@ -3941,6 +4003,41 @@
           openReplacementModal(btn.getAttribute('data-open-replacement'));
         });
 
+        // Student Modal Schedule Mode Switcher & Custom Month Switcher
+        document.getElementById('modeWeeklyBtn').addEventListener('click', () => syncStudentScheduleModeUI('weekly'));
+        document.getElementById('modeCustomDatesBtn').addEventListener('click', () => syncStudentScheduleModeUI('custom'));
+
+        document.getElementById('customScheduleMonthInput').addEventListener('change', (e) => {
+          const ym = e.target.value;
+          if (!ym) return;
+          document.getElementById('customDatesMonthTitle').textContent = `4 Lesson Dates for ${formatMonthReadable(ym)}`;
+          const stuId = document.getElementById('editStudentId').value;
+          const defaultTime = document.getElementById('studentTimeInput').value || '';
+          const slots = stuId ? getCustomMonthSlots(stuId, ym) : [];
+          renderFourDateSlotRows(document.getElementById('customFourSlotsContainer'), slots, defaultTime);
+        });
+
+        document.getElementById('autoFillFourWeeksBtn').addEventListener('click', () => {
+          autoFillSevenDaysFromFirst(document.getElementById('customFourSlotsContainer'));
+        });
+
+        // Quick 4-Lesson Dates Modal Events
+        document.getElementById('quickDatesMonthInput').addEventListener('change', (e) => {
+          const ym = e.target.value;
+          const stuId = document.getElementById('quickDatesStudentId').value;
+          const stu = state.students.find((s) => s.id === stuId);
+          if (!ym || !stu) return;
+          document.getElementById('quickDatesModalSubtitle').textContent = `${stu.subject} • ${formatMonthReadable(ym)}`;
+          const slots = getCustomMonthSlots(stuId, ym);
+          renderFourDateSlotRows(document.getElementById('quickDatesSlotsContainer'), slots, stu.lessonTime || '');
+        });
+
+        document.getElementById('quickAutoFillBtn').addEventListener('click', () => {
+          autoFillSevenDaysFromFirst(document.getElementById('quickDatesSlotsContainer'));
+        });
+
+        document.getElementById('quickDatesForm').addEventListener('submit', handleQuickDatesFormSubmit);
+
         // Monthly Exports
         document.getElementById('exportMonthlyAttendanceFeesBtn').addEventListener('click', exportMonthlyAttendanceAndFeesCSV);
         document.getElementById('copyMonthlyFeesSummaryBtn').addEventListener('click', copyMonthlySummaryText);
@@ -3951,7 +4048,7 @@
           const nextYear = Math.max(oldYear + 1, new Date().getFullYear());
           openConfirm(
             `Archive ${oldYear} & Start ${nextYear}?`,
-            `This will download a full JSON backup of ${oldYear}, keep all ${state.students.length} students (with their times, grades & fees), and reset attendance, fees & replacements for ${nextYear}.`,
+            `This will download a full JSON backup of ${oldYear}, keep all ${state.students.length} students (with their times & fees), and reset attendance, fees & replacements for ${nextYear}.`,
             () => performAnnualRollover(nextYear),
             `Backup & Start ${nextYear}`,
             false
@@ -3999,6 +4096,19 @@
         const listContainer = document.getElementById('studentListContainer');
 
         listContainer.addEventListener('click', (e) => {
+          const jumpDateBtn = e.target.closest('[data-jump-date]');
+          if (jumpDateBtn) {
+            state.selectedDate = jumpDateBtn.getAttribute('data-jump-date');
+            renderAll();
+            return;
+          }
+
+          const quickDatesBtn = e.target.closest('[data-quick-dates-student]');
+          if (quickDatesBtn) {
+            openQuickDatesModal(quickDatesBtn.getAttribute('data-quick-dates-student'));
+            return;
+          }
+
           const paidBtn = e.target.closest('[data-toggle-paid-student]');
           if (paidBtn) {
             togglePaymentStatus(
@@ -4071,6 +4181,12 @@
             return;
           }
 
+          const quickDatesBtn = e.target.closest('[data-quick-dates-student]');
+          if (quickDatesBtn) {
+            openQuickDatesModal(quickDatesBtn.getAttribute('data-quick-dates-student'));
+            return;
+          }
+
           const bookSlotBtn = e.target.closest('[data-book-slot-time]');
           if (bookSlotBtn) {
             const day = bookSlotBtn.getAttribute('data-book-slot-day') || getShortWeekday(state.selectedDate);
@@ -4111,7 +4227,8 @@
           if (statusBtn) {
             const studentId = statusBtn.getAttribute('data-student-id');
             const newStatus = statusBtn.getAttribute('data-status');
-            setAttendanceStatus(studentId, state.selectedDate, newStatus);
+            const targetDate = statusBtn.getAttribute('data-target-date') || state.selectedDate;
+            setAttendanceStatus(studentId, targetDate, newStatus);
             return;
           }
 
@@ -4123,7 +4240,8 @@
 
           const annotateBtn = e.target.closest('[data-annotate-student]');
           if (annotateBtn) {
-            openAnnotationModal(annotateBtn.getAttribute('data-annotate-student'));
+            const targetDate = annotateBtn.getAttribute('data-target-date') || state.selectedDate;
+            openAnnotationModal(annotateBtn.getAttribute('data-annotate-student'), targetDate);
             return;
           }
         });
@@ -4132,7 +4250,8 @@
           const noteInput = e.target.closest('[data-note-student]');
           if (noteInput) {
             const studentId = noteInput.getAttribute('data-note-student');
-            setLessonNote(studentId, state.selectedDate, noteInput.value);
+            const targetDate = noteInput.getAttribute('data-target-date') || state.selectedDate;
+            setLessonNote(studentId, targetDate, noteInput.value);
             return;
           }
 
@@ -4233,10 +4352,10 @@
             'This will permanently remove all students, lesson times, replacement schedules, fees, notes, and written pages on this device.',
             async () => {
               state.students = [];
-              state.gradeFees = [];
               state.records = {};
               state.replacements = {};
               state.payments = {};
+              state.customSchedules = {};
               state.archivedYears = [];
               await persistAllToDB();
               closeConfirm();
