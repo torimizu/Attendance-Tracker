@@ -160,8 +160,8 @@
   <!-- Main Content Container -->
   <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
 
-    <!-- Daily Overview Strip -->
-    <section class="grid grid-cols-4 gap-2 sm:gap-3">
+    <!-- Daily & Monthly Overview Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5">
       <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm">
         <div id="statShownLabel" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Shown</div>
         <div id="statShown" class="text-lg sm:text-xl font-bold mt-0.5 text-slate-900 dark:text-white">0</div>
@@ -178,9 +178,13 @@
         <div class="text-[11px] font-semibold uppercase tracking-wider text-iosOrange">Missed Left</div>
         <div id="statMissedPool" class="text-lg sm:text-xl font-bold mt-0.5 text-iosOrange">0</div>
       </div>
+      <div class="col-span-2 sm:col-span-1 bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-sm">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-iosPurple">Fees / Mo</div>
+        <div id="statMonthlyFees" class="text-base sm:text-lg font-bold mt-0.5 text-iosPurple truncate">RM 0</div>
+      </div>
     </section>
 
-    <!-- Replacement Classes Queue Banner (Shown when missed lessons or scheduled replacements exist) -->
+    <!-- Replacement Classes Queue Banner -->
     <section id="replacementQueueSection" class="hidden bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-iosOrange/35 dark:border-iosOrange/30 shadow-sm space-y-3"></section>
 
     <!-- Day-of-Week Filter Tabs & Search/Subject Filter -->
@@ -256,6 +260,20 @@
           <div>
             <label for="studentGradeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Grade / Level</label>
             <input id="studentGradeInput" type="text" placeholder="e.g., Grade 5 / Beginner"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="studentMonthlyFeeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Monthly Fee (4 Lessons, RM)</label>
+            <input id="studentMonthlyFeeInput" type="number" min="0" step="0.5" placeholder="e.g., 240"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+
+          <div>
+            <label for="studentLessonFeeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Per-Lesson Fee (RM, Optional)</label>
+            <input id="studentLessonFeeInput" type="number" min="0" step="0.5" placeholder="Auto: Monthly ÷ 4"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
         </div>
@@ -365,15 +383,23 @@
           </div>
         </div>
 
-        <div>
-          <label for="replacementDurationSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Duration</label>
-          <select id="replacementDurationSelect"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
-            <option value="30m">30 mins</option>
-            <option value="45m" selected>45 mins</option>
-            <option value="60m">60 mins</option>
-            <option value="90m">90 mins</option>
-          </select>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="replacementDurationSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Duration</label>
+            <select id="replacementDurationSelect"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+              <option value="30m">30 mins</option>
+              <option value="45m" selected>45 mins</option>
+              <option value="60m">60 mins</option>
+              <option value="90m">90 mins</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="replacementFeeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Replacement Fee (RM, Optional)</label>
+            <input id="replacementFeeInput" type="number" min="0" step="0.5" placeholder="Included in monthly fee"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
         </div>
 
         <div>
@@ -394,8 +420,8 @@
         </div>
       </form>
 
-      <!-- Existing Replacements List for Selected Student -->
-      <div id="studentReplacementsList" class="pt-3 border-t border-slate-200 dark:border-zinc-800 space-y-2"></div>
+      <!-- Existing Replacements List (with Written & Text Notes) -->
+      <div id="studentReplacementsList" class="pt-3 border-t border-slate-200 dark:border-zinc-800 space-y-2.5"></div>
     </div>
   </div>
 
@@ -475,7 +501,7 @@
     </div>
   </div>
 
-  <!-- Large Apple Pencil / Touch Lesson Notes Writing Pad Modal -->
+  <!-- Large Apple Pencil / Touch Lesson Notes Writing Pad Modal (Supports Regular & Replacement Lessons) -->
   <div id="annotationModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs p-0 sm:p-3">
     <div class="bg-white dark:bg-iosDarkCard w-full max-w-4xl rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200/80 dark:border-zinc-800 flex flex-col max-h-[96vh] space-y-3">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-zinc-800 shrink-0">
@@ -491,7 +517,7 @@
         </button>
       </div>
 
-      <!-- Writing Tools Toolbar -->
+      <!-- Writing & Eraser Tools Toolbar -->
       <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 dark:bg-iosDarkElevated p-2 rounded-2xl shrink-0">
         <div class="flex items-center gap-1.5" id="penColorGroup">
           <button type="button" data-pen-color="#1E293B" aria-label="Ink Black"
@@ -504,13 +530,20 @@
             class="w-7 h-7 rounded-full bg-iosGreen transition"></button>
         </div>
 
-        <div class="flex items-center gap-1 bg-white dark:bg-iosDarkCard p-1 rounded-xl" id="penSizeGroup">
-          <button type="button" data-pen-size="2"
+        <div class="flex flex-wrap items-center gap-1 bg-white dark:bg-iosDarkCard p-1 rounded-xl" id="penModeGroup">
+          <button type="button" data-tool-mode="pen" data-pen-size="2" data-pen-alpha="1"
             class="px-2.5 py-1 rounded-lg text-xs font-bold bg-iosBlue text-white transition">Fine</button>
-          <button type="button" data-pen-size="4.5"
+          <button type="button" data-tool-mode="pen" data-pen-size="4.5" data-pen-alpha="1"
             class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 transition">Medium</button>
-          <button type="button" data-pen-size="11" data-pen-alpha="0.35"
+          <button type="button" data-tool-mode="pen" data-pen-size="11" data-pen-alpha="0.35"
             class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 transition">Highlight</button>
+          <button type="button" data-tool-mode="eraser" data-eraser-size="22"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 flex items-center gap-1 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15m0 0l6.75-6.75M4.5 12l6.75 6.75" />
+            </svg>
+            <span>Eraser</span>
+          </button>
         </div>
 
         <div class="flex items-center gap-1.5">
@@ -578,8 +611,9 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'attendance_tracker_v3';
-      const PREV_STORAGE_KEY = 'attendance_tracker_v2';
+      const STORAGE_KEY = 'attendance_tracker_v4';
+      const V3_STORAGE_KEY = 'attendance_tracker_v3';
+      const V2_STORAGE_KEY = 'attendance_tracker_v2';
       const LEGACY_STORAGE_KEY = 'ios_student_attendance_v1';
       const THEME_KEY = 'ios_student_attendance_theme';
       const VIEW_MODE_KEY = 'attendance_tracker_view_mode';
@@ -592,7 +626,7 @@
         appTitle: localStorage.getItem(APP_TITLE_KEY) || 'Attendance',
         students: [],
         records: {},
-        replacements: {}, // { [studentId]: [{ id, missedDate, date, time, duration, status: 'scheduled'|'completed'|'cancelled', note }] }
+        replacements: {}, // { [studentId]: [{ id, missedDate, date, time, duration, fee, status, note, annotation }] }
         selectedDate: getTodayISO(),
         selectedDayFilter: 'All',
         selectedSubjectFilter: 'ALL',
@@ -602,10 +636,14 @@
       };
 
       const annotationSession = {
+        targetType: 'lesson', // 'lesson' | 'replacement'
         studentId: null,
         dateISO: null,
+        replacementId: null,
+        mode: 'pen', // 'pen' | 'eraser'
         color: '#1E293B',
         size: 2,
+        eraserSize: 22,
         alpha: 1,
         strokes: [],
         currentStroke: null,
@@ -633,6 +671,30 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+
+      function formatRM(amount) {
+        const num = Number(amount);
+        if (!isFinite(num) || num <= 0) return 'RM 0';
+        return Number.isInteger(num) ? `RM ${num}` : `RM ${num.toFixed(2)}`;
+      }
+
+      function getEffectiveMonthlyFee(stu) {
+        if (!stu) return 0;
+        const monthly = parseFloat(stu.monthlyFee);
+        if (isFinite(monthly) && monthly > 0) return monthly;
+        const perLesson = parseFloat(stu.lessonFee);
+        if (isFinite(perLesson) && perLesson > 0) return perLesson * LESSONS_PER_MONTH;
+        return 0;
+      }
+
+      function getEffectivePerLessonFee(stu) {
+        if (!stu) return 0;
+        const perLesson = parseFloat(stu.lessonFee);
+        if (isFinite(perLesson) && perLesson > 0) return perLesson;
+        const monthly = parseFloat(stu.monthlyFee);
+        if (isFinite(monthly) && monthly > 0) return monthly / LESSONS_PER_MONTH;
+        return 0;
       }
 
       function getTodayISO() {
@@ -816,6 +878,8 @@
           name: stu.name || 'Unnamed Student',
           subject: stu.subject || 'Lesson',
           grade: stu.grade || '',
+          monthlyFee: stu.monthlyFee !== undefined && stu.monthlyFee !== '' ? Number(stu.monthlyFee) : '',
+          lessonFee: stu.lessonFee !== undefined && stu.lessonFee !== '' ? Number(stu.lessonFee) : '',
           isRecurring: stu.isRecurring !== undefined ? Boolean(stu.isRecurring) : true,
           lessonDay: stu.lessonDay || 'Sat',
           lessonTime: stu.lessonTime || '',
@@ -824,9 +888,32 @@
         }));
       }
 
+      function normalizeReplacements(repMap) {
+        if (!repMap || typeof repMap !== 'object') return {};
+        const out = {};
+        Object.keys(repMap).forEach((stuId) => {
+          const list = Array.isArray(repMap[stuId]) ? repMap[stuId] : [];
+          out[stuId] = list.map((r) => ({
+            id: r.id || generateId(),
+            missedDate: r.missedDate || '',
+            date: r.date || getTodayISO(),
+            time: r.time || '16:00',
+            duration: r.duration || '45m',
+            fee: r.fee !== undefined && r.fee !== '' ? Number(r.fee) : '',
+            status: r.status || 'scheduled',
+            note: r.note || '',
+            annotation: r.annotation || ''
+          }));
+        });
+        return out;
+      }
+
       function loadData() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(PREV_STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+          const raw = localStorage.getItem(STORAGE_KEY)
+            || localStorage.getItem(V3_STORAGE_KEY)
+            || localStorage.getItem(V2_STORAGE_KEY)
+            || localStorage.getItem(LEGACY_STORAGE_KEY);
           if (!raw) {
             seedInitialData();
             saveData();
@@ -838,7 +925,7 @@
           }
           state.students = normalizeStudents(parsed.students);
           state.records = parsed.records && typeof parsed.records === 'object' ? parsed.records : {};
-          state.replacements = parsed.replacements && typeof parsed.replacements === 'object' ? parsed.replacements : {};
+          state.replacements = normalizeReplacements(parsed.replacements);
           if (!localStorage.getItem(STORAGE_KEY)) {
             saveData();
           }
@@ -851,7 +938,7 @@
       function saveData() {
         try {
           const payload = {
-            version: 3,
+            version: 4,
             appTitle: state.appTitle,
             lessonsPerMonth: LESSONS_PER_MONTH,
             updatedAt: new Date().toISOString(),
@@ -879,6 +966,8 @@
             name: 'Joo Yan',
             subject: 'Piano & Theory',
             grade: 'Grade 5 Piano & Grade 3 Theory',
+            monthlyFee: 280,
+            lessonFee: 70,
             isRecurring: true,
             lessonDay: todayDay,
             lessonTime: '14:00',
@@ -890,6 +979,8 @@
             name: 'Max',
             subject: 'Violin',
             grade: 'Grade 3',
+            monthlyFee: 220,
+            lessonFee: 55,
             isRecurring: true,
             lessonDay: todayDay,
             lessonTime: '15:30',
@@ -901,6 +992,8 @@
             name: 'Chloe Tan',
             subject: 'Music Theory',
             grade: 'Grade 4',
+            monthlyFee: 180,
+            lessonFee: 45,
             isRecurring: true,
             lessonDay: todayDay === 'Sat' ? 'Sun' : 'Sat',
             lessonTime: '10:30',
@@ -937,7 +1030,7 @@
       }
 
       // =========================================================================
-      // Attendance, 4-Lesson Month Cycle & Replacement Class Logic
+      // Attendance, 4-Lesson Month Cycle, Replacement & Fee Logic
       // =========================================================================
       function getRecord(studentId, dateISO) {
         const raw = state.records[studentId]?.[dateISO];
@@ -955,6 +1048,10 @@
       function getStudentReplacements(studentId) {
         const list = state.replacements[studentId];
         return Array.isArray(list) ? list : [];
+      }
+
+      function getReplacementById(studentId, replacementId) {
+        return getStudentReplacements(studentId).find((r) => r.id === replacementId) || null;
       }
 
       function setAttendanceStatus(studentId, dateISO, newStatus) {
@@ -1010,7 +1107,7 @@
         renderAll();
       }
 
-      function scheduleReplacementClass(studentId, { missedDate, date, time, duration, note }) {
+      function scheduleReplacementClass(studentId, { missedDate, date, time, duration, fee, note }) {
         const stu = state.students.find((s) => s.id === studentId);
         if (!stu || !date || !time) return;
 
@@ -1030,8 +1127,10 @@
           date,
           time,
           duration: duration || stu.lessonDuration || '45m',
-          status: 'scheduled', // 'scheduled' | 'completed' | 'cancelled'
+          fee: fee !== '' && fee !== undefined ? Number(fee) : '',
+          status: 'scheduled',
           note: (note || '').trim(),
+          annotation: '',
           createdAt: new Date().toISOString()
         });
 
@@ -1040,13 +1139,26 @@
         showToast(`Replacement scheduled (${formatShortDate(date)} ${formatLessonTime12h(time)})`);
       }
 
-      function updateReplacementStatus(studentId, replacementId, nextStatus) {
-        const list = state.replacements[studentId];
-        if (!Array.isArray(list)) return;
-        const item = list.find((r) => r.id === replacementId);
-        if (!item) return;
+      function updateReplacementNote(studentId, replacementId, noteText) {
+        const rep = getReplacementById(studentId, replacementId);
+        if (!rep) return;
+        rep.note = noteText;
+        saveData();
+      }
 
-        item.status = nextStatus;
+      function setReplacementAnnotation(studentId, replacementId, dataUrl) {
+        const rep = getReplacementById(studentId, replacementId);
+        if (!rep) return;
+        rep.annotation = dataUrl || '';
+        saveData();
+        renderAll();
+      }
+
+      function updateReplacementStatus(studentId, replacementId, nextStatus) {
+        const rep = getReplacementById(studentId, replacementId);
+        if (!rep) return;
+
+        rep.status = nextStatus;
         saveData();
         renderAll();
 
@@ -1086,15 +1198,16 @@
         const scheduledReplacements = repList.filter((r) => r.status === 'scheduled');
         const completedReplacements = repList.filter((r) => r.status === 'completed');
 
-        // For recurring students, absences create missed lessons that are deducted by scheduled/completed replacements
         const missedPool = isRecurring ? absent : 0;
         const deductedCount = activeReplacements.length;
         const unscheduledMissed = Math.max(0, missedPool - deductedCount);
 
-        // 4 lessons = 1 month cycle calculation
         const attendedLessons = present + directReplacement + completedReplacements.length;
         const completedMonths = Math.floor(attendedLessons / LESSONS_PER_MONTH);
         const currentCycleLessons = attendedLessons % LESSONS_PER_MONTH;
+
+        const monthlyFee = getEffectiveMonthlyFee(stu);
+        const lessonFee = getEffectivePerLessonFee(stu);
 
         return {
           isRecurring,
@@ -1107,7 +1220,9 @@
           attendedLessons,
           completedMonths,
           currentCycleLessons,
-          scheduledReplacements
+          scheduledReplacements,
+          monthlyFee,
+          lessonFee
         };
       }
 
@@ -1246,7 +1361,7 @@
                 <span class="w-2 h-2 rounded-full bg-iosOrange"></span>
                 <span>Replacement Classes & Missed Lessons</span>
               </h2>
-              <p class="text-xs text-slate-500 dark:text-zinc-400">Schedule replacements to deduct from missed lessons (4 lessons = 1 month)</p>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Schedule replacements, write notes, and deduct from missed lessons (4 lessons = 1 month)</p>
             </div>
           </div>
           <div class="divide-y divide-slate-100 dark:divide-zinc-800">
@@ -1276,7 +1391,7 @@
                     ` : `
                       <button type="button" data-open-replacement="${stu.id}"
                         class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
-                        Manage (${totals.scheduledCount})
+                        Manage & Notes (${totals.scheduledCount})
                       </button>
                     `}
                   </div>
@@ -1292,9 +1407,14 @@
         const filtered = getFilteredStudents();
 
         let totalUnscheduledMissedAll = 0;
+        let totalMonthlyFeesAll = 0;
         state.students.forEach((stu) => {
-          totalUnscheduledMissedAll += getStudentTotals(stu.id).unscheduledMissed;
+          const t = getStudentTotals(stu.id);
+          totalUnscheduledMissedAll += t.unscheduledMissed;
+          totalMonthlyFeesAll += t.monthlyFee;
         });
+
+        document.getElementById('statMonthlyFees').textContent = formatRM(totalMonthlyFeesAll);
 
         if (state.viewMode === 'roster') {
           let presentCount = 0;
@@ -1353,6 +1473,12 @@
             Month Cycle: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}${totals.completedMonths > 0 ? ` (${totals.completedMonths}m done)` : ''}
           </span>`;
 
+          const feeBadge = totals.monthlyFee > 0
+            ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-iosGreen text-[11px] font-bold">
+                ${formatRM(totals.monthlyFee)}/mo (${formatRM(totals.lessonFee)}/lesson)
+              </span>`
+            : '';
+
           const recurringBadge = stu.isRecurring
             ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 text-[11px] font-bold">Recurring</span>`
             : '';
@@ -1398,6 +1524,7 @@
                       ${escapeHTML(stu.lessonDay || 'Day')}
                     </span>
                     ${timeLabel ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${timeLabel}</span>` : ''}
+                    ${feeBadge}
                     ${recurringBadge}
                     ${cycleBadge}
                     ${missedBadge}
@@ -1468,7 +1595,6 @@
         const container = document.getElementById('scheduleViewContainer');
         const dateWeekday = getShortWeekday(state.selectedDate);
 
-        // Include regular students + scheduled replacements on the selected date (or all days if 'all')
         const scopedStudents = state.students.filter((stu) => {
           if (state.scheduleScope === 'day') {
             return stu.lessonDay === dateWeekday;
@@ -1496,7 +1622,6 @@
           }
         });
 
-        // Add scheduled replacement classes matching selectedDate (or all scheduled replacements if 'all')
         state.students.forEach((stu) => {
           const reps = getStudentReplacements(stu.id).filter((r) => {
             if (r.status === 'cancelled') return false;
@@ -1529,9 +1654,14 @@
         });
 
         let totalUnscheduledMissedAll = 0;
+        let totalMonthlyFeesAll = 0;
         state.students.forEach((stu) => {
-          totalUnscheduledMissedAll += getStudentTotals(stu.id).unscheduledMissed;
+          const t = getStudentTotals(stu.id);
+          totalUnscheduledMissedAll += t.unscheduledMissed;
+          totalMonthlyFeesAll += t.monthlyFee;
         });
+
+        document.getElementById('statMonthlyFees').textContent = formatRM(totalMonthlyFeesAll);
 
         if (state.viewMode === 'schedule') {
           let presentCount = 0;
@@ -1640,6 +1770,8 @@
             if (slot.kind === 'replacement') {
               const rep = slot.replacement;
               const isDone = rep.status === 'completed';
+              const repFeeDisplay = rep.fee !== '' && rep.fee !== undefined ? formatRM(rep.fee) : '';
+
               items.push(`
                 <div class="relative flex items-stretch gap-3 pl-2 sm:pl-4">
                   <div class="w-16 sm:w-20 shrink-0 text-right pr-2 pt-3 flex flex-col justify-between">
@@ -1657,6 +1789,7 @@
                           <span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">
                             Replacement Class (${slot.durationMin}m)
                           </span>
+                          ${repFeeDisplay ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-iosGreen text-[11px] font-bold">${escapeHTML(repFeeDisplay)}</span>` : ''}
                           ${state.scheduleScope === 'all' ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${escapeHTML(formatShortDate(rep.date))}</span>` : ''}
                           <span class="px-2 py-0.5 rounded-md ${isDone ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-iosBlue/15 text-iosBlue'} text-[11px] font-bold">
                             ${isDone ? 'Deducted & Done' : 'Scheduled'}
@@ -1664,11 +1797,12 @@
                         </div>
                         <h3 class="text-base font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
                         <p class="text-xs text-slate-500 dark:text-zinc-400">
-                          ${escapeHTML(stu.subject)}${rep.missedDate ? ` • Covers missed ${escapeHTML(formatShortDate(rep.missedDate))}` : ''}${rep.note ? ` • ${escapeHTML(rep.note)}` : ''}
+                          ${escapeHTML(stu.subject)}${rep.missedDate ? ` • Covers missed ${escapeHTML(formatShortDate(rep.missedDate))}` : ''}
                         </p>
                       </div>
                     </div>
-                    <div class="flex items-center gap-2 pt-1">
+
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
                       ${!isDone ? `
                         <button type="button" data-rep-action="complete" data-rep-student="${stu.id}" data-rep-id="${rep.id}"
                           class="px-3 py-1.5 rounded-xl bg-iosGreen text-white text-xs font-bold hover:opacity-95 active:scale-95 transition">
@@ -1677,9 +1811,24 @@
                       ` : ''}
                       <button type="button" data-rep-action="cancel" data-rep-student="${stu.id}" data-rep-id="${rep.id}"
                         class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
-                        Cancel & Refund Missed
+                        Cancel & Refund
+                      </button>
+                      <button type="button" data-annotate-replacement-student="${stu.id}" data-annotate-replacement-id="${rep.id}"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition active:scale-95 ${rep.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-iosBlue/10 text-iosBlue dark:text-blue-400 hover:bg-iosBlue/20'}">
+                        <span>${rep.annotation ? 'Edit Written Notes' : 'Write Notes'}</span>
                       </button>
                     </div>
+
+                    ${rep.annotation ? `
+                      <div data-annotate-replacement-student="${stu.id}" data-annotate-replacement-id="${rep.id}" role="button" tabindex="0"
+                        class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer">
+                        <img src="${rep.annotation}" alt="Replacement notes for ${escapeHTML(stu.name)}" class="w-full h-32 object-contain block" />
+                      </div>
+                    ` : ''}
+
+                    <input type="text" data-rep-note-student="${stu.id}" data-rep-note-id="${rep.id}" value="${escapeHTML(rep.note)}"
+                      placeholder="Replacement note..."
+                      class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
                   </article>
                 </div>
               `);
@@ -1740,6 +1889,7 @@
                           <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">
                             ${startFormatted} – ${endFormatted} (${slot.durationMin}m${slot.hasExplicitDuration ? '' : ' est.'})
                           </span>
+                          ${totals.monthlyFee > 0 ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-iosGreen text-[11px] font-bold">${formatRM(totals.monthlyFee)}/mo</span>` : ''}
                           <span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
                             ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}
                           </span>
@@ -1863,6 +2013,8 @@
           document.getElementById('studentNameInput').value = stu.name;
           document.getElementById('studentSubjectInput').value = stu.subject;
           document.getElementById('studentGradeInput').value = stu.grade || '';
+          document.getElementById('studentMonthlyFeeInput').value = stu.monthlyFee !== '' && stu.monthlyFee !== undefined ? stu.monthlyFee : '';
+          document.getElementById('studentLessonFeeInput').value = stu.lessonFee !== '' && stu.lessonFee !== undefined ? stu.lessonFee : '';
           document.getElementById('studentRecurringCheckbox').checked = stu.isRecurring !== false;
           document.getElementById('studentDaySelect').value = stu.lessonDay || 'Sat';
           document.getElementById('studentTimeInput').value = stu.lessonTime || '';
@@ -1873,6 +2025,8 @@
           title.textContent = 'Add Student';
           document.getElementById('editStudentId').value = '';
           document.getElementById('studentForm').reset();
+          document.getElementById('studentMonthlyFeeInput').value = '';
+          document.getElementById('studentLessonFeeInput').value = '';
           document.getElementById('studentRecurringCheckbox').checked = true;
           document.getElementById('studentDaySelect').value = presetSlot?.day || getShortWeekday(state.selectedDate);
           document.getElementById('studentTimeInput').value = presetSlot?.time || '';
@@ -1896,6 +2050,10 @@
         const name = document.getElementById('studentNameInput').value.trim();
         const subject = document.getElementById('studentSubjectInput').value.trim() || 'Lesson';
         const grade = document.getElementById('studentGradeInput').value.trim();
+        const monthlyRaw = document.getElementById('studentMonthlyFeeInput').value.trim();
+        const lessonRaw = document.getElementById('studentLessonFeeInput').value.trim();
+        const monthlyFee = monthlyRaw === '' ? '' : Math.max(0, parseFloat(monthlyRaw) || 0);
+        const lessonFee = lessonRaw === '' ? '' : Math.max(0, parseFloat(lessonRaw) || 0);
         const isRecurring = document.getElementById('studentRecurringCheckbox').checked;
         const lessonDay = document.getElementById('studentDaySelect').value;
         const lessonTime = document.getElementById('studentTimeInput').value;
@@ -1912,6 +2070,8 @@
               name,
               subject,
               grade,
+              monthlyFee,
+              lessonFee,
               isRecurring,
               lessonDay,
               lessonTime,
@@ -1926,6 +2086,8 @@
             name,
             subject,
             grade,
+            monthlyFee,
+            lessonFee,
             isRecurring,
             lessonDay,
             lessonTime,
@@ -1974,7 +2136,7 @@
         const reps = getStudentReplacements(studentId);
 
         document.getElementById('replacementModalTitle').textContent = `${stu.name} • Replacement Class`;
-        document.getElementById('replacementModalSubtitle').textContent = `${stu.subject} • 4 lessons = 1 month (${totals.currentCycleLessons}/${LESSONS_PER_MONTH} in cycle)`;
+        document.getElementById('replacementModalSubtitle').textContent = `${stu.subject} • 4 lessons = 1 month (${totals.currentCycleLessons}/${LESSONS_PER_MONTH} in cycle)${totals.monthlyFee > 0 ? ` • ${formatRM(totals.monthlyFee)}/mo` : ''}`;
         document.getElementById('replacementStudentId').value = studentId;
         document.getElementById('replacementMissedDate').value = missedDate;
 
@@ -1992,6 +2154,7 @@
         document.getElementById('replacementDateInput').value = shiftDateISO(state.selectedDate, 1);
         document.getElementById('replacementTimeInput').value = stu.lessonTime || '16:00';
         document.getElementById('replacementDurationSelect').value = stu.lessonDuration || '45m';
+        document.getElementById('replacementFeeInput').value = totals.lessonFee > 0 ? totals.lessonFee : '';
         document.getElementById('replacementNoteInput').value = missedDate ? `Makeup for ${formatShortDate(missedDate)}` : '';
 
         const listContainer = document.getElementById('studentReplacementsList');
@@ -1999,8 +2162,8 @@
           listContainer.innerHTML = `<p class="text-xs text-slate-400 dark:text-zinc-500">No replacement classes logged yet for ${escapeHTML(stu.name)}.</p>`;
         } else {
           listContainer.innerHTML = `
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Replacement History & Deductions</h3>
-            <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Replacement Classes, Notes & Deductions</h3>
+            <div class="space-y-2.5">
               ${reps.slice().reverse().map((r) => {
                 const statusBadge = r.status === 'completed'
                   ? `<span class="px-2 py-0.5 rounded-md bg-iosGreen/15 text-emerald-700 dark:text-iosGreen text-[11px] font-bold">Deducted (Done)</span>`
@@ -2008,25 +2171,51 @@
                     ? `<span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300 text-[11px] font-bold">Cancelled (Refunded)</span>`
                     : `<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">Scheduled (Deducted)</span>`;
 
+                const feePill = r.fee !== '' && r.fee !== undefined && Number(r.fee) > 0
+                  ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-iosGreen text-[11px] font-bold">${formatRM(r.fee)}</span>`
+                  : '';
+
                 return `
-                  <div class="p-3 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div class="space-y-0.5">
-                      <div class="flex items-center flex-wrap gap-1.5">
-                        <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${escapeHTML(formatShortDate(r.date))} • ${escapeHTML(formatLessonTime12h(r.time))} (${escapeHTML(r.duration)})</span>
-                        ${statusBadge}
+                  <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 space-y-2.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div class="space-y-0.5">
+                        <div class="flex items-center flex-wrap gap-1.5">
+                          <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${escapeHTML(formatShortDate(r.date))} • ${escapeHTML(formatLessonTime12h(r.time))} (${escapeHTML(r.duration)})</span>
+                          ${feePill}
+                          ${statusBadge}
+                        </div>
+                        ${r.missedDate ? `<div class="text-[11px] text-slate-500 dark:text-zinc-400">Covers missed class on ${escapeHTML(formatShortDate(r.missedDate))}</div>` : ''}
                       </div>
-                      ${r.note ? `<div class="text-xs text-slate-500 dark:text-zinc-400">${escapeHTML(r.note)}</div>` : ''}
+                      <div class="flex items-center flex-wrap gap-1.5">
+                        ${r.status === 'scheduled' ? `
+                          <button type="button" data-modal-rep-action="complete" data-rep-id="${r.id}"
+                            class="px-2.5 py-1 rounded-lg bg-iosGreen text-white text-xs font-bold">Done</button>
+                          <button type="button" data-modal-rep-action="cancel" data-rep-id="${r.id}"
+                            class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-bold">Cancel</button>
+                        ` : ''}
+                        <button type="button" data-modal-rep-action="delete" data-rep-id="${r.id}"
+                          class="px-2.5 py-1 rounded-lg bg-iosRed/15 text-iosRed text-xs font-bold">Remove</button>
+                      </div>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                      ${r.status === 'scheduled' ? `
-                        <button type="button" data-modal-rep-action="complete" data-rep-id="${r.id}"
-                          class="px-2.5 py-1 rounded-lg bg-iosGreen text-white text-xs font-bold">Done</button>
-                        <button type="button" data-modal-rep-action="cancel" data-rep-id="${r.id}"
-                          class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-bold">Cancel</button>
-                      ` : ''}
-                      <button type="button" data-modal-rep-action="delete" data-rep-id="${r.id}"
-                        class="px-2.5 py-1 rounded-lg bg-iosRed/15 text-iosRed text-xs font-bold">Remove</button>
-                    </div>
+
+                    <button type="button" data-annotate-replacement-student="${stu.id}" data-annotate-replacement-id="${r.id}"
+                      class="w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${r.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-iosBlue/10 text-iosBlue dark:text-blue-400 hover:bg-iosBlue/20'}">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+                      </svg>
+                      <span>${r.annotation ? 'Edit Written Replacement Notes' : 'Write Replacement Notes (Pencil / Touch)'}</span>
+                    </button>
+
+                    ${r.annotation ? `
+                      <div data-annotate-replacement-student="${stu.id}" data-annotate-replacement-id="${r.id}" role="button" tabindex="0"
+                        class="rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer">
+                        <img src="${r.annotation}" alt="Written replacement notes" class="w-full h-28 object-contain block" />
+                      </div>
+                    ` : ''}
+
+                    <input type="text" data-modal-rep-note-id="${r.id}" value="${escapeHTML(r.note)}"
+                      placeholder="Replacement lesson note..."
+                      class="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs text-slate-800 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
                   </div>
                 `;
               }).join('')}
@@ -2046,38 +2235,75 @@
         const date = document.getElementById('replacementDateInput').value;
         const time = document.getElementById('replacementTimeInput').value;
         const duration = document.getElementById('replacementDurationSelect').value;
+        const feeRaw = document.getElementById('replacementFeeInput').value.trim();
+        const fee = feeRaw === '' ? '' : Math.max(0, parseFloat(feeRaw) || 0);
         const note = document.getElementById('replacementNoteInput').value;
 
-        scheduleReplacementClass(studentId, { missedDate, date, time, duration, note });
+        scheduleReplacementClass(studentId, { missedDate, date, time, duration, fee, note });
         if (!document.getElementById('replacementModal').classList.contains('hidden')) {
           openReplacementModal(studentId, missedDate);
         }
       }
 
       // =========================================================================
-      // Large Apple Pencil / Touch Lesson Notes Writing Pad
+      // Large Apple Pencil / Touch Lesson Notes Writing Pad (Pen + Eraser)
       // =========================================================================
+      function syncToolButtonsUI() {
+        document.querySelectorAll('#penModeGroup [data-tool-mode]').forEach((el) => {
+          el.classList.remove('bg-iosBlue', 'bg-iosOrange', 'text-white');
+          el.classList.add('text-slate-600', 'dark:text-zinc-300');
+        });
+
+        if (annotationSession.mode === 'eraser') {
+          const eraserBtn = document.querySelector('#penModeGroup [data-tool-mode="eraser"]');
+          if (eraserBtn) {
+            eraserBtn.classList.remove('text-slate-600', 'dark:text-zinc-300');
+            eraserBtn.classList.add('bg-iosOrange', 'text-white');
+          }
+          document.querySelectorAll('#penColorGroup [data-pen-color]').forEach((el) => {
+            el.classList.remove('ring-2', 'ring-offset-2', 'ring-iosBlue', 'dark:ring-offset-iosDarkElevated');
+          });
+        } else {
+          const activePenBtn = Array.from(document.querySelectorAll('#penModeGroup [data-tool-mode="pen"]')).find((el) => {
+            return parseFloat(el.getAttribute('data-pen-size')) === annotationSession.size
+              && parseFloat(el.getAttribute('data-pen-alpha') || '1') === annotationSession.alpha;
+          });
+          if (activePenBtn) {
+            activePenBtn.classList.remove('text-slate-600', 'dark:text-zinc-300');
+            activePenBtn.classList.add('bg-iosBlue', 'text-white');
+          }
+          document.querySelectorAll('#penColorGroup [data-pen-color]').forEach((el) => {
+            const isSelectedColor = el.getAttribute('data-pen-color') === annotationSession.color;
+            el.classList.toggle('ring-2', isSelectedColor);
+            el.classList.toggle('ring-offset-2', isSelectedColor);
+            el.classList.toggle('ring-iosBlue', isSelectedColor);
+            el.classList.toggle('dark:ring-offset-iosDarkElevated', isSelectedColor);
+          });
+        }
+      }
+
       function openAnnotationModal(studentId) {
         const stu = state.students.find((s) => s.id === studentId);
         if (!stu) return;
 
         const rec = getRecord(studentId, state.selectedDate);
+        annotationSession.targetType = 'lesson';
         annotationSession.studentId = studentId;
         annotationSession.dateISO = state.selectedDate;
+        annotationSession.replacementId = null;
+        annotationSession.mode = 'pen';
         annotationSession.strokes = [];
         annotationSession.currentStroke = null;
         annotationSession.isDrawing = false;
         annotationSession.baseImage = null;
 
+        syncToolButtonsUI();
+
         document.getElementById('annotationModalTitle').textContent = `${stu.name} • Lesson Notes`;
-        document.getElementById('annotationModalSubtitle').textContent = `${formatReadableDate(state.selectedDate)} • Apple Pencil & Touch Ready`;
+        document.getElementById('annotationModalSubtitle').textContent = `${formatReadableDate(state.selectedDate)} • Pen & Eraser Ready`;
 
         const removeBtn = document.getElementById('removeSavedAnnotationBtn');
-        if (rec.annotation) {
-          removeBtn.classList.remove('hidden');
-        } else {
-          removeBtn.classList.add('hidden');
-        }
+        removeBtn.classList.toggle('hidden', !rec.annotation);
 
         const modal = document.getElementById('annotationModal');
         modal.classList.remove('hidden');
@@ -2085,6 +2311,38 @@
 
         requestAnimationFrame(() => {
           setupAnnotationCanvas(rec.annotation);
+        });
+      }
+
+      function openReplacementAnnotationModal(studentId, replacementId) {
+        const stu = state.students.find((s) => s.id === studentId);
+        const rep = getReplacementById(studentId, replacementId);
+        if (!stu || !rep) return;
+
+        annotationSession.targetType = 'replacement';
+        annotationSession.studentId = studentId;
+        annotationSession.replacementId = replacementId;
+        annotationSession.dateISO = rep.date;
+        annotationSession.mode = 'pen';
+        annotationSession.strokes = [];
+        annotationSession.currentStroke = null;
+        annotationSession.isDrawing = false;
+        annotationSession.baseImage = null;
+
+        syncToolButtonsUI();
+
+        document.getElementById('annotationModalTitle').textContent = `${stu.name} • Replacement Notes`;
+        document.getElementById('annotationModalSubtitle').textContent = `Replacement on ${formatShortDate(rep.date)} at ${formatLessonTime12h(rep.time)} • Pen & Eraser Ready`;
+
+        const removeBtn = document.getElementById('removeSavedAnnotationBtn');
+        removeBtn.classList.toggle('hidden', !rep.annotation);
+
+        const modal = document.getElementById('annotationModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        requestAnimationFrame(() => {
+          setupAnnotationCanvas(rep.annotation);
         });
       }
 
@@ -2148,22 +2406,38 @@
           ctx.save();
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
-          ctx.strokeStyle = stroke.color;
-          ctx.globalAlpha = stroke.alpha;
+
+          if (stroke.mode === 'eraser') {
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = 'rgba(0,0,0,1)';
+            ctx.fillStyle = 'rgba(0,0,0,1)';
+            ctx.lineWidth = stroke.size;
+          } else {
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.strokeStyle = stroke.color;
+            ctx.fillStyle = stroke.color;
+            ctx.globalAlpha = stroke.alpha;
+          }
 
           if (stroke.points.length === 1) {
             const pt = stroke.points[0];
-            const radius = (stroke.size * (pt.pressure || 0.5)) / 2;
-            ctx.fillStyle = stroke.color;
+            const radius = stroke.mode === 'eraser'
+              ? stroke.size / 2
+              : Math.max(1, (stroke.size * (pt.pressure || 0.5)) / 2);
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, Math.max(1, radius), 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
             ctx.fill();
           } else {
             for (let i = 1; i < stroke.points.length; i++) {
               const p0 = stroke.points[i - 1];
               const p1 = stroke.points[i];
-              const pressureFactor = p1.pressure && p1.pressure > 0 ? (0.55 + p1.pressure * 0.9) : 1;
-              ctx.lineWidth = stroke.size * pressureFactor;
+              if (stroke.mode === 'eraser') {
+                ctx.lineWidth = stroke.size;
+              } else {
+                const pressureFactor = p1.pressure && p1.pressure > 0 ? (0.55 + p1.pressure * 0.9) : 1;
+                ctx.lineWidth = stroke.size * pressureFactor;
+              }
               ctx.beginPath();
               ctx.moveTo(p0.x, p0.y);
               ctx.lineTo(p1.x, p1.y);
@@ -2190,9 +2464,10 @@
         canvas.setPointerCapture(e.pointerId);
         annotationSession.isDrawing = true;
         annotationSession.currentStroke = {
+          mode: annotationSession.mode,
           color: annotationSession.color,
-          size: annotationSession.size,
-          alpha: annotationSession.alpha,
+          size: annotationSession.mode === 'eraser' ? annotationSession.eraserSize : annotationSession.size,
+          alpha: annotationSession.mode === 'eraser' ? 1 : annotationSession.alpha,
           points: [getCanvasCoords(e)]
         };
         redrawAnnotationCanvas();
@@ -2217,19 +2492,36 @@
       }
 
       function saveCurrentAnnotation() {
-        if (!annotationSession.studentId || !annotationSession.dateISO) return;
+        if (!annotationSession.studentId) return;
         const canvas = document.getElementById('annotationCanvas');
         const hasContent = annotationSession.strokes.length > 0 || Boolean(annotationSession.baseImage);
+        const dataUrl = hasContent ? canvas.toDataURL('image/png') : '';
 
-        if (!hasContent) {
-          setLessonAnnotation(annotationSession.studentId, annotationSession.dateISO, '');
-        } else {
-          const dataUrl = canvas.toDataURL('image/png');
+        if (annotationSession.targetType === 'replacement' && annotationSession.replacementId) {
+          setReplacementAnnotation(annotationSession.studentId, annotationSession.replacementId, dataUrl);
+          if (!document.getElementById('replacementModal').classList.contains('hidden')) {
+            openReplacementModal(annotationSession.studentId, document.getElementById('replacementMissedDate').value);
+          }
+        } else if (annotationSession.dateISO) {
           setLessonAnnotation(annotationSession.studentId, annotationSession.dateISO, dataUrl);
         }
 
         closeModal('annotationModal');
         showToast('Lesson notes saved');
+      }
+
+      function deleteCurrentAnnotation() {
+        if (!annotationSession.studentId) return;
+        if (annotationSession.targetType === 'replacement' && annotationSession.replacementId) {
+          setReplacementAnnotation(annotationSession.studentId, annotationSession.replacementId, '');
+          if (!document.getElementById('replacementModal').classList.contains('hidden')) {
+            openReplacementModal(annotationSession.studentId, document.getElementById('replacementMissedDate').value);
+          }
+        } else if (annotationSession.dateISO) {
+          setLessonAnnotation(annotationSession.studentId, annotationSession.dateISO, '');
+        }
+        closeModal('annotationModal');
+        showToast('Written lesson notes deleted');
       }
 
       // =========================================================================
@@ -2253,9 +2545,10 @@
             const icon = rec.status === 'present' ? '✅' : rec.status === 'absent' ? '❌' : rec.status === 'replacement' ? '🔄' : '⬜';
             const statusLabel = rec.status.charAt(0).toUpperCase() + rec.status.slice(1);
             const timePart = stu.lessonTime ? ` @ ${formatLessonTime12h(stu.lessonTime)}` : '';
+            const feePart = totals.monthlyFee > 0 ? ` [${formatRM(totals.monthlyFee)}/mo]` : '';
             const notePart = rec.note ? ` — _${rec.note}_` : '';
             const sketchPart = rec.annotation ? ' ✍️[Written Notes]' : '';
-            lines.push(`${icon} *${stu.name}*${timePart} (${stu.subject}${stu.grade ? ` - ${stu.grade}` : ''}): ${statusLabel}${notePart}${sketchPart}`);
+            lines.push(`${icon} *${stu.name}*${timePart}${feePart} (${stu.subject}${stu.grade ? ` - ${stu.grade}` : ''}): ${statusLabel}${notePart}${sketchPart}`);
             lines.push(`   Cycle: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH} (${totals.completedMonths}m) | Missed Left: ${totals.unscheduledMissed} | Rep. Sched: ${totals.scheduledCount}`);
           });
         }
@@ -2293,7 +2586,7 @@
 
       function exportCSV() {
         const rows = [
-          ['Date', 'Student Name', 'Subject', 'Grade/Level', 'Recurring', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Cycle (of 4)', 'Completed Months', 'Unscheduled Missed', 'Scheduled Replacements', 'Completed Replacements']
+          ['Date', 'Student Name', 'Subject', 'Grade/Level', 'Monthly Fee (RM)', 'Per-Lesson Fee (RM)', 'Recurring', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Cycle (of 4)', 'Completed Months', 'Unscheduled Missed', 'Scheduled Replacements', 'Completed Replacements']
         ];
 
         state.students.forEach((stu) => {
@@ -2308,6 +2601,8 @@
               stu.name,
               stu.subject,
               stu.grade || '',
+              totals.monthlyFee || '',
+              totals.lessonFee || '',
               stu.isRecurring ? 'Yes' : 'No',
               stu.lessonDay || '',
               formattedTime,
@@ -2329,6 +2624,8 @@
                 stu.name,
                 stu.subject,
                 stu.grade || '',
+                totals.monthlyFee || '',
+                totals.lessonFee || '',
                 stu.isRecurring ? 'Yes' : 'No',
                 stu.lessonDay || '',
                 formattedTime,
@@ -2357,7 +2654,7 @@
       function exportJSON() {
         const backup = {
           app: 'StudentAttendanceTracker',
-          version: 3,
+          version: 4,
           appTitle: state.appTitle,
           lessonsPerMonth: LESSONS_PER_MONTH,
           exportedAt: new Date().toISOString(),
@@ -2389,7 +2686,7 @@
                 }
                 state.students = normalizeStudents(parsed.students);
                 state.records = parsed.records;
-                state.replacements = parsed.replacements && typeof parsed.replacements === 'object' ? parsed.replacements : {};
+                state.replacements = normalizeReplacements(parsed.replacements);
                 saveData();
                 closeConfirm();
                 closeModal('toolsModal');
@@ -2412,7 +2709,6 @@
       // Event Listeners
       // =========================================================================
       function bindEvents() {
-        // Editable Header Title
         const titleDisplayBtn = document.getElementById('appTitleDisplayBtn');
         const titleInput = document.getElementById('appTitleInput');
 
@@ -2561,6 +2857,15 @@
             return;
           }
 
+          const repAnnotateBtn = e.target.closest('[data-annotate-replacement-student]');
+          if (repAnnotateBtn) {
+            openReplacementAnnotationModal(
+              repAnnotateBtn.getAttribute('data-annotate-replacement-student'),
+              repAnnotateBtn.getAttribute('data-annotate-replacement-id')
+            );
+            return;
+          }
+
           const openRepBtn = e.target.closest('[data-open-replacement]');
           if (openRepBtn) {
             openReplacementModal(
@@ -2596,12 +2901,32 @@
           if (noteInput) {
             const studentId = noteInput.getAttribute('data-note-student');
             setLessonNote(studentId, state.selectedDate, noteInput.value);
+            return;
+          }
+
+          const repNoteInput = e.target.closest('[data-rep-note-student]');
+          if (repNoteInput) {
+            updateReplacementNote(
+              repNoteInput.getAttribute('data-rep-note-student'),
+              repNoteInput.getAttribute('data-rep-note-id'),
+              repNoteInput.value
+            );
           }
         });
 
         document.getElementById('replacementForm').addEventListener('submit', handleReplacementFormSubmit);
 
-        document.getElementById('studentReplacementsList').addEventListener('click', (e) => {
+        const repListContainer = document.getElementById('studentReplacementsList');
+        repListContainer.addEventListener('click', (e) => {
+          const repAnnotateBtn = e.target.closest('[data-annotate-replacement-student]');
+          if (repAnnotateBtn) {
+            openReplacementAnnotationModal(
+              repAnnotateBtn.getAttribute('data-annotate-replacement-student'),
+              repAnnotateBtn.getAttribute('data-annotate-replacement-id')
+            );
+            return;
+          }
+
           const btn = e.target.closest('[data-modal-rep-action]');
           if (!btn) return;
           const action = btn.getAttribute('data-modal-rep-action');
@@ -2616,6 +2941,13 @@
           if (!document.getElementById('replacementModal').classList.contains('hidden')) {
             openReplacementModal(stuId, missedDate);
           }
+        });
+
+        repListContainer.addEventListener('input', (e) => {
+          const noteInput = e.target.closest('[data-modal-rep-note-id]');
+          if (!noteInput) return;
+          const stuId = document.getElementById('replacementStudentId').value;
+          updateReplacementNote(stuId, noteInput.getAttribute('data-modal-rep-note-id'), noteInput.value);
         });
 
         document.getElementById('openAddStudentBtn').addEventListener('click', () => openStudentModal(null));
@@ -2645,7 +2977,7 @@
         document.getElementById('clearAllDataBtn').addEventListener('click', () => {
           openConfirm(
             'Clear All Data?',
-            'This will permanently remove all students, lesson times, replacement schedules, notes, and written pages on this device.',
+            'This will permanently remove all students, lesson times, replacement schedules, fees, notes, and written pages on this device.',
             () => {
               state.students = [];
               state.records = {};
@@ -2670,24 +3002,24 @@
         document.getElementById('penColorGroup').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-pen-color]');
           if (!btn) return;
+          annotationSession.mode = 'pen';
           annotationSession.color = btn.getAttribute('data-pen-color');
-          document.querySelectorAll('#penColorGroup [data-pen-color]').forEach((el) => {
-            el.classList.remove('ring-2', 'ring-offset-2', 'ring-iosBlue', 'dark:ring-offset-iosDarkElevated');
-          });
-          btn.classList.add('ring-2', 'ring-offset-2', 'ring-iosBlue', 'dark:ring-offset-iosDarkElevated');
+          syncToolButtonsUI();
         });
 
-        document.getElementById('penSizeGroup').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-pen-size]');
+        document.getElementById('penModeGroup').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-tool-mode]');
           if (!btn) return;
-          annotationSession.size = parseFloat(btn.getAttribute('data-pen-size'));
-          annotationSession.alpha = parseFloat(btn.getAttribute('data-pen-alpha') || '1');
-          document.querySelectorAll('#penSizeGroup [data-pen-size]').forEach((el) => {
-            el.classList.remove('bg-iosBlue', 'text-white');
-            el.classList.add('text-slate-600', 'dark:text-zinc-300');
-          });
-          btn.classList.remove('text-slate-600', 'dark:text-zinc-300');
-          btn.classList.add('bg-iosBlue', 'text-white');
+          const toolMode = btn.getAttribute('data-tool-mode');
+          if (toolMode === 'eraser') {
+            annotationSession.mode = 'eraser';
+            annotationSession.eraserSize = parseFloat(btn.getAttribute('data-eraser-size') || '22');
+          } else {
+            annotationSession.mode = 'pen';
+            annotationSession.size = parseFloat(btn.getAttribute('data-pen-size') || '2');
+            annotationSession.alpha = parseFloat(btn.getAttribute('data-pen-alpha') || '1');
+          }
+          syncToolButtonsUI();
         });
 
         document.getElementById('undoStrokeBtn').addEventListener('click', () => {
@@ -2704,13 +3036,7 @@
         });
 
         document.getElementById('saveAnnotationBtn').addEventListener('click', saveCurrentAnnotation);
-
-        document.getElementById('removeSavedAnnotationBtn').addEventListener('click', () => {
-          if (!annotationSession.studentId || !annotationSession.dateISO) return;
-          setLessonAnnotation(annotationSession.studentId, annotationSession.dateISO, '');
-          closeModal('annotationModal');
-          showToast('Written lesson notes deleted');
-        });
+        document.getElementById('removeSavedAnnotationBtn').addEventListener('click', deleteCurrentAnnotation);
       }
 
       // =========================================================================
