@@ -253,11 +253,28 @@
     return 0;
   }
 
-  function getMonthlyScheduledDates(stu, yearMonth) {
+  function normalizeMonthSlotItem(item) {
+    if (item && typeof item === 'object') {
+      return {
+        date: String(item.date || '').trim(),
+        time: String(item.time || '').trim()
+      };
+    }
+    return {
+      date: String(item || '').trim(),
+      time: ''
+    };
+  }
+
+  function getMonthlyScheduledSlots(stu, yearMonth) {
     if (!stu || !yearMonth) return [];
     const raw = stu.monthlySchedules?.[yearMonth];
     if (!Array.isArray(raw)) return [];
-    return raw.slice(0, LESSONS_PER_MONTH).map((d) => String(d || '').trim());
+    return raw.slice(0, LESSONS_PER_MONTH).map(normalizeMonthSlotItem);
+  }
+
+  function getMonthlyScheduledDates(stu, yearMonth) {
+    return getMonthlyScheduledSlots(stu, yearMonth).map((s) => s.date);
   }
 
   function getScheduledBillingMonthForDate(stu, dateISO) {
@@ -268,6 +285,16 @@
       if (dates.includes(dateISO)) return ym;
     }
     return null;
+  }
+
+  function getScheduledTimeForDate(stu, dateISO) {
+    if (!stu) return '';
+    if (stu.scheduleMode === 'monthly_dates' && dateISO) {
+      const ym = getScheduledBillingMonthForDate(stu, dateISO) || getYearMonth(dateISO);
+      const match = getMonthlyScheduledSlots(stu, ym).find((s) => s.date === dateISO);
+      if (match && match.time) return match.time;
+    }
+    return stu.lessonTime || '';
   }
 
   function isStudentScheduledOnDate(stu, dateISO) {
@@ -489,7 +516,7 @@
       if (stu.monthlySchedules && typeof stu.monthlySchedules === 'object') {
         Object.keys(stu.monthlySchedules).forEach((ym) => {
           const arr = Array.isArray(stu.monthlySchedules[ym]) ? stu.monthlySchedules[ym] : [];
-          monthlySchedules[ym] = Array.from({ length: LESSONS_PER_MONTH }, (_, idx) => String(arr[idx] || '').trim());
+          monthlySchedules[ym] = Array.from({ length: LESSONS_PER_MONTH }, (_, idx) => normalizeMonthSlotItem(arr[idx]));
         });
       }
       return {
@@ -1752,13 +1779,17 @@
     container.innerHTML = filtered.map((stu) => {
       const rec = getRecord(stu.id, state.selectedDate);
       const totals = totalsCache.map[stu.id];
-      const isDateBased = stu.scheduleMode === 'monthly_dates';
-      const formattedTime = formatLessonTime12h(stu.lessonTime);
+      const effectiveTime24 = getScheduledTimeForDate(stu, state.selectedDate) || stu.lessonTime;
+	  const isDateBased = stu.scheduleMode === 'monthly_dates';
+      const formattedTime = formatLessonTime12h(effectiveTime24);
       const timeLabel = formattedTime
         ? `${formattedTime}${stu.lessonDuration ? ` (${escapeHTML(stu.lessonDuration)})` : ''}`
         : '';
 
-      const pickedDatesForMonth = isDateBased ? getMonthlyScheduledDates(stu, ym).filter(Boolean) : [];
+      const pickedSlotsForMonth = isDateBased
+        ? getMonthlyScheduledSlots(stu, ym).filter((s) => Boolean(s.date))
+        : [];
+      const pickedDatesForMonth = pickedSlotsForMonth.map((s) => s.date);
       const isScheduledToday = isStudentScheduledOnDate(stu, state.selectedDate);
 
       const scheduleTagHtml = isDateBased
@@ -1830,16 +1861,18 @@
         ? `<div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                ${escapeHTML(formatMonthReadable(ym))} Scheduled Dates (Tap Edit to change dates)
+                ${escapeHTML(formatMonthReadable(ym))} Scheduled Dates & Times
               </span>
               <button type="button" data-edit-student="${stu.id}" class="text-[11px] font-bold text-iosBlue hover:underline">
-                Edit Dates
+                Edit Dates/Times
               </button>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              ${pickedDatesForMonth.length === 0
+              ${pickedSlotsForMonth.length === 0
                 ? `<span class="text-xs text-slate-400 dark:text-zinc-500">No dates picked yet for ${escapeHTML(formatMonthReadable(ym))}.</span>`
-                : pickedDatesForMonth.map((d, i) => {
+                : pickedSlotsForMonth.map((slotItem, i) => {
+                    const d = slotItem.date;
+                    const slotTimeLabel = slotItem.time ? ` @ ${formatLessonTime12h(slotItem.time)}` : '';
                     const dStatus = getRecord(stu.id, d).status;
                     const countsToward4 = dStatus === 'present' || dStatus === 'absent';
                     const isCurrentSelected = d === state.selectedDate;
@@ -1851,7 +1884,7 @@
                     const markLabel = dStatus === 'present' ? ' ✓' : dStatus === 'absent' ? ' ✕' : '';
                     return `<button type="button" data-jump-date="${escapeHTML(d)}"
                       class="px-2 py-1 rounded-lg border text-[11px] font-bold transition active:scale-95 ${chipStyle}">
-                      #${i + 1} ${escapeHTML(formatShortDate(d))}${markLabel}
+                      #${i + 1} ${escapeHTML(formatShortDate(d))}${escapeHTML(slotTimeLabel)}${markLabel}
                     </button>`;
                   }).join('')}
             </div>
@@ -1962,8 +1995,11 @@
     const timedStudents = [];
     const untimedStudents = [];
 
-    scopedStudents.forEach((stu) => {
-      const startMin = timeToMinutes(stu.lessonTime);
+   scopedStudents.forEach((stu) => {
+      const slotTime24 = stu.scheduleMode === 'monthly_dates'
+        ? (getScheduledTimeForDate(stu, state.selectedDate) || stu.lessonTime)
+        : stu.lessonTime;
+      const startMin = timeToMinutes(slotTime24);
       if (startMin !== null) {
         const durationMin = parseDurationMinutes(stu.lessonDuration);
         const slotDates = stu.scheduleMode === 'monthly_dates'
@@ -2454,20 +2490,26 @@
     }
   }
 
+  function createEmptyMonthSlots() {
+    return Array.from({ length: LESSONS_PER_MONTH }, () => ({ date: '', time: '' }));
+  }
+
   function renderMonthlyDateInputsForMonth(yearMonth) {
     const ym = yearMonth || getYearMonth(state.selectedDate);
     const titleEl = document.getElementById('monthlyDatesEditorTitle');
     if (titleEl) {
-      titleEl.textContent = `4 Scheduled Lesson Dates (${formatMonthReadable(ym)})`;
+      titleEl.textContent = `4 Scheduled Lesson Dates & Times (${formatMonthReadable(ym)})`;
     }
 
-    const dates = Array.isArray(draftMonthlySchedules[ym])
+    const slots = Array.isArray(draftMonthlySchedules[ym])
       ? draftMonthlySchedules[ym]
-      : Array.from({ length: LESSONS_PER_MONTH }, () => '');
+      : createEmptyMonthSlots();
 
     document.querySelectorAll('#monthlyLessonDateInputs [data-month-lesson-idx]').forEach((inputEl) => {
       const idx = parseInt(inputEl.getAttribute('data-month-lesson-idx'), 10);
-      inputEl.value = dates[idx] || '';
+      const field = inputEl.getAttribute('data-month-slot-field') || 'date';
+      const slot = slots[idx] || { date: '', time: '' };
+      inputEl.value = field === 'time' ? (slot.time || '') : (slot.date || '');
     });
   }
 
@@ -2475,8 +2517,12 @@
     const monthInput = document.getElementById('monthlyScheduleMonthInput');
     const ym = monthInput?.value || getYearMonth(state.selectedDate);
     const arr = Array.from({ length: LESSONS_PER_MONTH }, (_, idx) => {
-      const el = document.querySelector(`#monthlyLessonDateInputs [data-month-lesson-idx="${idx}"]`);
-      return el ? String(el.value || '').trim() : '';
+      const dateEl = document.querySelector(`#monthlyLessonDateInputs [data-month-lesson-idx="${idx}"][data-month-slot-field="date"]`);
+      const timeEl = document.querySelector(`#monthlyLessonDateInputs [data-month-lesson-idx="${idx}"][data-month-slot-field="time"]`);
+      return {
+        date: dateEl ? String(dateEl.value || '').trim() : '',
+        time: timeEl ? String(timeEl.value || '').trim() : ''
+      };
     });
     draftMonthlySchedules[ym] = arr;
   }
@@ -2530,13 +2576,13 @@
       if (stu.monthlySchedules && typeof stu.monthlySchedules === 'object') {
         Object.keys(stu.monthlySchedules).forEach((ymKey) => {
           const rawArr = Array.isArray(stu.monthlySchedules[ymKey]) ? stu.monthlySchedules[ymKey] : [];
-          draftMonthlySchedules[ymKey] = Array.from({ length: LESSONS_PER_MONTH }, (_, i) => String(rawArr[i] || '').trim());
+          draftMonthlySchedules[ymKey] = Array.from({ length: LESSONS_PER_MONTH }, (_, i) => normalizeMonthSlotItem(rawArr[i]));
         });
       }
       if (!draftMonthlySchedules[activeYM]) {
-        draftMonthlySchedules[activeYM] = Array.from({ length: LESSONS_PER_MONTH }, () => '');
+        draftMonthlySchedules[activeYM] = createEmptyMonthSlots();
       }
-
+	  
       document.getElementById('studentScheduleModeSelect').value = stu.scheduleMode === 'monthly_dates' ? 'monthly_dates' : 'recurring';
       document.getElementById('monthlyScheduleMonthInput').value = activeYM;
       document.getElementById('studentDaySelect').value = stu.lessonDay || 'Sat';
@@ -2554,7 +2600,7 @@
       document.getElementById('studentLessonFeeInput').value = '';
 
       draftMonthlySchedules = {
-        [activeYM]: Array.from({ length: LESSONS_PER_MONTH }, () => '')
+        [activeYM]: createEmptyMonthSlots()
       };
       document.getElementById('studentScheduleModeSelect').value = 'recurring';
       document.getElementById('monthlyScheduleMonthInput').value = activeYM;
@@ -2597,8 +2643,10 @@
     if (scheduleMode === 'monthly_dates') {
       captureCurrentMonthInputsToDraft();
       Object.keys(draftMonthlySchedules).forEach((ymKey) => {
-        const cleaned = (draftMonthlySchedules[ymKey] || []).slice(0, LESSONS_PER_MONTH).map((d) => String(d || '').trim());
-        if (cleaned.some(Boolean)) {
+        const cleaned = (draftMonthlySchedules[ymKey] || [])
+          .slice(0, LESSONS_PER_MONTH)
+          .map(normalizeMonthSlotItem);
+        if (cleaned.some((s) => Boolean(s.date))) {
           monthlySchedules[ymKey] = cleaned;
         }
       });
@@ -3139,7 +3187,12 @@
         stu.subject,
         stu.grade || '',
         isDateBased ? '4 Lessons/Month (Picked Dates)' : 'Weekly Recurring',
-        isDateBased ? m.scheduledDates.join('; ') : (stu.lessonDay || ''),
+        isDateBased
+          ? getMonthlyScheduledSlots(stu, ym)
+              .filter((s) => s.date)
+              .map((s) => (s.time ? `${s.date} @ ${formatLessonTime12h(s.time)}` : s.date))
+              .join('; ')
+          : (stu.lessonDay || ''),
         formatLessonTime12h(stu.lessonTime) || '',
         m.monthlyFee > 0 ? m.monthlyFee : 0,
         m.paid ? 'Paid' : 'Unpaid',
@@ -3213,7 +3266,8 @@
         const totals = getStudentTotals(stu.id);
         const icon = rec.status === 'present' ? '✅' : rec.status === 'absent' ? '❌' : rec.status === 'replacement' ? '🔄' : '⬜';
         const statusLabel = rec.status === 'replacement' ? 'Replace' : (rec.status.charAt(0).toUpperCase() + rec.status.slice(1));
-        const timePart = stu.lessonTime ? ` @ ${formatLessonTime12h(stu.lessonTime)}` : '';
+        const slotTime24 = getScheduledTimeForDate(stu, state.selectedDate);
+        const timePart = slotTime24 ? ` @ ${formatLessonTime12h(slotTime24)}` : '';
         const feePart = ` [${totals.monthPaid ? `PAID${totals.monthPaidDate ? ` ${totals.monthPaidDate}` : ''}` : 'UNPAID'}${totals.monthlyFee > 0 ? ` ${formatRM(totals.monthlyFee)}` : ''}]`;
         const notePart = rec.note ? ` — _${rec.note}_` : '';
         const sketchPart = rec.annotation ? ' ✍️[Written Notes]' : '';
@@ -3418,7 +3472,7 @@
     document.getElementById('monthlyScheduleMonthInput').addEventListener('change', (e) => {
       const nextYM = e.target.value || getYearMonth(state.selectedDate);
       if (!draftMonthlySchedules[nextYM]) {
-        draftMonthlySchedules[nextYM] = Array.from({ length: LESSONS_PER_MONTH }, () => '');
+        draftMonthlySchedules[nextYM] = createEmptyMonthSlots();
       }
       renderMonthlyDateInputsForMonth(nextYM);
     });
