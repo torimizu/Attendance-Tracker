@@ -302,6 +302,47 @@
           <input id="studentRecurringCheckbox" type="checkbox" checked
             class="w-5 h-5 rounded accent-iosBlue cursor-pointer" />
         </div>
+        <div>
+          <label for="studentScheduleModeSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Lesson Scheduling Mode</label>
+          <select id="studentScheduleModeSelect"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
+            <option value="recurring">Weekly Recurring (Same Weekday)</option>
+            <option value="monthly_dates">4 Lessons / Month (Pick Specific Dates)</option>
+          </select>
+        </div>
+
+        <div id="monthlyDatesEditorBox" class="hidden p-3.5 rounded-2xl bg-iosBlue/5 dark:bg-iosBlue/10 border border-iosBlue/25 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div id="monthlyDatesEditorTitle" class="text-xs font-bold uppercase tracking-wider text-iosBlue dark:text-blue-400">4 Individual Lesson Dates</div>
+              <p class="text-[11px] text-slate-500 dark:text-zinc-400">Dates in another month (e.g., Nov for a Dec bundle) still count toward this month's 4 lessons & fee.</p>
+            </div>
+            <input id="monthlyScheduleMonthInput" type="month" aria-label="Billing month for 4 lessons"
+              class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+          <div id="monthlyLessonDateInputs" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6">#1</span>
+              <input type="date" data-month-lesson-idx="0"
+                class="flex-1 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6">#2</span>
+              <input type="date" data-month-lesson-idx="1"
+                class="flex-1 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6">#3</span>
+              <input type="date" data-month-lesson-idx="2"
+                class="flex-1 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6">#4</span>
+              <input type="date" data-month-lesson-idx="3"
+                class="flex-1 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            </div>
+          </div>
+        </div>
 
         <div>
           <label for="studentDaySelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Scheduled Lesson Day</label>
