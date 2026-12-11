@@ -19,6 +19,27 @@
   const LESSONS_PER_MONTH = 4;
   const DAYS_OF_WEEK = ['All', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const JS_DAY_TO_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const SHORT_TO_FULL_DAY = {
+    Mon: 'MONDAY',
+    Tue: 'TUESDAY',
+    Wed: 'WEDNESDAY',
+    Thu: 'THURSDAY',
+    Fri: 'FRIDAY',
+    Sat: 'SATURDAY',
+    Sun: 'SUNDAY'
+  };
+  const WEEKDAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  function getFullDayName(shortOrFullDay) {
+    if (!shortOrFullDay) return 'DAY';
+    const trimmed = String(shortOrFullDay).trim();
+    if (SHORT_TO_FULL_DAY[trimmed]) return SHORT_TO_FULL_DAY[trimmed];
+    const upper = trimmed.toUpperCase();
+    const matchedKey = Object.keys(SHORT_TO_FULL_DAY).find(
+      (k) => k.toUpperCase() === upper || SHORT_TO_FULL_DAY[k] === upper
+    );
+    return matchedKey ? SHORT_TO_FULL_DAY[matchedKey] : upper;
+  }
 
   let dbInstance = null;
   let saveDebounceTimer = null;
@@ -270,7 +291,39 @@
     if (!stu || !yearMonth) return [];
     const raw = stu.monthlySchedules?.[yearMonth];
     if (!Array.isArray(raw)) return [];
-    return raw.slice(0, LESSONS_PER_MONTH).map(normalizeMonthSlotItem);
+    return raw.map(normalizeMonthSlotItem);
+  }
+
+  function getAllPickedDateSlotsForStudent(stu) {
+    if (!stu || stu.scheduleMode !== 'monthly_dates' || !stu.monthlySchedules) return [];
+    const results = [];
+    Object.keys(stu.monthlySchedules)
+      .sort()
+      .forEach((ym) => {
+        const arr = Array.isArray(stu.monthlySchedules[ym]) ? stu.monthlySchedules[ym] : [];
+        arr.forEach((rawSlot) => {
+          const norm = normalizeMonthSlotItem(rawSlot);
+          if (norm.date) {
+            results.push({
+              ym,
+              date: norm.date,
+              time: norm.time || stu.lessonTime || '',
+              weekday: getShortWeekday(norm.date)
+            });
+          }
+        });
+      });
+    return results;
+  }
+
+  function getStudentScheduledWeekdays(stu) {
+    if (!stu) return [];
+    if (stu.scheduleMode === 'monthly_dates') {
+      const slots = getAllPickedDateSlotsForStudent(stu);
+      const daySet = new Set(slots.map((s) => s.weekday).filter(Boolean));
+      return WEEKDAY_ORDER.filter((d) => daySet.has(d));
+    }
+    return stu.lessonDay ? [stu.lessonDay] : [];
   }
 
   function getMonthlyScheduledDates(stu, yearMonth) {
@@ -377,7 +430,7 @@
 
   function formatDateWithDay(isoStr) {
     if (!isoStr) return '';
-    return `${formatShortDate(isoStr)} (${getShortWeekday(isoStr)})`;
+    return `${formatShortDate(isoStr)} (${getFullDayName(getShortWeekday(isoStr))})`;
   }
 
   function formatLessonTime12h(time24) {
@@ -516,7 +569,7 @@
       if (stu.monthlySchedules && typeof stu.monthlySchedules === 'object') {
         Object.keys(stu.monthlySchedules).forEach((ym) => {
           const arr = Array.isArray(stu.monthlySchedules[ym]) ? stu.monthlySchedules[ym] : [];
-          monthlySchedules[ym] = Array.from({ length: LESSONS_PER_MONTH }, (_, idx) => normalizeMonthSlotItem(arr[idx]));
+          monthlySchedules[ym] = arr.map(normalizeMonthSlotItem);
         });
       }
       return {
@@ -662,7 +715,7 @@
         lessonDay: todayDay,
         lessonTime: '14:00',
         lessonDuration: '60m',
-        notes: '4 lessons = 1 month block'
+        notes: 'Weekly recurring slot'
       },
       {
         id: s2Id,
@@ -712,7 +765,7 @@
       [s3Id]: { [ym]: { paid: true, paidDate: today } }
     };
   }
-  
+
   // =========================================================================
   // Annual Rollover, Fees, Attendance & Non-Recurring Date Schedule Logic
   // =========================================================================
@@ -759,7 +812,7 @@
     const archivePayload = {
       app: 'StudentAttendanceTracker',
       type: 'AnnualArchiveBackup',
-      version: 8,
+      version: 9,
       archivedYear: oldYear,
       nextYear: newYear,
       appTitle: state.appTitle,
@@ -934,13 +987,6 @@
 
   // =========================================================================
   // Attendance & Replacement Logic
-  // - Non-recurring date-based students: picked dates are their scheduled
-  //   lessons for that month; toggling Present/Absent counts toward that
-  //   month's 4 required lessons (no separate replacement button needed).
-  // - Weekly recurring students:
-  //   * Present: valid lesson toward monthly cycle
-  //   * Absent: valid lesson toward monthly cycle, NO replacement granted
-  //   * Replace: schedules a replacement lesson for a missed date
   // =========================================================================
   function getRecord(studentId, dateISO) {
     const raw = state.records[studentId]?.[dateISO];
@@ -988,12 +1034,13 @@
       if (isDateBased) {
         const billingYM = getScheduledBillingMonthForDate(stu, dateISO) || getYearMonth(dateISO);
         const mBreakdown = getStudentMonthBreakdown(studentId, billingYM);
+        const plannedTotal = Math.max(1, mBreakdown.scheduledDates.length);
         if (effectiveStatus === 'present') {
-          showToast(`${stu.name} marked Present (${mBreakdown.monthAttendedCount}/${LESSONS_PER_MONTH} in ${formatMonthReadable(billingYM)})`);
+          showToast(`${stu.name} marked Present (${mBreakdown.monthAttendedCount}/${plannedTotal} in ${formatMonthReadable(billingYM)})`);
         } else if (effectiveStatus === 'absent') {
-          showToast(`${stu.name} marked Absent (${mBreakdown.monthAttendedCount}/${LESSONS_PER_MONTH} in ${formatMonthReadable(billingYM)})`);
+          showToast(`${stu.name} marked Absent (${mBreakdown.monthAttendedCount}/${plannedTotal} in ${formatMonthReadable(billingYM)})`);
         } else {
-          showToast(`${stu.name} unmarked (${mBreakdown.monthAttendedCount}/${LESSONS_PER_MONTH} in ${formatMonthReadable(billingYM)})`);
+          showToast(`${stu.name} unmarked (${mBreakdown.monthAttendedCount}/${plannedTotal} in ${formatMonthReadable(billingYM)})`);
         }
         return;
       }
@@ -1172,6 +1219,7 @@
       const monthlyFee = getEffectiveMonthlyFee(stu);
       const lessonFee = getEffectivePerLessonFee(stu);
       const paymentInfo = getPaymentStatus(studentId, currentYM);
+      const plannedCount = Math.max(1, mInfo.scheduledDates.length);
 
       let totalPresent = 0;
       let totalAbsent = 0;
@@ -1184,6 +1232,7 @@
         isRecurring: false,
         scheduleMode: 'monthly_dates',
         monthScheduledDates: mInfo.scheduledDates,
+        monthPlannedCount: plannedCount,
         present: totalPresent,
         absent: totalAbsent,
         directReplacement: 0,
@@ -1196,7 +1245,7 @@
         unbookedReplaceDates: [],
         coveredMissedDates: [],
         attendedLessons: mInfo.monthAttendedCount,
-        completedMonths: mInfo.monthAttendedCount >= LESSONS_PER_MONTH ? 1 : 0,
+        completedMonths: mInfo.monthAttendedCount >= plannedCount ? 1 : 0,
         currentCycleLessons: mInfo.monthAttendedCount,
         scheduledReplacements: [],
         activeBookedReplacements: [],
@@ -1235,6 +1284,7 @@
       isRecurring,
       scheduleMode: 'recurring',
       monthScheduledDates: [],
+      monthPlannedCount: LESSONS_PER_MONTH,
       present,
       absent,
       directReplacement,
@@ -1365,29 +1415,31 @@
       totalFeesExpected
     };
   }
-
+  
   function getFilteredStudents() {
     const query = state.searchQuery.trim().toLowerCase();
     const filtered = state.students.filter((stu) => {
-      if (state.selectedDayFilter !== 'All') {
-        if (stu.scheduleMode === 'monthly_dates') {
-          const ym = getYearMonth(state.selectedDate);
-          const dates = getMonthlyScheduledDates(stu, ym).filter(Boolean);
-          const matchesDay = dates.some((d) => getShortWeekday(d) === state.selectedDayFilter);
-          if (!matchesDay) return false;
-        } else if (stu.lessonDay !== state.selectedDayFilter) {
-          return false;
-        }
-      }
       if (state.selectedSubjectFilter !== 'ALL' && stu.subject !== state.selectedSubjectFilter) {
         return false;
       }
+
       if (query) {
-        const lessonNote = getRecord(stu.id, state.selectedDate).note || '';
+        const currentDateNote = getRecord(stu.id, state.selectedDate).note || '';
+        const allNotesForStudent = Object.values(state.records[stu.id] || {})
+          .map((entry) => entry?.note || '')
+          .join(' ');
+        const allRepNotes = getStudentReplacements(stu.id)
+          .map((r) => r?.note || '')
+          .join(' ');
         const formattedTime = formatLessonTime12h(stu.lessonTime);
-        const haystack = `${stu.name} ${stu.subject} ${stu.grade} ${stu.lessonTime || ''} ${formattedTime} ${stu.notes} ${lessonNote}`.toLowerCase();
+        const fullDays = getStudentScheduledWeekdays(stu).map(getFullDayName).join(' ');
+        const haystack = `${stu.name} ${stu.subject} ${stu.grade} ${stu.lessonDay || ''} ${fullDays} ${stu.lessonTime || ''} ${formattedTime} ${stu.notes} ${currentDateNote} ${allNotesForStudent} ${allRepNotes}`.toLowerCase();
         if (!haystack.includes(query)) return false;
+      } else if (state.selectedDayFilter !== 'All') {
+        const scheduledDays = getStudentScheduledWeekdays(stu);
+        if (!scheduledDays.includes(state.selectedDayFilter)) return false;
       }
+
       return true;
     });
 
@@ -1418,6 +1470,7 @@
     const rosterBtn = document.getElementById('viewRosterBtn');
     const scheduleBtn = document.getElementById('viewScheduleBtn');
     const paymentBtn = document.getElementById('viewPaymentBtn');
+    const dateNavBar = document.getElementById('dateNavigationBar');
     const filterControls = document.getElementById('filterControlsSection');
     const rosterContainer = document.getElementById('studentListContainer');
     const scheduleContainer = document.getElementById('scheduleViewContainer');
@@ -1441,18 +1494,24 @@
       scheduleBtn.classList.remove(...inactiveClasses);
       scheduleBtn.classList.add(...activeClasses);
       scheduleBtn.setAttribute('aria-selected', 'true');
+      dateNavBar.classList.remove('hidden');
+      dateNavBar.classList.add('flex');
       scheduleContainer.classList.remove('hidden');
       document.getElementById('statShownLabel').textContent = 'Slots';
     } else if (state.viewMode === 'payment') {
       paymentBtn.classList.remove(...inactiveClasses);
       paymentBtn.classList.add(...activeClasses);
       paymentBtn.setAttribute('aria-selected', 'true');
+      dateNavBar.classList.remove('hidden');
+      dateNavBar.classList.add('flex');
       paymentContainer.classList.remove('hidden');
       document.getElementById('statShownLabel').textContent = 'Students';
     } else {
       rosterBtn.classList.remove(...inactiveClasses);
       rosterBtn.classList.add(...activeClasses);
       rosterBtn.setAttribute('aria-selected', 'true');
+      dateNavBar.classList.add('hidden');
+      dateNavBar.classList.remove('flex');
       filterControls.classList.remove('hidden');
       rosterContainer.classList.remove('hidden');
       document.getElementById('statShownLabel').textContent = 'Shown';
@@ -1462,8 +1521,11 @@
   function renderDateHeader() {
     document.getElementById('datePickerInput').value = state.selectedDate;
     document.getElementById('selectedDateReadable').textContent = formatReadableDate(state.selectedDate);
-    const dateWeekday = getShortWeekday(state.selectedDate);
-    document.getElementById('matchDateDayBtn').textContent = `${dateWeekday} Only`;
+    const todayShort = getShortWeekday(getTodayISO());
+    const matchBtn = document.getElementById('matchDateDayBtn');
+    if (matchBtn) {
+      matchBtn.textContent = `${getFullDayName(todayShort)} Only`;
+    }
 
     const ym = getYearMonth(state.selectedDate);
     document.getElementById('statMonthPaidLabel').textContent = `${formatMonthReadable(ym)} Paid`;
@@ -1482,11 +1544,12 @@
     const container = document.getElementById('dayFilterTabs');
     container.innerHTML = DAYS_OF_WEEK.map((day) => {
       const active = state.selectedDayFilter === day;
+      const label = day === 'All' ? 'All' : getFullDayName(day);
       const classes = active
         ? 'bg-iosBlue text-white shadow-xs'
         : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700';
       return `<button type="button" data-day-tab="${day}"
-        class="px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${classes}">${day}</button>`;
+        class="px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${label === 'All' ? 'uppercase' : ''} ${classes}">${escapeHTML(label)}</button>`;
     }).join('');
   }
 
@@ -1505,7 +1568,7 @@
 
   function renderReplacementQueue(totalsCache) {
     const section = document.getElementById('replacementQueueSection');
-    if (state.viewMode === 'payment') {
+    if (state.viewMode !== 'schedule') {
       section.classList.add('hidden');
       section.innerHTML = '';
       return;
@@ -1723,10 +1786,222 @@
     container.innerHTML = gradeFeesCardHtml + summaryCardHtml + `<div class="space-y-3">${studentRowsHtml}</div>`;
   }
 
+  function renderRosterStudentCard(stu, totalsCache, ym, contextDayShort = '') {
+    const rec = getRecord(stu.id, state.selectedDate);
+    const totals = totalsCache.map[stu.id];
+    const isDateBased = stu.scheduleMode === 'monthly_dates';
+    const pickedSlotsForMonth = isDateBased
+      ? getMonthlyScheduledSlots(stu, ym).filter((s) => Boolean(s.date))
+      : [];
+    const matchingDateSlot = (isDateBased && contextDayShort)
+      ? pickedSlotsForMonth.find((s) => getShortWeekday(s.date) === contextDayShort)
+      : null;
+
+    const effectiveTime24 = matchingDateSlot?.time
+      || getScheduledTimeForDate(stu, state.selectedDate)
+      || stu.lessonTime;
+    const formattedTime = formatLessonTime12h(effectiveTime24);
+    const timeLabel = formattedTime
+      ? `${formattedTime}${stu.lessonDuration ? ` (${escapeHTML(stu.lessonDuration)})` : ''}`
+      : '';
+
+    const pickedDatesForMonth = pickedSlotsForMonth.map((s) => s.date);
+    const isScheduledToday = isStudentScheduledOnDate(stu, state.selectedDate);
+
+    let dayChipHtml = '';
+    if (isDateBased) {
+      const allSlots = getAllPickedDateSlotsForStudent(stu);
+      const dayNames = getStudentScheduledWeekdays(stu).map(getFullDayName);
+      const dayLabel = dayNames.length > 0 ? dayNames.join(', ') : 'SPECIFIC DATES';
+      const countText = pickedDatesForMonth.length > 0
+        ? `${pickedDatesForMonth.length} date${pickedDatesForMonth.length === 1 ? '' : 's'} (${formatMonthReadable(ym)})`
+        : `${allSlots.length} date${allSlots.length === 1 ? '' : 's'} set`;
+      dayChipHtml = `<span class="px-2.5 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold uppercase tracking-wide">
+        ${escapeHTML(dayLabel)} • ${escapeHTML(countText)}
+      </span>
+      <span class="px-2 py-0.5 rounded-md ${isScheduledToday ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400'} text-[11px] font-bold">
+        ${isScheduledToday ? 'Scheduled Today' : 'Non-Recurring'}
+      </span>`;
+    } else {
+      const fullDay = getFullDayName(stu.lessonDay || 'Sat');
+      dayChipHtml = `<span class="px-2.5 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold uppercase tracking-wide">
+        ${escapeHTML(fullDay)}
+      </span>`;
+    }
+
+    const cycleBadge = isDateBased
+      ? `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
+          ${escapeHTML(formatMonthReadable(ym))}: ${totals.currentCycleLessons}/${totals.monthPlannedCount} Lessons
+        </span>`
+      : `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
+          Month Cycle: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}${totals.completedMonths > 0 ? ` (${totals.completedMonths}m done)` : ''}
+        </span>`;
+
+    const feeBadge = totals.monthlyFee > 0
+      ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">
+          ${formatRM(totals.monthlyFee)}/mo
+        </span>`
+      : '';
+
+    const paidBtnClass = totals.monthPaid
+      ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen border border-iosGreen/35'
+      : 'bg-iosRed/15 text-iosRed border border-iosRed/30';
+
+    const paidBadgeHtml = `<button type="button" data-toggle-paid-student="${stu.id}" data-year-month="${ym}"
+      title="Tap to toggle ${escapeHTML(formatMonthReadable(ym))} fee payment status"
+      class="px-2.5 py-0.5 rounded-md text-[11px] font-bold transition active:scale-95 ${paidBtnClass}">
+      ${totals.monthPaid ? `✓ Paid${totals.monthPaidDate ? ` • ${escapeHTML(formatShortDate(totals.monthPaidDate))}` : ''}` : `✕ Unpaid (${ym})`}
+    </button>`;
+
+    const bookedBadge = (!isDateBased && totals.scheduledCount > 0)
+      ? `<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">
+          Replacement Booked: ${totals.scheduledCount}
+        </span>`
+      : '';
+
+    const statusOptions = isDateBased
+      ? [
+          { key: 'present', label: 'Present', activeClass: 'bg-iosGreen text-white shadow-xs' },
+          { key: 'absent', label: 'Absent', activeClass: 'bg-iosRed text-white shadow-xs' }
+        ]
+      : [
+          { key: 'present', label: 'Present', activeClass: 'bg-iosGreen text-white shadow-xs' },
+          { key: 'absent', label: 'Absent', activeClass: 'bg-iosRed text-white shadow-xs' },
+          { key: 'replacement', label: 'Replace', activeClass: 'bg-iosOrange text-white shadow-xs' }
+        ];
+
+    const statusButtonsHtml = statusOptions.map((opt) => {
+      const isActive = rec.status === opt.key;
+      const nextStatus = isActive ? 'unmarked' : opt.key;
+      const btnClass = isActive
+        ? opt.activeClass
+        : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700';
+
+      return `<button type="button" data-student-id="${stu.id}" data-status="${nextStatus}"
+        class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition active:scale-95 ${btnClass}">
+        ${opt.label}
+      </button>`;
+    }).join('');
+
+    const pickedDatesChipsHtml = isDateBased
+      ? `<div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              ${escapeHTML(formatMonthReadable(ym))} Scheduled Dates & Times
+            </span>
+            <button type="button" data-edit-student="${stu.id}" class="text-[11px] font-bold text-iosBlue hover:underline">
+              Edit Dates/Times
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${pickedSlotsForMonth.length === 0
+              ? `<span class="text-xs text-slate-400 dark:text-zinc-500">No dates picked yet for ${escapeHTML(formatMonthReadable(ym))}.</span>`
+              : pickedSlotsForMonth.map((slotItem, i) => {
+                  const d = slotItem.date;
+                  const slotDayFull = getFullDayName(getShortWeekday(d));
+                  const slotTimeLabel = slotItem.time ? ` @ ${formatLessonTime12h(slotItem.time)}` : '';
+                  const dStatus = getRecord(stu.id, d).status;
+                  const countsToward = dStatus === 'present' || dStatus === 'absent';
+                  const isCurrentSelected = d === state.selectedDate;
+                  const chipStyle = countsToward
+                    ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen border-iosGreen/35'
+                    : isCurrentSelected
+                      ? 'bg-iosBlue/15 text-iosBlue dark:text-blue-400 border-iosBlue/40'
+                      : 'bg-white dark:bg-iosDarkCard text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-zinc-700';
+                  const markLabel = dStatus === 'present' ? ' ✓' : dStatus === 'absent' ? ' ✕' : '';
+                  return `<button type="button" data-jump-date="${escapeHTML(d)}"
+                    class="px-2 py-1 rounded-lg border text-[11px] font-bold transition active:scale-95 ${chipStyle}">
+                    #${i + 1} ${escapeHTML(slotDayFull)} ${escapeHTML(formatShortDate(d))}${escapeHTML(slotTimeLabel)}${markLabel}
+                  </button>`;
+                }).join('')}
+          </div>
+        </div>`
+      : '';
+
+    const showReplacementActionBtn = !isDateBased && (rec.status === 'replacement' || totals.bookedReplacementCount > 0);
+    const replacementBtnLabel = totals.scheduledCount > 0
+      ? `Schedule / View Replacements (${totals.scheduledCount} Booked)`
+      : 'Pick Replacement Date & Book';
+
+    return `
+      <article class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 shadow-sm space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="space-y-1.5">
+            <div class="flex items-center flex-wrap gap-1.5">
+              ${dayChipHtml}
+              ${timeLabel ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${timeLabel}</span>` : ''}
+              ${feeBadge}
+              ${paidBadgeHtml}
+              ${cycleBadge}
+              ${bookedBadge}
+            </div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
+            <p class="text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300">
+              ${escapeHTML(stu.subject)}${stu.grade ? ` • <span class="text-slate-500 dark:text-zinc-400">${escapeHTML(stu.grade)}</span>` : ''}
+            </p>
+            ${stu.notes ? `<p class="text-xs text-slate-400 dark:text-zinc-400">${escapeHTML(stu.notes)}</p>` : ''}
+          </div>
+
+          <button type="button" data-edit-student="${stu.id}" aria-label="Edit ${escapeHTML(stu.name)}"
+            class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400 transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+          </button>
+        </div>
+
+        ${pickedDatesChipsHtml}
+
+        <div class="grid ${isDateBased ? 'grid-cols-2' : 'grid-cols-3'} gap-2">
+          ${statusButtonsHtml}
+        </div>
+
+        ${showReplacementActionBtn ? `
+          <button type="button" data-open-replacement="${stu.id}" data-missed-date="${rec.status === 'replacement' ? state.selectedDate : ''}"
+            class="w-full py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99] bg-iosOrange/15 text-amber-700 dark:text-iosOrange hover:bg-iosOrange/25">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span class="truncate">${escapeHTML(replacementBtnLabel)}</span>
+          </button>
+        ` : ''}
+
+        <div class="space-y-2 pt-0.5">
+          <button type="button" data-annotate-student="${stu.id}"
+            class="w-full py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99] ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-iosBlue/10 text-iosBlue dark:text-blue-400 hover:bg-iosBlue/20'}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
+            </svg>
+            <span>${rec.annotation ? 'Edit Written Lesson Notes' : 'Write Lesson Notes (Pencil / Touch)'}</span>
+          </button>
+
+          ${rec.annotation ? `
+            <div data-annotate-student="${stu.id}" role="button" tabindex="0"
+              class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer shadow-2xs">
+              <img src="${rec.annotation}" alt="Written lesson notes for ${escapeHTML(stu.name)}" class="w-full h-36 sm:h-44 object-contain block" />
+            </div>
+          ` : ''}
+
+          <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
+            placeholder="Optional quick text tag (e.g., exam piece, homework)..."
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-zinc-400">
+          <span class="text-iosGreen">Present: ${totals.present}</span>
+          <span class="text-iosRed">Absent: ${totals.absent}</span>
+          ${!isDateBased ? `<span class="text-iosOrange">Rep. Booked: ${totals.scheduledCount}</span>` : ''}
+          <span class="text-iosPurple">${isDateBased ? `${escapeHTML(formatMonthReadable(ym))}: ${totals.currentCycleLessons}/${totals.monthPlannedCount}` : `Cycle Valid: ${totals.attendedLessons}`}</span>
+        </div>
+      </article>
+    `;
+  }
+
   function renderStudentList(totalsCache) {
     const container = document.getElementById('studentListContainer');
     const filtered = getFilteredStudents();
     const ym = getYearMonth(state.selectedDate);
+    const hasSearchQuery = Boolean(state.searchQuery.trim());
 
     document.getElementById('statMonthlyFees').textContent =
       `${totalsCache.paidStudentsCount}/${state.students.length} (${formatRM(totalsCache.paidFeesTotal)})`;
@@ -1776,199 +2051,86 @@
       return;
     }
 
-    container.innerHTML = filtered.map((stu) => {
-      const rec = getRecord(stu.id, state.selectedDate);
-      const totals = totalsCache.map[stu.id];
-      const effectiveTime24 = getScheduledTimeForDate(stu, state.selectedDate) || stu.lessonTime;
-	  const isDateBased = stu.scheduleMode === 'monthly_dates';
-      const formattedTime = formatLessonTime12h(effectiveTime24);
-      const timeLabel = formattedTime
-        ? `${formattedTime}${stu.lessonDuration ? ` (${escapeHTML(stu.lessonDuration)})` : ''}`
-        : '';
+    // When "All" is selected (and not actively searching), group into a clear timeline of days (MONDAY -> SUNDAY)
+    if (state.selectedDayFilter === 'All' && !hasSearchQuery) {
+      const dayGroupsHtml = WEEKDAY_ORDER.map((dayShort) => {
+        const dayStudents = filtered.filter((stu) => getStudentScheduledWeekdays(stu).includes(dayShort));
+        if (dayStudents.length === 0) return '';
 
-      const pickedSlotsForMonth = isDateBased
-        ? getMonthlyScheduledSlots(stu, ym).filter((s) => Boolean(s.date))
-        : [];
-      const pickedDatesForMonth = pickedSlotsForMonth.map((s) => s.date);
-      const isScheduledToday = isStudentScheduledOnDate(stu, state.selectedDate);
+        const fullDayName = getFullDayName(dayShort);
+        const cardsHtml = dayStudents.map((stu) => {
+          const isDateBased = stu.scheduleMode === 'monthly_dates';
+          const typeLabel = isDateBased ? 'selected dates, non-recurring' : 'recurring weekly';
+          const slotTime = isDateBased
+            ? (getMonthlyScheduledSlots(stu, ym).find((s) => s.date && getShortWeekday(s.date) === dayShort)?.time || stu.lessonTime)
+            : stu.lessonTime;
+          const timeBadge = formatLessonTime12h(slotTime);
 
-      const scheduleTagHtml = isDateBased
-        ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">
-            4-Date Schedule (${pickedDatesForMonth.length}/${LESSONS_PER_MONTH} set)
-          </span>
-          <span class="px-2 py-0.5 rounded-md ${isScheduledToday ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400'} text-[11px] font-bold">
-            ${isScheduledToday ? 'Scheduled This Date' : 'Not on This Date'}
-          </span>`
-        : `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">
-            ${escapeHTML(stu.lessonDay || 'Day')}
-          </span>`;
-
-      const cycleBadge = isDateBased
-        ? `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
-            ${escapeHTML(formatMonthReadable(ym))}: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH} Lessons
-          </span>`
-        : `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
-            Month Cycle: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}${totals.completedMonths > 0 ? ` (${totals.completedMonths}m done)` : ''}
-          </span>`;
-
-      const feeBadge = totals.monthlyFee > 0
-        ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">
-            ${formatRM(totals.monthlyFee)}/mo
-          </span>`
-        : '';
-
-      const paidBtnClass = totals.monthPaid
-        ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen border border-iosGreen/35'
-        : 'bg-iosRed/15 text-iosRed border border-iosRed/30';
-
-      const paidBadgeHtml = `<button type="button" data-toggle-paid-student="${stu.id}" data-year-month="${ym}"
-        title="Tap to toggle ${escapeHTML(formatMonthReadable(ym))} fee payment status"
-        class="px-2.5 py-0.5 rounded-md text-[11px] font-bold transition active:scale-95 ${paidBtnClass}">
-        ${totals.monthPaid ? `✓ Paid${totals.monthPaidDate ? ` • ${escapeHTML(formatShortDate(totals.monthPaidDate))}` : ''}` : `✕ Unpaid (${ym})`}
-      </button>`;
-
-      const bookedBadge = (!isDateBased && totals.scheduledCount > 0)
-        ? `<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-[11px] font-bold">
-            Replacement Booked: ${totals.scheduledCount}
-          </span>`
-        : '';
-
-      const statusOptions = isDateBased
-        ? [
-            { key: 'present', label: 'Present', activeClass: 'bg-iosGreen text-white shadow-xs' },
-            { key: 'absent', label: 'Absent', activeClass: 'bg-iosRed text-white shadow-xs' }
-          ]
-        : [
-            { key: 'present', label: 'Present', activeClass: 'bg-iosGreen text-white shadow-xs' },
-            { key: 'absent', label: 'Absent', activeClass: 'bg-iosRed text-white shadow-xs' },
-            { key: 'replacement', label: 'Replace', activeClass: 'bg-iosOrange text-white shadow-xs' }
-          ];
-
-      const statusButtonsHtml = statusOptions.map((opt) => {
-        const isActive = rec.status === opt.key;
-        const nextStatus = isActive ? 'unmarked' : opt.key;
-        const btnClass = isActive
-          ? opt.activeClass
-          : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700';
-
-        return `<button type="button" data-student-id="${stu.id}" data-status="${nextStatus}"
-          class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition active:scale-95 ${btnClass}">
-          ${opt.label}
-        </button>`;
-      }).join('');
-
-      const pickedDatesChipsHtml = isDateBased
-        ? `<div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                ${escapeHTML(formatMonthReadable(ym))} Scheduled Dates & Times
-              </span>
-              <button type="button" data-edit-student="${stu.id}" class="text-[11px] font-bold text-iosBlue hover:underline">
-                Edit Dates/Times
-              </button>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              ${pickedSlotsForMonth.length === 0
-                ? `<span class="text-xs text-slate-400 dark:text-zinc-500">No dates picked yet for ${escapeHTML(formatMonthReadable(ym))}.</span>`
-                : pickedSlotsForMonth.map((slotItem, i) => {
-                    const d = slotItem.date;
-                    const slotTimeLabel = slotItem.time ? ` @ ${formatLessonTime12h(slotItem.time)}` : '';
-                    const dStatus = getRecord(stu.id, d).status;
-                    const countsToward4 = dStatus === 'present' || dStatus === 'absent';
-                    const isCurrentSelected = d === state.selectedDate;
-                    const chipStyle = countsToward4
-                      ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen border-iosGreen/35'
-                      : isCurrentSelected
-                        ? 'bg-iosBlue/15 text-iosBlue dark:text-blue-400 border-iosBlue/40'
-                        : 'bg-white dark:bg-iosDarkCard text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-zinc-700';
-                    const markLabel = dStatus === 'present' ? ' ✓' : dStatus === 'absent' ? ' ✕' : '';
-                    return `<button type="button" data-jump-date="${escapeHTML(d)}"
-                      class="px-2 py-1 rounded-lg border text-[11px] font-bold transition active:scale-95 ${chipStyle}">
-                      #${i + 1} ${escapeHTML(formatShortDate(d))}${escapeHTML(slotTimeLabel)}${markLabel}
-                    </button>`;
-                  }).join('')}
-            </div>
-          </div>`
-        : '';
-
-      const showReplacementActionBtn = !isDateBased && (rec.status === 'replacement' || totals.bookedReplacementCount > 0);
-      const replacementBtnLabel = totals.scheduledCount > 0
-        ? `Schedule / View Replacements (${totals.scheduledCount} Booked)`
-        : 'Pick Replacement Date & Book';
-
-      return `
-        <article class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 shadow-sm space-y-3">
-          <div class="flex items-start justify-between gap-2">
+          return `
             <div class="space-y-1.5">
-              <div class="flex items-center flex-wrap gap-1.5">
-                ${scheduleTagHtml}
-                ${timeLabel ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${timeLabel}</span>` : ''}
-                ${feeBadge}
-                ${paidBadgeHtml}
-                ${cycleBadge}
-                ${bookedBadge}
+              <div class="flex items-center justify-between gap-2 px-1">
+                <div class="flex items-center flex-wrap gap-1.5 text-xs">
+                  <span class="font-bold text-slate-800 dark:text-zinc-100">${escapeHTML(stu.name)}</span>
+                  <span class="px-2 py-0.5 rounded-md font-semibold ${isDateBased
+                    ? 'bg-amber-500/15 text-amber-700 dark:text-iosOrange'
+                    : 'bg-iosBlue/12 text-iosBlue dark:text-blue-400'}">
+                    (${escapeHTML(typeLabel)})
+                  </span>
+                  ${timeBadge ? `<span class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">@ ${escapeHTML(timeBadge)}</span>` : ''}
+                </div>
               </div>
-              <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
-              <p class="text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300">
-                ${escapeHTML(stu.subject)}${stu.grade ? ` • <span class="text-slate-500 dark:text-zinc-400">${escapeHTML(stu.grade)}</span>` : ''}
-              </p>
-              ${stu.notes ? `<p class="text-xs text-slate-400 dark:text-zinc-400">${escapeHTML(stu.notes)}</p>` : ''}
+              ${renderRosterStudentCard(stu, totalsCache, ym, dayShort)}
             </div>
+          `;
+        }).join('');
 
-            <button type="button" data-edit-student="${stu.id}" aria-label="Edit ${escapeHTML(stu.name)}"
-              class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400 transition shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-              </svg>
-            </button>
-          </div>
-
-          ${pickedDatesChipsHtml}
-
-          <div class="grid ${isDateBased ? 'grid-cols-2' : 'grid-cols-3'} gap-2">
-            ${statusButtonsHtml}
-          </div>
-
-          ${showReplacementActionBtn ? `
-            <button type="button" data-open-replacement="${stu.id}" data-missed-date="${rec.status === 'replacement' ? state.selectedDate : ''}"
-              class="w-full py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99] bg-iosOrange/15 text-amber-700 dark:text-iosOrange hover:bg-iosOrange/25">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span class="truncate">${escapeHTML(replacementBtnLabel)}</span>
-            </button>
-          ` : ''}
-
-          <div class="space-y-2 pt-0.5">
-            <button type="button" data-annotate-student="${stu.id}"
-              class="w-full py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99] ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-iosBlue/10 text-iosBlue dark:text-blue-400 hover:bg-iosBlue/20'}">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
-              </svg>
-              <span>${rec.annotation ? 'Edit Written Lesson Notes' : 'Write Lesson Notes (Pencil / Touch)'}</span>
-            </button>
-
-            ${rec.annotation ? `
-              <div data-annotate-student="${stu.id}" role="button" tabindex="0"
-                class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer shadow-2xs">
-                <img src="${rec.annotation}" alt="Written lesson notes for ${escapeHTML(stu.name)}" class="w-full h-36 sm:h-44 object-contain block" />
+        return `
+          <div class="relative pl-5 sm:pl-6 border-l-2 border-iosBlue/35 dark:border-blue-500/35 space-y-3">
+            <div class="flex items-center justify-between gap-2 -ml-[25px] sm:-ml-[29px]">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full bg-iosBlue ring-4 ring-iosBg dark:ring-iosDarkBg shrink-0"></span>
+                <h2 class="text-sm sm:text-base font-extrabold tracking-wider uppercase text-slate-900 dark:text-white">
+                  ${escapeHTML(fullDayName)}
+                </h2>
               </div>
-            ` : ''}
-
-            <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
-              placeholder="Optional quick text tag (e.g., exam piece, homework)..."
-              class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <span class="px-2.5 py-0.5 rounded-full bg-white dark:bg-iosDarkCard border border-slate-200/80 dark:border-zinc-800 text-[11px] font-bold text-slate-600 dark:text-zinc-300">
+                ${dayStudents.length} ${dayStudents.length === 1 ? 'Student' : 'Students'}
+              </span>
+            </div>
+            <div class="space-y-3">
+              ${cardsHtml}
+            </div>
           </div>
+        `;
+      }).filter(Boolean);
 
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-zinc-400">
-            <span class="text-iosGreen">Present: ${totals.present}</span>
-            <span class="text-iosRed">Absent: ${totals.absent}</span>
-            ${!isDateBased ? `<span class="text-iosOrange">Rep. Booked: ${totals.scheduledCount}</span>` : ''}
-            <span class="text-iosPurple">${isDateBased ? `${escapeHTML(formatMonthReadable(ym))}: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}` : `Cycle Valid: ${totals.attendedLessons}`}</span>
+      const unscheduledStudents = filtered.filter((stu) => getStudentScheduledWeekdays(stu).length === 0);
+      if (unscheduledStudents.length > 0) {
+        dayGroupsHtml.push(`
+          <div class="relative pl-5 sm:pl-6 border-l-2 border-slate-300 dark:border-zinc-700 space-y-3">
+            <div class="flex items-center justify-between gap-2 -ml-[25px] sm:-ml-[29px]">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full bg-slate-400 ring-4 ring-iosBg dark:ring-iosDarkBg shrink-0"></span>
+                <h2 class="text-sm sm:text-base font-extrabold tracking-wider uppercase text-slate-600 dark:text-zinc-300">
+                  UNSCHEDULED DATES
+                </h2>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-white dark:bg-iosDarkCard border border-slate-200/80 dark:border-zinc-800 text-[11px] font-bold text-slate-600 dark:text-zinc-300">
+                ${unscheduledStudents.length}
+              </span>
+            </div>
+            <div class="space-y-3">
+              ${unscheduledStudents.map((stu) => renderRosterStudentCard(stu, totalsCache, ym, '')).join('')}
+            </div>
           </div>
-        </article>
-      `;
-    }).join('');
+        `);
+      }
+
+      container.innerHTML = dayGroupsHtml.join('');
+      return;
+    }
+
+    container.innerHTML = filtered.map((stu) => renderRosterStudentCard(stu, totalsCache, ym, '')).join('');
   }
   
   // =========================================================================
@@ -1995,7 +2157,7 @@
     const timedStudents = [];
     const untimedStudents = [];
 
-   scopedStudents.forEach((stu) => {
+    scopedStudents.forEach((stu) => {
       const slotTime24 = stu.scheduleMode === 'monthly_dates'
         ? (getScheduledTimeForDate(stu, state.selectedDate) || stu.lessonTime)
         : stu.lessonTime;
@@ -2074,14 +2236,14 @@
         <div>
           <div class="flex items-center gap-2">
             <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-              ${state.scheduleScope === 'day' ? `Timetable for ${formatShortDate(state.selectedDate)} (${dateWeekday})` : 'All Timed Lessons & Replacements'}
+              ${state.scheduleScope === 'day' ? `Timetable for ${formatShortDate(state.selectedDate)} (${escapeHTML(getFullDayName(dateWeekday))})` : 'All Timed Lessons & Replacements'}
             </h2>
             <span class="px-2 py-0.5 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">
               ${timedStudents.length} ${timedStudents.length === 1 ? 'Slot' : 'Slots'}${totalOccupiedMinutes > 0 ? ` • ${formatMinutesSpan(totalOccupiedMinutes)}` : ''}
             </span>
           </div>
           <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-            Shows weekly lessons, picked 4-lesson dates on this day, and scheduled replacements
+            Shows weekly lessons, picked specific dates on this day, and scheduled replacements
           </p>
         </div>
 
@@ -2108,14 +2270,14 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">No Timed Lessons on ${formatShortDate(state.selectedDate)} (${dateWeekday})</h3>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">No Timed Lessons on ${formatShortDate(state.selectedDate)} (${escapeHTML(getFullDayName(dateWeekday))})</h3>
           <p class="text-sm text-slate-500 dark:text-zinc-400 max-w-sm mx-auto">
-            Add a student with a start time, pick this date in a student's 4-lesson schedule, or switch to <strong>All Days</strong>.
+            Add a student with a start time, pick this date in a student's specific-date schedule, or switch to <strong>All Days</strong>.
           </p>
           <div class="pt-1">
             <button type="button" data-book-slot-day="${dateWeekday}" data-book-slot-time="14:00"
               class="px-4 py-2.5 rounded-xl bg-iosBlue text-white text-xs sm:text-sm font-semibold hover:bg-blue-600 active:scale-95 transition shadow-xs">
-              + Book ${dateWeekday} Lesson Slot
+              + Book ${escapeHTML(getFullDayName(dateWeekday))} Lesson Slot
             </button>
           </div>
         </div>
@@ -2275,9 +2437,9 @@
           }).join('');
 
           const modeBadgeHtml = isDateBased
-            ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">4-Date Picked</span>`
+            ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">SPECIFIC DATES</span>`
             : (state.scheduleScope === 'all'
-              ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">${escapeHTML(stu.lessonDay)}</span>`
+              ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold uppercase">${escapeHTML(getFullDayName(stu.lessonDay))}</span>`
               : '');
 
           items.push(`
@@ -2301,7 +2463,7 @@
                         ${totals.monthPaid ? 'Paid' : 'Unpaid'}${totals.monthlyFee > 0 ? ` (${formatRM(totals.monthlyFee)})` : ''}
                       </span>
                       <span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
-                        ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}
+                        ${totals.currentCycleLessons}/${totals.monthPlannedCount}
                       </span>
                       ${modeBadgeHtml}
                       ${statusPillHtml}
@@ -2381,7 +2543,7 @@
               <div class="py-2.5 first:pt-1 last:pb-1 flex items-center justify-between gap-2">
                 <div>
                   <div class="text-sm font-bold text-slate-900 dark:text-white">${escapeHTML(stu.name)}</div>
-                  <div class="text-xs text-slate-500 dark:text-zinc-400">${escapeHTML(stu.subject)} • ${stu.scheduleMode === 'monthly_dates' ? '4-Date Schedule' : escapeHTML(stu.lessonDay)}</div>
+                  <div class="text-xs text-slate-500 dark:text-zinc-400">${escapeHTML(stu.subject)} • ${stu.scheduleMode === 'monthly_dates' ? 'Specific Dates' : escapeHTML(getFullDayName(stu.lessonDay))}</div>
                 </div>
                 <button type="button" data-edit-student="${stu.id}"
                   class="px-3 py-1.5 rounded-xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 active:scale-95 transition">
@@ -2467,9 +2629,21 @@
   }
 
   // =========================================================================
-  // Student Modal Management (Non-Recurring 4-Date Schedule + Custom Grade)
+  // Student Modal Management (Dynamic + / - Specific Dates + Custom Grade)
   // =========================================================================
   let draftMonthlySchedules = {};
+
+  function createMonthSlot(count = 1) {
+    const safeCount = Math.max(1, Number(count) || 1);
+    return Array.from({ length: safeCount }, () => ({ date: '', time: '' }));
+  }
+
+  function ensureMonthSlotsArray(rawSlots) {
+    if (!Array.isArray(rawSlots) || rawSlots.length === 0) {
+      return createMonthSlot(1);
+    }
+    return rawSlots.map(normalizeMonthSlotItem);
+  }
 
   function syncScheduleModeVisibility() {
     const modeSelect = document.getElementById('studentScheduleModeSelect');
@@ -2486,37 +2660,55 @@
       if (!monthInput.value) {
         monthInput.value = getYearMonth(state.selectedDate);
       }
+      if (!draftMonthlySchedules[monthInput.value]) {
+        draftMonthlySchedules[monthInput.value] = createMonthSlot(1);
+      }
       renderMonthlyDateInputsForMonth(monthInput.value);
     }
-  }
-
-  function createEmptyMonthSlots() {
-    return Array.from({ length: LESSONS_PER_MONTH }, () => ({ date: '', time: '' }));
   }
 
   function renderMonthlyDateInputsForMonth(yearMonth) {
     const ym = yearMonth || getYearMonth(state.selectedDate);
     const titleEl = document.getElementById('monthlyDatesEditorTitle');
+    const listContainer = document.getElementById('monthlyLessonDateInputs');
+    const countDisplay = document.getElementById('monthlySlotCountDisplay');
+    const removeBtn = document.getElementById('removeMonthlySlotBtn');
+
+    const slots = ensureMonthSlotsArray(draftMonthlySchedules[ym]);
+    draftMonthlySchedules[ym] = slots;
+
     if (titleEl) {
-      titleEl.textContent = `4 Scheduled Lesson Dates & Times (${formatMonthReadable(ym)})`;
+      titleEl.textContent = `Specific Lesson Dates & Times (${formatMonthReadable(ym)})`;
+    }
+    if (countDisplay) {
+      countDisplay.textContent = String(slots.length);
+    }
+    if (removeBtn) {
+      removeBtn.disabled = slots.length <= 1;
+      removeBtn.classList.toggle('opacity-40', slots.length <= 1);
+      removeBtn.classList.toggle('cursor-not-allowed', slots.length <= 1);
     }
 
-    const slots = Array.isArray(draftMonthlySchedules[ym])
-      ? draftMonthlySchedules[ym]
-      : createEmptyMonthSlots();
+    if (!listContainer) return;
 
-    document.querySelectorAll('#monthlyLessonDateInputs [data-month-lesson-idx]').forEach((inputEl) => {
-      const idx = parseInt(inputEl.getAttribute('data-month-lesson-idx'), 10);
-      const field = inputEl.getAttribute('data-month-slot-field') || 'date';
-      const slot = slots[idx] || { date: '', time: '' };
-      inputEl.value = field === 'time' ? (slot.time || '') : (slot.date || '');
-    });
+    listContainer.innerHTML = slots.map((slot, idx) => `
+      <div class="grid grid-cols-12 gap-2 items-center">
+        <span class="col-span-1 text-xs font-bold text-slate-400">#${idx + 1}</span>
+        <input type="date" data-month-lesson-idx="${idx}" data-month-slot-field="date" value="${escapeHTML(slot.date || '')}"
+          class="col-span-6 px-2.5 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white" />
+        <input type="time" data-month-lesson-idx="${idx}" data-month-slot-field="time" value="${escapeHTML(slot.time || '')}"
+          class="col-span-5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white" />
+      </div>
+    `).join('');
   }
 
   function captureCurrentMonthInputsToDraft() {
     const monthInput = document.getElementById('monthlyScheduleMonthInput');
     const ym = monthInput?.value || getYearMonth(state.selectedDate);
-    const arr = Array.from({ length: LESSONS_PER_MONTH }, (_, idx) => {
+    const dateEls = Array.from(document.querySelectorAll('#monthlyLessonDateInputs [data-month-slot-field="date"]'));
+    const slotCount = Math.max(1, dateEls.length);
+
+    draftMonthlySchedules[ym] = Array.from({ length: slotCount }, (_, idx) => {
       const dateEl = document.querySelector(`#monthlyLessonDateInputs [data-month-lesson-idx="${idx}"][data-month-slot-field="date"]`);
       const timeEl = document.querySelector(`#monthlyLessonDateInputs [data-month-lesson-idx="${idx}"][data-month-slot-field="time"]`);
       return {
@@ -2524,7 +2716,23 @@
         time: timeEl ? String(timeEl.value || '').trim() : ''
       };
     });
-    draftMonthlySchedules[ym] = arr;
+  }
+
+  function adjustMonthlySlotCount(delta) {
+    captureCurrentMonthInputsToDraft();
+    const monthInput = document.getElementById('monthlyScheduleMonthInput');
+    const ym = monthInput?.value || getYearMonth(state.selectedDate);
+    const currentSlots = ensureMonthSlotsArray(draftMonthlySchedules[ym]);
+
+    if (delta > 0) {
+      const defaultTime = document.getElementById('studentTimeInput')?.value || currentSlots[currentSlots.length - 1]?.time || '';
+      currentSlots.push({ date: '', time: defaultTime });
+    } else if (delta < 0 && currentSlots.length > 1) {
+      currentSlots.pop();
+    }
+
+    draftMonthlySchedules[ym] = currentSlots;
+    renderMonthlyDateInputsForMonth(ym);
   }
 
   function populateStudentGradeDropdown(currentGradeValue) {
@@ -2576,13 +2784,13 @@
       if (stu.monthlySchedules && typeof stu.monthlySchedules === 'object') {
         Object.keys(stu.monthlySchedules).forEach((ymKey) => {
           const rawArr = Array.isArray(stu.monthlySchedules[ymKey]) ? stu.monthlySchedules[ymKey] : [];
-          draftMonthlySchedules[ymKey] = Array.from({ length: LESSONS_PER_MONTH }, (_, i) => normalizeMonthSlotItem(rawArr[i]));
+          draftMonthlySchedules[ymKey] = ensureMonthSlotsArray(rawArr);
         });
       }
       if (!draftMonthlySchedules[activeYM]) {
-        draftMonthlySchedules[activeYM] = createEmptyMonthSlots();
+        draftMonthlySchedules[activeYM] = createMonthSlot(1);
       }
-	  
+
       document.getElementById('studentScheduleModeSelect').value = stu.scheduleMode === 'monthly_dates' ? 'monthly_dates' : 'recurring';
       document.getElementById('monthlyScheduleMonthInput').value = activeYM;
       document.getElementById('studentDaySelect').value = stu.lessonDay || 'Sat';
@@ -2600,7 +2808,7 @@
       document.getElementById('studentLessonFeeInput').value = '';
 
       draftMonthlySchedules = {
-        [activeYM]: createEmptyMonthSlots()
+        [activeYM]: createMonthSlot(1)
       };
       document.getElementById('studentScheduleModeSelect').value = 'recurring';
       document.getElementById('monthlyScheduleMonthInput').value = activeYM;
@@ -2643,9 +2851,7 @@
     if (scheduleMode === 'monthly_dates') {
       captureCurrentMonthInputsToDraft();
       Object.keys(draftMonthlySchedules).forEach((ymKey) => {
-        const cleaned = (draftMonthlySchedules[ymKey] || [])
-          .slice(0, LESSONS_PER_MONTH)
-          .map(normalizeMonthSlotItem);
+        const cleaned = (draftMonthlySchedules[ymKey] || []).map(normalizeMonthSlotItem);
         if (cleaned.some((s) => Boolean(s.date))) {
           monthlySchedules[ymKey] = cleaned;
         }
@@ -3164,7 +3370,7 @@
         'Paid Date',
         'Month Present',
         'Month Absent',
-        'Month Counted (of 4)',
+        'Month Counted',
         'Month Rep. Completed',
         'Month Rep. Scheduled',
         'Absent Dates',
@@ -3176,6 +3382,7 @@
     state.students.forEach((stu) => {
       const m = getStudentMonthBreakdown(stu.id, ym);
       const isDateBased = stu.scheduleMode === 'monthly_dates';
+      const plannedTotal = isDateBased ? Math.max(1, m.scheduledDates.length) : LESSONS_PER_MONTH;
       const bookedRepDates = isDateBased
         ? []
         : getStudentReplacements(stu.id)
@@ -3186,20 +3393,20 @@
         stu.name,
         stu.subject,
         stu.grade || '',
-        isDateBased ? '4 Lessons/Month (Picked Dates)' : 'Weekly Recurring',
+        isDateBased ? 'Specific Dates (Non-Recurring)' : 'Weekly Recurring',
         isDateBased
           ? getMonthlyScheduledSlots(stu, ym)
               .filter((s) => s.date)
               .map((s) => (s.time ? `${s.date} @ ${formatLessonTime12h(s.time)}` : s.date))
               .join('; ')
-          : (stu.lessonDay || ''),
+          : getFullDayName(stu.lessonDay || ''),
         formatLessonTime12h(stu.lessonTime) || '',
         m.monthlyFee > 0 ? m.monthlyFee : 0,
         m.paid ? 'Paid' : 'Unpaid',
         m.paidDate || '',
         m.monthPresent,
         m.monthAbsent,
-        `${m.monthAttendedCount}/${LESSONS_PER_MONTH}`,
+        `${m.monthAttendedCount}/${plannedTotal}`,
         m.monthRepsCompleted,
         m.monthRepsScheduled,
         m.monthAbsentDates.join('; '),
@@ -3225,9 +3432,10 @@
 
     state.students.forEach((stu) => {
       const m = getStudentMonthBreakdown(stu.id, ym);
+      const plannedTotal = stu.scheduleMode === 'monthly_dates' ? Math.max(1, m.scheduledDates.length) : LESSONS_PER_MONTH;
       const feeStr = m.monthlyFee > 0 ? formatRM(m.monthlyFee) : 'RM 0';
       const paidStr = m.paid ? `✅ Paid (${feeStr}${m.paidDate ? ` on ${m.paidDate}` : ''})` : `❌ Unpaid (${feeStr})`;
-      lines.push(`• *${stu.name}* (${stu.subject}${stu.grade ? `, ${stu.grade}` : ''}): ${paidStr} | ${m.monthAttendedCount}/${LESSONS_PER_MONTH} lessons (Present: ${m.monthPresent}, Absent: ${m.monthAbsent})`);
+      lines.push(`• *${stu.name}* (${stu.subject}${stu.grade ? `, ${stu.grade}` : ''}): ${paidStr} | ${m.monthAttendedCount}/${plannedTotal} lessons (Present: ${m.monthPresent}, Absent: ${m.monthAbsent})`);
     });
 
     const textToCopy = lines.join('\n');
@@ -3254,7 +3462,7 @@
     const ym = getYearMonth(state.selectedDate);
     const lines = [
       `📋 *${state.appTitle} (${dateHeader})*`,
-      `_Month: ${formatMonthReadable(ym)} • 1 Month = ${LESSONS_PER_MONTH} Lessons_`,
+      `_Month: ${formatMonthReadable(ym)}_`,
       ''
     ];
 
@@ -3272,7 +3480,7 @@
         const notePart = rec.note ? ` — _${rec.note}_` : '';
         const sketchPart = rec.annotation ? ' ✍️[Written Notes]' : '';
         lines.push(`${icon} *${stu.name}*${timePart}${feePart} (${stu.subject}${stu.grade ? ` - ${stu.grade}` : ''}): ${statusLabel}${notePart}${sketchPart}`);
-        lines.push(`   ${formatMonthReadable(ym)}: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}${stu.scheduleMode === 'monthly_dates' ? '' : ` | Rep. Booked: ${totals.scheduledCount}`}`);
+        lines.push(`   ${formatMonthReadable(ym)}: ${totals.currentCycleLessons}/${totals.monthPlannedCount}${stu.scheduleMode === 'monthly_dates' ? '' : ` | Rep. Booked: ${totals.scheduledCount}`}`);
       });
     }
 
@@ -3309,7 +3517,7 @@
 
   function exportCSV() {
     const rows = [
-      ['Year', 'Date', 'Student Name', 'Subject', 'Grade/Level', 'Monthly Fee (RM)', 'Month Paid Status', 'Paid Date', 'Schedule Mode', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Cycle (of 4)', 'Completed Months', 'Scheduled Replacements', 'Completed Replacements']
+      ['Year', 'Date', 'Student Name', 'Subject', 'Grade/Level', 'Monthly Fee (RM)', 'Month Paid Status', 'Paid Date', 'Schedule Mode', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Cycle', 'Completed Months', 'Scheduled Replacements', 'Completed Replacements']
     ];
 
     state.students.forEach((stu) => {
@@ -3317,7 +3525,7 @@
       const studentRecords = state.records[stu.id] || {};
       const dates = Object.keys(studentRecords).sort();
       const formattedTime = formatLessonTime12h(stu.lessonTime) || '';
-      const modeLabel = stu.scheduleMode === 'monthly_dates' ? '4 Lessons/Month (Dates)' : 'Weekly Recurring';
+      const modeLabel = stu.scheduleMode === 'monthly_dates' ? 'Specific Dates (Non-Recurring)' : 'Weekly Recurring';
 
       if (dates.length === 0) {
         rows.push([
@@ -3330,13 +3538,13 @@
           totals.monthPaid ? 'Paid' : 'Unpaid',
           totals.monthPaidDate || '',
           modeLabel,
-          stu.scheduleMode === 'monthly_dates' ? '' : (stu.lessonDay || ''),
+          stu.scheduleMode === 'monthly_dates' ? '' : getFullDayName(stu.lessonDay || ''),
           formattedTime,
           stu.lessonDuration || '',
           'Unmarked',
           '',
           'No',
-          `${totals.currentCycleLessons}/${LESSONS_PER_MONTH}`,
+          `${totals.currentCycleLessons}/${totals.monthPlannedCount}`,
           totals.completedMonths,
           totals.scheduledCount,
           totals.completedReplacementCount
@@ -3355,13 +3563,13 @@
             pInfo.paid ? 'Paid' : 'Unpaid',
             pInfo.paidDate || '',
             modeLabel,
-            stu.scheduleMode === 'monthly_dates' ? getShortWeekday(dateISO) : (stu.lessonDay || ''),
+            getFullDayName(getShortWeekday(dateISO)),
             formattedTime,
             stu.lessonDuration || '',
             rec.status,
             rec.note || '',
             rec.annotation ? 'Yes' : 'No',
-            `${totals.currentCycleLessons}/${LESSONS_PER_MONTH}`,
+            `${totals.currentCycleLessons}/${totals.monthPlannedCount}`,
             totals.completedMonths,
             totals.scheduledCount,
             totals.completedReplacementCount
@@ -3381,7 +3589,7 @@
   function exportJSON() {
     const backup = {
       app: 'StudentAttendanceTracker',
-      version: 8,
+      version: 9,
       activeYear: state.activeYear,
       viewingYear: state.viewingYear,
       appTitle: state.appTitle,
@@ -3472,13 +3680,24 @@
     document.getElementById('monthlyScheduleMonthInput').addEventListener('change', (e) => {
       const nextYM = e.target.value || getYearMonth(state.selectedDate);
       if (!draftMonthlySchedules[nextYM]) {
-        draftMonthlySchedules[nextYM] = createEmptyMonthSlots();
+        draftMonthlySchedules[nextYM] = createMonthSlot(1);
       }
       renderMonthlyDateInputsForMonth(nextYM);
     });
 
-    document.querySelectorAll('#monthlyLessonDateInputs [data-month-lesson-idx]').forEach((inputEl) => {
-      inputEl.addEventListener('change', captureCurrentMonthInputsToDraft);
+    document.getElementById('addMonthlySlotBtn').addEventListener('click', () => adjustMonthlySlotCount(1));
+    document.getElementById('removeMonthlySlotBtn').addEventListener('click', () => adjustMonthlySlotCount(-1));
+
+    const monthlyDatesContainer = document.getElementById('monthlyLessonDateInputs');
+    monthlyDatesContainer.addEventListener('change', (e) => {
+      if (e.target.closest('[data-month-lesson-idx]')) {
+        captureCurrentMonthInputsToDraft();
+      }
+    });
+    monthlyDatesContainer.addEventListener('input', (e) => {
+      if (e.target.closest('[data-month-lesson-idx]')) {
+        captureCurrentMonthInputsToDraft();
+      }
     });
 
     document.getElementById('studentGradeSelect').addEventListener('change', (e) => {
@@ -3585,7 +3804,7 @@
     });
 
     document.getElementById('matchDateDayBtn').addEventListener('click', () => {
-      state.selectedDayFilter = getShortWeekday(state.selectedDate);
+      state.selectedDayFilter = getShortWeekday(getTodayISO());
       renderAll();
     });
 
