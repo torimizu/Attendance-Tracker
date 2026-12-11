@@ -1,4 +1,4 @@
-    (function () {
+(function () {
       'use strict';
 
       const IDB_NAME = 'StudioAttendanceDB';
@@ -253,6 +253,31 @@
         return 0;
       }
 
+      function getMonthlyScheduledDates(stu, yearMonth) {
+        if (!stu || !yearMonth) return [];
+        const raw = stu.monthlySchedules?.[yearMonth];
+        if (!Array.isArray(raw)) return [];
+        return raw.slice(0, LESSONS_PER_MONTH).map((d) => String(d || '').trim());
+      }
+
+      function getScheduledBillingMonthForDate(stu, dateISO) {
+        if (!stu || stu.scheduleMode !== 'monthly_dates' || !stu.monthlySchedules) return null;
+        const ymList = Object.keys(stu.monthlySchedules).sort();
+        for (const ym of ymList) {
+          const dates = getMonthlyScheduledDates(stu, ym);
+          if (dates.includes(dateISO)) return ym;
+        }
+        return null;
+      }
+
+      function isStudentScheduledOnDate(stu, dateISO) {
+        if (!stu) return false;
+        if (stu.scheduleMode === 'monthly_dates') {
+          return Boolean(getScheduledBillingMonthForDate(stu, dateISO));
+        }
+        return stu.lessonDay === getShortWeekday(dateISO);
+      }
+
       function getTodayISO() {
         const now = new Date();
         const year = now.getFullYear();
@@ -458,19 +483,32 @@
       }
 
       function normalizeStudents(list) {
-        return (Array.isArray(list) ? list : []).map((stu) => ({
-          id: stu.id || generateId(),
-          name: stu.name || 'Unnamed Student',
-          subject: stu.subject || 'Lesson',
-          grade: stu.grade || '',
-          monthlyFee: stu.monthlyFee !== undefined && stu.monthlyFee !== '' ? Number(stu.monthlyFee) : '',
-          lessonFee: stu.lessonFee !== undefined && stu.lessonFee !== '' ? Number(stu.lessonFee) : '',
-          isRecurring: stu.isRecurring !== undefined ? Boolean(stu.isRecurring) : true,
-          lessonDay: stu.lessonDay || 'Sat',
-          lessonTime: stu.lessonTime || '',
-          lessonDuration: stu.lessonDuration || '45m',
-          notes: stu.notes || ''
-        }));
+        return (Array.isArray(list) ? list : []).map((stu) => {
+          const isRecurring = stu.isRecurring !== undefined ? Boolean(stu.isRecurring) : true;
+          const scheduleMode = stu.scheduleMode === 'monthly_dates' ? 'monthly_dates' : 'recurring';
+          const monthlySchedules = {};
+          if (stu.monthlySchedules && typeof stu.monthlySchedules === 'object') {
+            Object.keys(stu.monthlySchedules).forEach((ym) => {
+              const arr = Array.isArray(stu.monthlySchedules[ym]) ? stu.monthlySchedules[ym] : [];
+              monthlySchedules[ym] = Array.from({ length: LESSONS_PER_MONTH }, (_, idx) => String(arr[idx] || '').trim());
+            });
+          }
+          return {
+            id: stu.id || generateId(),
+            name: stu.name || 'Unnamed Student',
+            subject: stu.subject || 'Lesson',
+            grade: stu.grade || '',
+            monthlyFee: stu.monthlyFee !== undefined && stu.monthlyFee !== '' ? Number(stu.monthlyFee) : '',
+            lessonFee: stu.lessonFee !== undefined && stu.lessonFee !== '' ? Number(stu.lessonFee) : '',
+            isRecurring,
+            scheduleMode,
+            monthlySchedules,
+            lessonDay: stu.lessonDay || 'Sat',
+            lessonTime: stu.lessonTime || '',
+            lessonDuration: stu.lessonDuration || '45m',
+            notes: stu.notes || ''
+          };
+        });
       }
 
       function normalizeReplacements(repMap) {
@@ -563,8 +601,8 @@
 
         checkNewYearRolloverPrompt();
       }
-
-      function defaultGradeFees() {
+	  
+	  function defaultGradeFees() {
         return [
           { id: generateId(), name: 'Grade 1', amount: 160 },
           { id: generateId(), name: 'Grade 3', amount: 220 },
@@ -1115,6 +1153,8 @@
         const studentMap = state.records[studentId] || {};
         const repList = getStudentReplacements(studentId);
         const paymentInfo = getPaymentStatus(studentId, yearMonth);
+        const isMonthlyDates = stu?.scheduleMode === 'monthly_dates';
+        const scheduledDates = isMonthlyDates ? getMonthlyScheduledDates(stu, yearMonth).filter(Boolean) : [];
 
         let monthPresent = 0;
         let monthAbsent = 0;
@@ -1122,10 +1162,8 @@
         const monthAbsentDates = [];
         const monthAttendedDates = [];
 
-        Object.keys(studentMap)
-          .sort()
-          .forEach((d) => {
-            if (!d.startsWith(yearMonth + '-')) return;
+        if (isMonthlyDates) {
+          scheduledDates.forEach((d) => {
             const st = studentMap[d]?.status;
             if (st === 'present') {
               monthPresent++;
@@ -1138,6 +1176,24 @@
               monthAttendedDates.push(d);
             }
           });
+        } else {
+          Object.keys(studentMap)
+            .sort()
+            .forEach((d) => {
+              if (!d.startsWith(yearMonth + '-')) return;
+              const st = studentMap[d]?.status;
+              if (st === 'present') {
+                monthPresent++;
+                monthAttendedDates.push(d);
+              } else if (st === 'absent') {
+                monthAbsent++;
+                monthAbsentDates.push(d);
+              } else if (st === 'replacement') {
+                monthDirectRep++;
+                monthAttendedDates.push(d);
+              }
+            });
+        }
 
         const monthRepsCompleted = repList.filter(
           (r) => r.status === 'completed' && (r.date || '').startsWith(yearMonth + '-')
@@ -1152,14 +1208,18 @@
         const monthUnscheduledMissedDates = monthAbsentDates.filter((d) => !coveredSet.has(d));
 
         const monthlyFee = getEffectiveMonthlyFee(stu);
+        const monthAttendedCount = monthPresent + monthDirectRep + monthRepsCompleted;
 
         return {
           yearMonth,
+          scheduleMode: isMonthlyDates ? 'monthly_dates' : 'recurring',
+          scheduledDates,
           monthPresent,
           monthAbsent,
           monthDirectRep,
           monthRepsCompleted,
           monthRepsScheduled,
+          monthAttendedCount,
           monthAbsentDates,
           monthUnscheduledMissedDates,
           monthAttendedDates,
@@ -1168,8 +1228,8 @@
           paidDate: paymentInfo.paidDate
         };
       }
-
-      function computeTotalsCache() {
+	  
+	  function computeTotalsCache() {
         const map = {};
         let totalUnscheduledMissedAll = 0;
         let paidStudentsCount = 0;
@@ -1780,7 +1840,7 @@
               kind: 'regular',
               student: stu,
               startMin,
-              endMin: startMin + durationMin,
+			  endMin: startMin + durationMin,
               durationMin,
               hasExplicitDuration: Boolean(stu.lessonDuration)
             });
@@ -2118,7 +2178,7 @@
         let untimedHtml = '';
         if (untimedStudents.length > 0) {
           untimedHtml = `
-            <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/75 dark:border-zinc-800 shadow-xs space-y-2.5">
+            <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/70 dark:border-zinc-800 shadow-xs space-y-2.5">
               <div class="flex items-center justify-between">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">
                   Unscheduled / No Time Set (${untimedStudents.length})
@@ -2379,8 +2439,8 @@
           true
         );
       }
-
-      // =========================================================================
+	  
+	  // =========================================================================
       // Replacement Class Modal Management (Explicit Missed Date Picker)
       // =========================================================================
       function openReplacementModal(studentId, preferredMissedDate = '') {
@@ -2934,8 +2994,8 @@
         }
         document.body.removeChild(textArea);
       }
-
-      function triggerDownload(filename, content, mimeType) {
+	  
+	  function triggerDownload(filename, content, mimeType) {
         const blob = new Blob([content], { type: mimeType });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -3595,3 +3655,4 @@
         renderAll();
       });
     })();
+	  
