@@ -289,7 +289,7 @@
 
           <div>
             <label for="studentLessonFeeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Per-Lesson Fee (RM, Optional)</label>
-            <input id="studentLessonFeeInput" type="number" min="0" step="0.5" placeholder="Auto: Monthly ÷ 4"
+            <input id="studentLessonFeeInput" type="number" min="0" step="0.5" placeholder="Auto: Monthly / 4"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
         </div>
@@ -299,39 +299,47 @@
           <select id="studentScheduleModeSelect"
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue">
             <option value="recurring">Weekly Recurring (Same Weekday)</option>
-            <option value="monthly_dates">4 Lessons / Month (Pick Specific Dates)</option>
+            <option value="monthly_dates">4 Lessons / Month (Pick Specific Dates & Times)</option>
           </select>
         </div>
 
         <div id="monthlyDatesEditorBox" class="hidden p-3.5 rounded-2xl bg-iosBlue/5 dark:bg-iosBlue/10 border border-iosBlue/25 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div id="monthlyDatesEditorTitle" class="text-xs font-bold uppercase tracking-wider text-iosBlue dark:text-blue-400">4 Scheduled Lesson Dates</div>
-              <p class="text-[11px] text-slate-500 dark:text-zinc-400">Non-recurring: only these picked dates are scheduled for this month's 4-lesson cycle. Swap any date anytime.</p>
+              <div id="monthlyDatesEditorTitle" class="text-xs font-bold uppercase tracking-wider text-iosBlue dark:text-blue-400">4 Scheduled Lesson Dates & Times</div>
+              <p class="text-[11px] text-slate-500 dark:text-zinc-400">Non-recurring: only these picked dates & times are scheduled for this month's 4-lesson cycle. Swap any slot anytime.</p>
             </div>
             <input id="monthlyScheduleMonthInput" type="month" aria-label="Billing month for 4 lessons"
               class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
-          <div id="monthlyLessonDateInputs" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div id="monthlyLessonDateInputs" class="space-y-2">
             <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6">#1</span>
-              <input type="date" data-month-lesson-idx="0"
-                class="flex-1 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6 shrink-0">#1</span>
+              <input type="date" data-month-lesson-idx="0" data-month-slot-field="date"
+                class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <input type="time" data-month-lesson-idx="0" data-month-slot-field="time"
+                class="w-28 shrink-0 px-2 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6">#2</span>
-              <input type="date" data-month-lesson-idx="1"
-                class="flex-1 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6 shrink-0">#2</span>
+              <input type="date" data-month-lesson-idx="1" data-month-slot-field="date"
+                class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <input type="time" data-month-lesson-idx="1" data-month-slot-field="time"
+                class="w-28 shrink-0 px-2 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6">#3</span>
-              <input type="date" data-month-lesson-idx="2"
-                class="flex-1 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6 shrink-0">#3</span>
+              <input type="date" data-month-lesson-idx="2" data-month-slot-field="date"
+                class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <input type="time" data-month-lesson-idx="2" data-month-slot-field="time"
+                class="w-28 shrink-0 px-2 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6">#4</span>
-              <input type="date" data-month-lesson-idx="3"
-                class="flex-1 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 w-6 shrink-0">#4</span>
+              <input type="date" data-month-lesson-idx="3" data-month-slot-field="date"
+                class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <input type="time" data-month-lesson-idx="3" data-month-slot-field="time"
+                class="w-28 shrink-0 px-2 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
             </div>
           </div>
         </div>
@@ -644,7 +652,7 @@
             class="px-2.5 py-1 rounded-lg text-xs font-bold bg-iosBlue text-white transition">Fine</button>
           <button type="button" data-tool-mode="pen" data-pen-size="4.5" data-pen-alpha="1"
             class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 transition">Medium</button>
-          <button type="button" data-tool-mode="pen" data-pen-size="11" data-pen-alpha="0.35"
+          <button type="button" data-tool-mode="pen" data-pen-size="14" data-pen-alpha="0.35"
             class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 transition">Highlight</button>
           <button type="button" data-tool-mode="eraser" data-eraser-size="22"
             class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 flex items-center gap-1 transition">
