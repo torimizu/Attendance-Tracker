@@ -64,14 +64,15 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="undoLessonActionBtn" disabled aria-label="Undo last lesson action" title="Undo last lesson action"
-            class="px-2.5 py-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition active:scale-95 disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <!-- Undo Button (Left of Dark/Light Mode Button) -->
+          <button type="button" id="undoActionBtn" disabled title="Undo last lesson or student change" aria-label="Undo last action"
+            class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 transition active:scale-95 disabled:opacity-35 disabled:pointer-events-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
             </svg>
-            <span>Undo</span>
           </button>
 
+          <!-- Dark/Light Theme Toggle -->
           <button type="button" id="themeToggleBtn" aria-label="Toggle color theme"
             class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 transition active:scale-95">
             <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -82,18 +83,21 @@
             </svg>
           </button>
 
+          <!-- Backup Button (Orange) -->
           <button type="button" id="openToolsBtn"
-            class="px-2.5 py-2 rounded-full bg-iosOrange text-white text-xs font-bold hover:opacity-95 transition active:scale-95 shadow-2xs">
+            class="px-2.5 py-2 rounded-full bg-iosOrange text-white text-xs font-extrabold hover:opacity-95 transition active:scale-95 shadow-xs">
             Backup
           </button>
 
+          <!-- + Student Button (Blue) -->
           <button type="button" id="openAddStudentBtn"
-            class="px-3 py-2 rounded-full bg-iosBlue text-white text-xs font-bold hover:bg-blue-600 transition active:scale-95 shadow-2xs">
+            class="px-3 py-2 rounded-full bg-iosBlue text-white text-xs font-extrabold hover:opacity-95 transition active:scale-95 shadow-xs">
             + Student
           </button>
 
+          <!-- + Lesson Button (Green) -->
           <button type="button" id="openAddLessonBtn"
-            class="px-3 py-2 rounded-full bg-iosGreen text-slate-950 text-xs font-extrabold hover:opacity-95 transition active:scale-95 shadow-2xs">
+            class="px-3 py-2 rounded-full bg-iosGreen text-slate-950 text-xs font-extrabold hover:opacity-95 transition active:scale-95 shadow-xs">
             + Lesson
           </button>
         </div>
@@ -256,7 +260,7 @@
     <span id="toastText">Saved</span>
   </div>
 
-  <!-- Add / Edit Student & Edit Lesson Modal -->
+  <!-- Add / Edit Student & Single-Event Edit Lesson Modal -->
   <div id="studentModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
     <div class="w-full max-w-lg bg-white dark:bg-iosDarkCard rounded-t-3xl sm:rounded-3xl p-5 border border-slate-200/80 dark:border-zinc-800 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -273,27 +277,9 @@
         <input type="hidden" id="editStudentId" />
         <input type="hidden" id="editInstanceDate" />
 
-        <!-- Recurring Edit Scope Selector (Shown when editing a recurring lesson instance) -->
-        <div id="recurringScopeBox" class="hidden p-3 rounded-2xl bg-iosBlue/10 border border-iosBlue/25 space-y-2">
-          <div class="text-xs font-bold text-iosBlue dark:text-blue-300">
-            Editing recurring lesson on <span id="recurringScopeDateLabel" class="underline"></span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white dark:bg-iosDarkElevated border border-slate-200/80 dark:border-zinc-700 cursor-pointer">
-              <input type="radio" name="recurringEditScope" value="this_event" id="scopeThisEvent" class="mt-0.5 accent-iosBlue" />
-              <div class="text-xs">
-                <div class="font-bold">This event only</div>
-                <div class="text-[11px] text-slate-500 dark:text-zinc-400">Move or change just this date's lesson</div>
-              </div>
-            </label>
-            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white dark:bg-iosDarkElevated border border-slate-200/80 dark:border-zinc-700 cursor-pointer">
-              <input type="radio" name="recurringEditScope" value="following" id="scopeFollowingEvents" checked class="mt-0.5 accent-iosBlue" />
-              <div class="text-xs">
-                <div class="font-bold">This and following events</div>
-                <div class="text-[11px] text-slate-500 dark:text-zinc-400">Update series from this date forward</div>
-              </div>
-            </label>
-          </div>
+        <!-- Single-Event Edit Banner (Shown when editing a single lesson instance) -->
+        <div id="singleEventEditNotice" class="hidden p-3 rounded-2xl bg-iosBlue/10 border border-iosBlue/25 text-xs text-iosBlue dark:text-blue-300 font-semibold">
+          Editing only this single lesson on <span id="singleEventDateLabel" class="underline font-bold"></span>. Other scheduled dates will not be affected.
         </div>
 
         <div id="studentNameFieldGroup">
@@ -368,7 +354,7 @@
               <label for="studentScheduleModeSelect" class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Schedule Type</label>
               <select id="studentScheduleModeSelect"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue">
-                <option value="recurring">Recurring Weekly (Google Calendar)</option>
+                <option value="recurring">Recurring Weekly (Every Week)</option>
                 <option value="monthly_dates">Specific Dates (Select Dates)</option>
               </select>
             </div>
@@ -410,7 +396,7 @@
                 class="px-2.5 py-1 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
             </div>
             <p class="text-[11px] text-slate-500 dark:text-zinc-400">
-              Pick exact lesson dates and start/end times for this month. Existing scheduled lessons are preserved.
+              Pick exact lesson dates and start/end times. Existing scheduled lessons are preserved.
             </p>
             <div id="monthlyLessonDateInputs" class="space-y-2"></div>
             <div class="flex items-center justify-between gap-2 pt-1">
@@ -429,9 +415,15 @@
               </span>
             </div>
           </div>
+        </div>
 
-          <!-- Overlap Warning Box inside Student Modal -->
-          <div id="studentOverlapWarningBox" class="hidden p-2.5 rounded-xl bg-iosOrange/15 border border-iosOrange/40 text-xs text-amber-900 dark:text-amber-200 space-y-1"></div>
+        <!-- Live Overlap Warning Box inside Add/Edit Student Modal -->
+        <div id="studentModalOverlapWarning" class="hidden p-3 rounded-2xl bg-iosOrange/15 border border-iosOrange/40 text-xs space-y-1">
+          <div class="font-extrabold text-iosOrange flex items-center gap-1.5">
+            <span>⚠️ Schedule Overlap Detected</span>
+          </div>
+          <p id="studentModalOverlapDetails" class="text-slate-700 dark:text-zinc-200 leading-relaxed"></p>
+          <p class="text-[11px] text-slate-500 dark:text-zinc-400">You can still save — an Overlap badge will be shown on conflicting lessons.</p>
         </div>
 
         <div>
@@ -541,7 +533,7 @@
               class="px-2.5 py-1 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
           <p class="text-[11px] text-slate-500 dark:text-zinc-400">
-            Pick specific dates and start/end times. Existing scheduled lessons are not deleted.
+            Pick specific dates and start/end times. Existing scheduled lessons will not be removed.
           </p>
           <div id="addLessonDateInputs" class="space-y-2"></div>
           <div class="flex items-center justify-between gap-2 pt-1">
@@ -561,8 +553,14 @@
           </div>
         </div>
 
-        <!-- Overlap Warning Box inside Add Lesson Modal -->
-        <div id="addLessonOverlapWarningBox" class="hidden p-2.5 rounded-xl bg-iosOrange/15 border border-iosOrange/40 text-xs text-amber-900 dark:text-amber-200 space-y-1"></div>
+        <!-- Live Overlap Warning Box inside Add Lesson Modal -->
+        <div id="addLessonOverlapWarning" class="hidden p-3 rounded-2xl bg-iosOrange/15 border border-iosOrange/40 text-xs space-y-1">
+          <div class="font-extrabold text-iosOrange flex items-center gap-1.5">
+            <span>⚠️ Schedule Overlap Detected</span>
+          </div>
+          <p id="addLessonOverlapDetails" class="text-slate-700 dark:text-zinc-200 leading-relaxed"></p>
+          <p class="text-[11px] text-slate-500 dark:text-zinc-400">You can still save — an Overlap badge will be displayed on conflicting lessons.</p>
+        </div>
 
         <div>
           <label for="addLessonNotesInput" class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Lesson notes</label>
