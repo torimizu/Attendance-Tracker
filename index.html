@@ -110,33 +110,32 @@
         </button>
       </div>
 
-      <!-- Date Navigation Bar (Shown in Schedule & Fees views) -->
-      <div id="dateNavigationBar" class="hidden mt-2.5 items-center justify-between gap-2">
-        <button type="button" id="prevDayBtn" aria-label="Previous day"
-          class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
+      <!-- Month Slider Bar (Shown in Schedule & Fees views) -->
+      <div id="monthSliderHeaderBar" class="hidden mt-2.5 items-center justify-between gap-2.5">
+        <button type="button" id="headerPrevMonthBtn" aria-label="Previous month"
+          class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition shrink-0">
+          ← Prev
         </button>
 
-        <div class="flex items-center gap-2 flex-1 justify-center">
-          <input id="datePickerInput" type="date" aria-label="Select date"
-            class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue cursor-pointer" />
-          <button type="button" id="todayBtn"
-            class="px-3 py-1.5 rounded-xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 active:scale-95 transition">
-            Today
-          </button>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span id="headerMonthSliderCaption" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Month</span>
+            <span id="headerMonthSliderLabel" class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate"></span>
+            <button type="button" id="headerTodayBtn"
+              class="text-[11px] font-bold text-iosBlue dark:text-blue-400 hover:underline shrink-0">
+              Today
+            </button>
+          </div>
+          <input id="headerMonthRangeSlider" type="range" min="0" max="11" step="1" value="0"
+            aria-label="Slide to change month"
+            class="w-full h-2 rounded-lg bg-slate-200 dark:bg-zinc-700 accent-iosBlue cursor-pointer block" />
         </div>
 
-        <button type="button" id="nextDayBtn" aria-label="Next day"
-          class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
+        <button type="button" id="headerNextMonthBtn" aria-label="Next month"
+          class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition shrink-0">
+          Next →
         </button>
       </div>
-
-      <div id="selectedDateReadable" class="hidden mt-1 text-center text-xs font-medium text-slate-500 dark:text-zinc-400"></div>
     </header>
 
     <!-- Main Content -->
@@ -153,6 +152,9 @@
           Start New Year
         </button>
       </div>
+
+      <!-- Schedule Calendar Card (Schedule View Only — controlled by Month Slider above) -->
+      <section id="scheduleCalendarCard" class="hidden bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 shadow-sm space-y-3"></section>
 
       <!-- Summary Stats Strip -->
       <section aria-label="Attendance summary" class="grid grid-cols-5 gap-2">
@@ -226,7 +228,7 @@
       <!-- Booked Replacements Queue -->
       <section id="replacementQueueSection" class="hidden bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-iosOrange/35 dark:border-iosOrange/30 shadow-sm space-y-2.5"></section>
 
-      <!-- Roster View: Filtered by Month Slider -> Scrolling by Week 1, Week 2... -> Mon..Sun -->
+      <!-- Roster View: Filtered by Month Slider -> Scrolling by Week 1, 2... -> Mon..Sun -->
       <section id="studentListContainer" class="space-y-6"></section>
 
       <!-- Schedule View -->
@@ -345,7 +347,7 @@
           </div>
         </div>
 
-        <!-- Specific Lesson Dates & Custom Time Ranges -->
+        <!-- Specific Lesson Dates & Start/End Times Only -->
         <div id="monthlyDatesEditorBox" class="hidden p-3.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/80 dark:border-zinc-700 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <label id="monthlyDatesEditorTitle" for="monthlyScheduleMonthInput" class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
@@ -356,7 +358,7 @@
           </div>
 
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] text-slate-500 dark:text-zinc-400">Any number of dates & custom times (e.g., 11.30pm - 12.00pm)</span>
+            <span class="text-[11px] text-slate-500 dark:text-zinc-400">Any number of dates & times (duration auto-calculated from start & end)</span>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" id="removeMonthlySlotBtn" aria-label="Remove last date slot"
                 class="w-7 h-7 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-sm font-bold text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-700 active:scale-95 transition flex items-center justify-center">
@@ -373,8 +375,8 @@
           <div id="monthlyLessonDateInputs" class="space-y-2"></div>
         </div>
 
-        <!-- Recurring Start Time, End Time & Custom Duration (No preset dropdown) -->
-        <div id="recurringTimingRow" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Recurring Start Time & End Time Only (Duration auto-computed) -->
+        <div id="recurringTimingRow" class="grid grid-cols-2 gap-3">
           <div>
             <label for="studentTimeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Start Time</label>
             <input id="studentTimeInput" type="time"
@@ -385,12 +387,6 @@
             <label for="studentEndTimeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">End Time</label>
             <input id="studentEndTimeInput" type="time"
               class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-          </div>
-
-          <div>
-            <label for="studentDurationInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Custom Duration</label>
-            <input id="studentDurationInput" type="text" placeholder="e.g., 30m, 45m, 75m"
-              class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
         </div>
 
@@ -447,7 +443,7 @@
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue"></select>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label for="replacementDateInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Replacement Date *</label>
             <input id="replacementDateInput" type="date" required
@@ -458,18 +454,10 @@
             <input id="replacementTimeInput" type="time" required
               class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="replacementEndTimeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">End Time</label>
-            <input id="replacementEndTimeInput" type="time"
+            <label for="replacementEndTimeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">End Time *</label>
+            <input id="replacementEndTimeInput" type="time" required
               class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-          </div>
-          <div>
-            <label for="replacementDurationInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Custom Duration</label>
-            <input id="replacementDurationInput" type="text" placeholder="e.g., 30m, 45m, 60m"
-              class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
         </div>
 
