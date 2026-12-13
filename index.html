@@ -64,6 +64,14 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="undoLessonActionBtn" disabled aria-label="Undo last lesson action" title="Undo last lesson action"
+            class="px-2.5 py-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition active:scale-95 disabled:opacity-35 disabled:pointer-events-none flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+            </svg>
+            <span>Undo</span>
+          </button>
+
           <button type="button" id="themeToggleBtn" aria-label="Toggle color theme"
             class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 transition active:scale-95">
             <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -75,17 +83,17 @@
           </button>
 
           <button type="button" id="openToolsBtn"
-            class="px-2.5 py-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-zinc-700 transition active:scale-95">
+            class="px-2.5 py-2 rounded-full bg-iosOrange text-white text-xs font-bold hover:opacity-95 transition active:scale-95 shadow-2xs">
             Backup
           </button>
 
           <button type="button" id="openAddStudentBtn"
-            class="px-3 py-2 rounded-full bg-slate-200/90 dark:bg-iosDarkElevated text-slate-900 dark:text-white text-xs font-semibold hover:bg-slate-300/80 dark:hover:bg-zinc-700 transition active:scale-95">
+            class="px-3 py-2 rounded-full bg-iosBlue text-white text-xs font-bold hover:bg-blue-600 transition active:scale-95 shadow-2xs">
             + Student
           </button>
 
           <button type="button" id="openAddLessonBtn"
-            class="px-3 py-2 rounded-full bg-iosGreen text-slate-950 text-xs font-extrabold hover:opacity-95 transition active:scale-95 shadow-xs">
+            class="px-3 py-2 rounded-full bg-iosGreen text-slate-950 text-xs font-extrabold hover:opacity-95 transition active:scale-95 shadow-2xs">
             + Lesson
           </button>
         </div>
@@ -402,7 +410,7 @@
                 class="px-2.5 py-1 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
             </div>
             <p class="text-[11px] text-slate-500 dark:text-zinc-400">
-              Pick exact lesson dates and start/end times for this month. Add or remove dates anytime.
+              Pick exact lesson dates and start/end times for this month. Existing scheduled lessons are preserved.
             </p>
             <div id="monthlyLessonDateInputs" class="space-y-2"></div>
             <div class="flex items-center justify-between gap-2 pt-1">
@@ -421,6 +429,9 @@
               </span>
             </div>
           </div>
+
+          <!-- Overlap Warning Box inside Student Modal -->
+          <div id="studentOverlapWarningBox" class="hidden p-2.5 rounded-xl bg-iosOrange/15 border border-iosOrange/40 text-xs text-amber-900 dark:text-amber-200 space-y-1"></div>
         </div>
 
         <div>
@@ -530,7 +541,7 @@
               class="px-2.5 py-1 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
           <p class="text-[11px] text-slate-500 dark:text-zinc-400">
-            Pick specific dates and start/end times for this month.
+            Pick specific dates and start/end times. Existing scheduled lessons are not deleted.
           </p>
           <div id="addLessonDateInputs" class="space-y-2"></div>
           <div class="flex items-center justify-between gap-2 pt-1">
@@ -549,6 +560,9 @@
             </span>
           </div>
         </div>
+
+        <!-- Overlap Warning Box inside Add Lesson Modal -->
+        <div id="addLessonOverlapWarningBox" class="hidden p-2.5 rounded-xl bg-iosOrange/15 border border-iosOrange/40 text-xs text-amber-900 dark:text-amber-200 space-y-1"></div>
 
         <div>
           <label for="addLessonNotesInput" class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Lesson notes</label>
