@@ -1,5 +1,5 @@
 /* =========================================================================
-   iOS-Inspired Stylesheet (style.css)
+   Music Attendance — iOS-Inspired Stylesheet (style.css)
    ========================================================================= */
 
 :root {
@@ -25,7 +25,8 @@
   }
 }
 
-/* Roster month slider & horizontal touch panning */
+/* Month Range Sliders (Header for Schedule & Fees + Roster) */
+#headerMonthRangeSlider,
 #rosterMonthRangeSlider {
   touch-action: pan-x;
   -webkit-appearance: none;
@@ -35,6 +36,7 @@
   outline: none;
 }
 
+#headerMonthRangeSlider::-webkit-slider-thumb,
 #rosterMonthRangeSlider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -48,10 +50,12 @@
   transition: transform 0.12s ease;
 }
 
+#headerMonthRangeSlider::-webkit-slider-thumb:active,
 #rosterMonthRangeSlider::-webkit-slider-thumb:active {
   transform: scale(1.12);
 }
 
+#headerMonthRangeSlider::-moz-range-thumb,
 #rosterMonthRangeSlider::-moz-range-thumb {
   width: 20px;
   height: 20px;
@@ -62,13 +66,19 @@
   cursor: pointer;
 }
 
-/* Prevent overflow in compact time & custom duration rows */
+/* Schedule Interactive Calendar Date Cells */
+#scheduleCalendarCard [data-calendar-date] {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Prevent overflow in compact Start & End Time rows */
 #recurringTimingRow input[type="time"],
-#recurringTimingRow input[type="text"],
 #monthlyLessonDateInputs input[type="time"],
-#monthlyLessonDateInputs input[type="text"],
+#monthlyLessonDateInputs input[type="date"],
 #replacementForm input[type="time"],
-#replacementForm input[type="text"] {
+#replacementForm input[type="date"] {
   min-width: 0;
 }
 
