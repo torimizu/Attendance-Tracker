@@ -16,8 +16,6 @@
   const THEME_KEY = 'ios_student_attendance_theme';
   const VIEW_MODE_KEY = 'attendance_tracker_view_mode';
   const APP_TITLE_KEY = 'attendance_tracker_app_title';
-  const LESSONS_PER_MONTH = 4;
-  const DAYS_OF_WEEK = ['All', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const JS_DAY_TO_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const SHORT_TO_FULL_DAY = {
     Mon: 'MONDAY',
@@ -55,7 +53,6 @@
     replacements: {},
     payments: {},
     selectedDate: getTodayISO(),
-    selectedDayFilter: 'All',
     selectedSubjectFilter: 'ALL',
     searchQuery: '',
     viewMode: localStorage.getItem(VIEW_MODE_KEY) || 'roster',
@@ -221,7 +218,7 @@
   }
 
   // =========================================================================
-  // Utility & Formatting Helpers
+  // Utility & Date/Week Helpers
   // =========================================================================
   function generateId() {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') {
@@ -243,119 +240,6 @@
     const num = Number(amount);
     if (!isFinite(num) || num <= 0) return 'RM 0';
     return Number.isInteger(num) ? `RM ${num}` : `RM ${num.toFixed(2)}`;
-  }
-
-  function getGradeFeeEntry(gradeName) {
-    if (!gradeName) return null;
-    const target = String(gradeName).trim().toLowerCase();
-    if (!target) return null;
-    return state.gradeFees.find((g) => String(g.name || '').trim().toLowerCase() === target) || null;
-  }
-
-  function getEffectiveMonthlyFee(stu) {
-    if (!stu) return 0;
-    const monthly = parseFloat(stu.monthlyFee);
-    if (isFinite(monthly) && monthly > 0) return monthly;
-    const gradeEntry = getGradeFeeEntry(stu.grade);
-    if (gradeEntry && isFinite(Number(gradeEntry.amount)) && Number(gradeEntry.amount) > 0) {
-      return Number(gradeEntry.amount);
-    }
-    const perLesson = parseFloat(stu.lessonFee);
-    if (isFinite(perLesson) && perLesson > 0) return perLesson * LESSONS_PER_MONTH;
-    return 0;
-  }
-
-  function getEffectivePerLessonFee(stu) {
-    if (!stu) return 0;
-    const perLesson = parseFloat(stu.lessonFee);
-    if (isFinite(perLesson) && perLesson > 0) return perLesson;
-    const monthly = getEffectiveMonthlyFee(stu);
-    if (monthly > 0) return monthly / LESSONS_PER_MONTH;
-    return 0;
-  }
-
-  function normalizeMonthSlotItem(item) {
-    if (item && typeof item === 'object') {
-      return {
-        date: String(item.date || '').trim(),
-        time: String(item.time || '').trim()
-      };
-    }
-    return {
-      date: String(item || '').trim(),
-      time: ''
-    };
-  }
-
-  function getMonthlyScheduledSlots(stu, yearMonth) {
-    if (!stu || !yearMonth) return [];
-    const raw = stu.monthlySchedules?.[yearMonth];
-    if (!Array.isArray(raw)) return [];
-    return raw.map(normalizeMonthSlotItem);
-  }
-
-  function getAllPickedDateSlotsForStudent(stu) {
-    if (!stu || stu.scheduleMode !== 'monthly_dates' || !stu.monthlySchedules) return [];
-    const results = [];
-    Object.keys(stu.monthlySchedules)
-      .sort()
-      .forEach((ym) => {
-        const arr = Array.isArray(stu.monthlySchedules[ym]) ? stu.monthlySchedules[ym] : [];
-        arr.forEach((rawSlot) => {
-          const norm = normalizeMonthSlotItem(rawSlot);
-          if (norm.date) {
-            results.push({
-              ym,
-              date: norm.date,
-              time: norm.time || stu.lessonTime || '',
-              weekday: getShortWeekday(norm.date)
-            });
-          }
-        });
-      });
-    return results;
-  }
-
-  function getStudentScheduledWeekdays(stu) {
-    if (!stu) return [];
-    if (stu.scheduleMode === 'monthly_dates') {
-      const slots = getAllPickedDateSlotsForStudent(stu);
-      const daySet = new Set(slots.map((s) => s.weekday).filter(Boolean));
-      return WEEKDAY_ORDER.filter((d) => daySet.has(d));
-    }
-    return stu.lessonDay ? [stu.lessonDay] : [];
-  }
-
-  function getMonthlyScheduledDates(stu, yearMonth) {
-    return getMonthlyScheduledSlots(stu, yearMonth).map((s) => s.date);
-  }
-
-  function getScheduledBillingMonthForDate(stu, dateISO) {
-    if (!stu || stu.scheduleMode !== 'monthly_dates' || !stu.monthlySchedules || !dateISO) return null;
-    const ymList = Object.keys(stu.monthlySchedules).sort();
-    for (const ym of ymList) {
-      const dates = getMonthlyScheduledDates(stu, ym);
-      if (dates.includes(dateISO)) return ym;
-    }
-    return null;
-  }
-
-  function getScheduledTimeForDate(stu, dateISO) {
-    if (!stu) return '';
-    if (stu.scheduleMode === 'monthly_dates' && dateISO) {
-      const ym = getScheduledBillingMonthForDate(stu, dateISO) || getYearMonth(dateISO);
-      const match = getMonthlyScheduledSlots(stu, ym).find((s) => s.date === dateISO);
-      if (match && match.time) return match.time;
-    }
-    return stu.lessonTime || '';
-  }
-
-  function isStudentScheduledOnDate(stu, dateISO) {
-    if (!stu || !dateISO) return false;
-    if (stu.scheduleMode === 'monthly_dates') {
-      return Boolean(getScheduledBillingMonthForDate(stu, dateISO));
-    }
-    return stu.lessonDay === getShortWeekday(dateISO);
   }
 
   function getTodayISO() {
@@ -386,18 +270,64 @@
     return new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
   }
 
-  function shiftDateISO(isoStr, deltaDays) {
-    const dt = parseDateISO(isoStr);
-    dt.setDate(dt.getDate() + deltaDays);
+  function toISOFromDate(dt) {
     const year = dt.getFullYear();
     const month = String(dt.getMonth() + 1).padStart(2, '0');
     const day = String(dt.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   }
 
+  function shiftDateISO(isoStr, deltaDays) {
+    const dt = parseDateISO(isoStr);
+    dt.setDate(dt.getDate() + deltaDays);
+    return toISOFromDate(dt);
+  }
+
   function getShortWeekday(isoStr) {
     const dt = parseDateISO(isoStr);
     return JS_DAY_TO_SHORT[dt.getDay()];
+  }
+
+  // Week 1..5 inside the calendar month (Monday-based weeks)
+  function getWeekOfMonthIndex(dateISO) {
+    const dt = parseDateISO(dateISO);
+    const year = dt.getFullYear();
+    const month = dt.getMonth();
+    const firstOfMonth = new Date(year, month, 1);
+    const firstMonOffset = (firstOfMonth.getDay() + 6) % 7;
+    const dayOfMonth = dt.getDate();
+    return Math.floor((dayOfMonth + firstMonOffset - 1) / 7) + 1;
+  }
+
+  function getMonthWeekMondayISO(yearMonth, weekNum) {
+    const [y, m] = yearMonth.split('-').map(Number);
+    const firstOfMonth = new Date(y, (m || 1) - 1, 1);
+    const dayOfWeekMon0 = (firstOfMonth.getDay() + 6) % 7;
+    const mondayDate = 1 - dayOfWeekMon0 + (weekNum - 1) * 7;
+    return toISOFromDate(new Date(y, (m || 1) - 1, mondayDate));
+  }
+
+  function getMonthWeeksList(yearMonth) {
+    const [y, m] = yearMonth.split('-').map(Number);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const weekSet = new Set();
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${yearMonth}-${String(d).padStart(2, '0')}`;
+      weekSet.add(getWeekOfMonthIndex(iso));
+    }
+    return Array.from(weekSet).sort((a, b) => a - b);
+  }
+
+  function getWeekDateRangeLabel(yearMonth, weekNum) {
+    const [y, m] = yearMonth.split('-').map(Number);
+    const monthStartISO = `${yearMonth}-01`;
+    const lastDayNum = new Date(y, m, 0).getDate();
+    const monthEndISO = `${yearMonth}-${String(lastDayNum).padStart(2, '0')}`;
+    const rawMonISO = getMonthWeekMondayISO(yearMonth, weekNum);
+    const rawSunISO = shiftDateISO(rawMonISO, 6);
+    const clampedStart = rawMonISO < monthStartISO ? monthStartISO : rawMonISO;
+    const clampedEnd = rawSunISO > monthEndISO ? monthEndISO : rawSunISO;
+    return `${formatShortDate(clampedStart)} – ${formatShortDate(clampedEnd)}`;
   }
 
   function formatReadableDate(isoStr) {
@@ -551,8 +481,357 @@
   }
 
   // =========================================================================
-  // Data Normalization, Migration & Annual Rollover
+  // Google Calendar-Style Recurring Series & Exceptions Engine
   // =========================================================================
+  function getGradeFeeEntry(gradeName) {
+    if (!gradeName) return null;
+    const target = String(gradeName).trim().toLowerCase();
+    if (!target) return null;
+    return state.gradeFees.find((g) => String(g.name || '').trim().toLowerCase() === target) || null;
+  }
+
+  function getEffectiveMonthlyFee(stu) {
+    if (!stu) return 0;
+    const monthly = parseFloat(stu.monthlyFee);
+    if (isFinite(monthly) && monthly > 0) return monthly;
+    const gradeEntry = getGradeFeeEntry(stu.grade);
+    if (gradeEntry && isFinite(Number(gradeEntry.amount)) && Number(gradeEntry.amount) > 0) {
+      return Number(gradeEntry.amount);
+    }
+    const perLesson = parseFloat(stu.lessonFee);
+    if (isFinite(perLesson) && perLesson > 0) return perLesson;
+    return 0;
+  }
+
+  function getEffectivePerLessonFee(stu) {
+    if (!stu) return 0;
+    const perLesson = parseFloat(stu.lessonFee);
+    if (isFinite(perLesson) && perLesson > 0) return perLesson;
+    const monthly = getEffectiveMonthlyFee(stu);
+    return monthly > 0 ? monthly : 0;
+  }
+
+  function normalizeMonthSlotItem(item) {
+    if (item && typeof item === 'object') {
+      return {
+        date: String(item.date || '').trim(),
+        time: String(item.time || '').trim()
+      };
+    }
+    return {
+      date: String(item || '').trim(),
+      time: ''
+    };
+  }
+
+  function normalizeExceptionsMap(exc) {
+    if (!exc || typeof exc !== 'object') return {};
+    const out = {};
+    Object.keys(exc).forEach((origDate) => {
+      const val = exc[origDate];
+      if (!val || typeof val !== 'object') return;
+      out[origDate] = {
+        deleted: Boolean(val.deleted),
+        movedDate: String(val.movedDate || '').trim(),
+        time: String(val.time || '').trim(),
+        duration: String(val.duration || '').trim(),
+        subject: String(val.subject || '').trim(),
+        notes: String(val.notes || '').trim()
+      };
+    });
+    return out;
+  }
+
+  function normalizeSeriesList(stu) {
+    const rawSeries = Array.isArray(stu.seriesList) ? stu.seriesList : [];
+    if (rawSeries.length > 0) {
+      return rawSeries.map((s) => ({
+        id: s.id || generateId(),
+        startDate: String(s.startDate || `${state.viewingYear || new Date().getFullYear()}-01-01`),
+        endDate: s.endDate ? String(s.endDate) : '',
+        lessonDay: s.lessonDay || stu.lessonDay || 'Sat',
+        lessonTime: s.lessonTime !== undefined ? String(s.lessonTime) : String(stu.lessonTime || ''),
+        lessonDuration: s.lessonDuration !== undefined ? String(s.lessonDuration) : String(stu.lessonDuration || '45m'),
+        subject: s.subject !== undefined ? String(s.subject) : String(stu.subject || 'Lesson'),
+        notes: s.notes !== undefined ? String(s.notes) : String(stu.notes || ''),
+        exceptions: normalizeExceptionsMap(s.exceptions)
+      }));
+    }
+
+    const yr = Number(state.viewingYear || new Date().getFullYear());
+    return [
+      {
+        id: generateId(),
+        startDate: `${yr}-01-01`,
+        endDate: '',
+        lessonDay: stu.lessonDay || 'Sat',
+        lessonTime: stu.lessonTime || '',
+        lessonDuration: stu.lessonDuration || '45m',
+        subject: stu.subject || 'Lesson',
+        notes: stu.notes || '',
+        exceptions: normalizeExceptionsMap(stu.exceptions)
+      }
+    ];
+  }
+
+  function getActiveSeriesForDate(stu, dateISO) {
+    const list = Array.isArray(stu?.seriesList) ? stu.seriesList : [];
+    if (list.length === 0) return null;
+    const matching = list.filter((s) => {
+      const afterStart = !s.startDate || dateISO >= s.startDate;
+      const beforeEnd = !s.endDate || dateISO <= s.endDate;
+      return afterStart && beforeEnd;
+    });
+    if (matching.length > 0) {
+      return matching.sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''))[matching.length - 1];
+    }
+    return list[list.length - 1];
+  }
+
+  // Resolves all effective occurrences for a student within [rangeStartISO, rangeEndISO]
+  // taking into account recurring series, moved dates ("this event" or "following"), and cancellations.
+  function getOccurrencesInRange(stu, rangeStartISO, rangeEndISO) {
+    if (!stu) return [];
+    const results = [];
+
+    if (stu.scheduleMode === 'monthly_dates') {
+      const schedules = stu.monthlySchedules || {};
+      Object.keys(schedules).forEach((ym) => {
+        const arr = Array.isArray(schedules[ym]) ? schedules[ym] : [];
+        arr.forEach((rawSlot) => {
+          const norm = normalizeMonthSlotItem(rawSlot);
+          if (!norm.date) return;
+          if (norm.date >= rangeStartISO && norm.date <= rangeEndISO) {
+            results.push({
+              date: norm.date,
+              originalDate: norm.date,
+              time: norm.time || stu.lessonTime || '',
+              duration: stu.lessonDuration || '45m',
+              subject: stu.subject || 'Lesson',
+              notes: stu.notes || '',
+              isException: false,
+              isMonthlyDate: true,
+              seriesId: null
+            });
+          }
+        });
+      });
+    } else {
+      const seriesList = normalizeSeriesList(stu);
+      const movedTargetDates = new Set();
+
+      seriesList.forEach((ser) => {
+        const excMap = ser.exceptions || {};
+        Object.keys(excMap).forEach((origDate) => {
+          const ex = excMap[origDate];
+          if (!ex || ex.deleted) return;
+          const effDate = ex.movedDate || origDate;
+          if (effDate >= rangeStartISO && effDate <= rangeEndISO) {
+            movedTargetDates.add(effDate);
+            results.push({
+              date: effDate,
+              originalDate: origDate,
+              time: ex.time || ser.lessonTime || stu.lessonTime || '',
+              duration: ex.duration || ser.lessonDuration || stu.lessonDuration || '45m',
+              subject: ex.subject || ser.subject || stu.subject || 'Lesson',
+              notes: ex.notes !== undefined ? ex.notes : (ser.notes || stu.notes || ''),
+              isException: true,
+              isMonthlyDate: false,
+              seriesId: ser.id
+            });
+          }
+        });
+      });
+
+      seriesList.forEach((ser) => {
+        const startISO = ser.startDate && ser.startDate > rangeStartISO ? ser.startDate : rangeStartISO;
+        const endISO = ser.endDate && ser.endDate < rangeEndISO ? ser.endDate : rangeEndISO;
+        if (startISO > endISO) return;
+
+        let cursor = startISO;
+        while (cursor <= endISO) {
+          if (getShortWeekday(cursor) === ser.lessonDay) {
+            const ex = ser.exceptions?.[cursor];
+            const isHandledByException = Boolean(ex && (ex.deleted || ex.movedDate));
+            if (!isHandledByException && !movedTargetDates.has(cursor)) {
+              results.push({
+                date: cursor,
+                originalDate: cursor,
+                time: ex?.time || ser.lessonTime || stu.lessonTime || '',
+                duration: ex?.duration || ser.lessonDuration || stu.lessonDuration || '45m',
+                subject: ex?.subject || ser.subject || stu.subject || 'Lesson',
+                notes: ex?.notes !== undefined ? ex.notes : (ser.notes || stu.notes || ''),
+                isException: Boolean(ex),
+                isMonthlyDate: false,
+                seriesId: ser.id
+              });
+            }
+          }
+          cursor = shiftDateISO(cursor, 1);
+        }
+      });
+    }
+
+    results.sort((a, b) => {
+      if (a.date !== b.date) return a.date.localeCompare(b.date);
+      return (a.time || '').localeCompare(b.time || '');
+    });
+
+    const seenDates = new Set();
+    return results.filter((item) => {
+      if (seenDates.has(item.date)) return false;
+      seenDates.add(item.date);
+      return true;
+    });
+  }
+
+  function getOccurrenceOnDate(stu, dateISO) {
+    const list = getOccurrencesInRange(stu, dateISO, dateISO);
+    return list[0] || null;
+  }
+
+  function isStudentScheduledOnDate(stu, dateISO) {
+    return Boolean(getOccurrenceOnDate(stu, dateISO));
+  }
+
+  function getScheduledTimeForDate(stu, dateISO) {
+    const occ = getOccurrenceOnDate(stu, dateISO);
+    return occ?.time || stu?.lessonTime || '';
+  }
+
+  function getStudentScheduledWeekdays(stu) {
+    if (!stu) return [];
+    const yr = Number(state.viewingYear || new Date().getFullYear());
+    const occs = getOccurrencesInRange(stu, `${yr}-01-01`, `${yr}-12-31`);
+    const daySet = new Set(occs.map((o) => getShortWeekday(o.date)).filter(Boolean));
+    return WEEKDAY_ORDER.filter((d) => daySet.has(d));
+  }
+
+  function getMonthlyScheduledSlots(stu, yearMonth) {
+    if (!stu || !yearMonth) return [];
+    const [y, m] = yearMonth.split('-').map(Number);
+    const lastDay = new Date(y, m, 0).getDate();
+    const startISO = `${yearMonth}-01`;
+    const endISO = `${yearMonth}-${String(lastDay).padStart(2, '0')}`;
+    return getOccurrencesInRange(stu, startISO, endISO).map((o) => ({
+      date: o.date,
+      originalDate: o.originalDate,
+      time: o.time,
+      duration: o.duration,
+      isException: o.isException,
+      isMonthlyDate: o.isMonthlyDate
+    }));
+  }
+
+  function getMonthlyScheduledDates(stu, yearMonth) {
+    return getMonthlyScheduledSlots(stu, yearMonth).map((s) => s.date);
+  }
+
+  function getScheduledBillingMonthForDate(stu, dateISO) {
+    if (!stu || stu.scheduleMode !== 'monthly_dates' || !stu.monthlySchedules || !dateISO) return null;
+    const ymList = Object.keys(stu.monthlySchedules).sort();
+    for (const ym of ymList) {
+      const dates = getMonthlyScheduledDates(stu, ym);
+      if (dates.includes(dateISO)) return ym;
+    }
+    return null;
+  }
+
+  // Apply Google Calendar-style change: "this_event" vs "following"
+  function applyRecurringLessonChange(studentId, anchorDateISO, scope, updates) {
+    const stu = state.students.find((s) => s.id === studentId);
+    if (!stu) return;
+
+    const seriesList = normalizeSeriesList(stu);
+    let targetSeries = seriesList.find((s) => {
+      const afterStart = !s.startDate || anchorDateISO >= s.startDate;
+      const beforeEnd = !s.endDate || anchorDateISO <= s.endDate;
+      return afterStart && beforeEnd;
+    }) || seriesList[seriesList.length - 1];
+
+    const newDay = updates.lessonDay || targetSeries.lessonDay;
+    const newTime = updates.lessonTime !== undefined ? updates.lessonTime : targetSeries.lessonTime;
+    const newDuration = updates.lessonDuration || targetSeries.lessonDuration;
+    const newSubject = updates.subject !== undefined ? updates.subject : targetSeries.subject;
+    const newNotes = updates.notes !== undefined ? updates.notes : targetSeries.notes;
+
+    if (scope === 'this_event') {
+      if (!targetSeries.exceptions) targetSeries.exceptions = {};
+      const movedTargetDate = (updates.movedDate && updates.movedDate !== anchorDateISO) ? updates.movedDate : '';
+      targetSeries.exceptions[anchorDateISO] = {
+        deleted: false,
+        movedDate: movedTargetDate,
+        time: newTime,
+        duration: newDuration,
+        subject: newSubject,
+        notes: newNotes
+      };
+      stu.seriesList = seriesList;
+      if (movedTargetDate) {
+        state.selectedDate = movedTargetDate;
+      }
+      showToast(`Updated "${anchorDateISO}" only${movedTargetDate ? ` → moved to ${movedTargetDate}` : ''}`);
+    } else {
+      // "This and following events": split series at anchorDateISO
+      const dayBeforeAnchor = shiftDateISO(anchorDateISO, -1);
+      const updatedList = [];
+
+      seriesList.forEach((ser) => {
+        const afterStart = !ser.startDate || anchorDateISO >= ser.startDate;
+        const beforeEnd = !ser.endDate || anchorDateISO <= ser.endDate;
+        if (afterStart && beforeEnd && ser.id === targetSeries.id) {
+          if (!ser.startDate || ser.startDate < anchorDateISO) {
+            updatedList.push({
+              ...ser,
+              endDate: dayBeforeAnchor
+            });
+            updatedList.push({
+              id: generateId(),
+              startDate: anchorDateISO,
+              endDate: ser.endDate || '',
+              lessonDay: newDay,
+              lessonTime: newTime,
+              lessonDuration: newDuration,
+              subject: newSubject,
+              notes: newNotes,
+              exceptions: {}
+            });
+          } else {
+            updatedList.push({
+              ...ser,
+              startDate: anchorDateISO,
+              lessonDay: newDay,
+              lessonTime: newTime,
+              lessonDuration: newDuration,
+              subject: newSubject,
+              notes: newNotes,
+              exceptions: {}
+            });
+          }
+        } else if (ser.startDate && ser.startDate > anchorDateISO) {
+          updatedList.push({
+            ...ser,
+            lessonDay: newDay,
+            lessonTime: newTime,
+            lessonDuration: newDuration,
+            subject: newSubject,
+            notes: newNotes
+          });
+        } else {
+          updatedList.push(ser);
+        }
+      });
+
+      stu.seriesList = updatedList;
+      stu.lessonDay = newDay;
+      stu.lessonTime = newTime;
+      stu.lessonDuration = newDuration;
+      stu.subject = newSubject;
+      stu.notes = newNotes;
+      showToast(`Updated series from ${anchorDateISO} forward`);
+    }
+  }
+
   function normalizeGradeFees(list) {
     if (!Array.isArray(list)) return [];
     return list.map((g) => ({
@@ -572,6 +851,9 @@
           monthlySchedules[ym] = arr.map(normalizeMonthSlotItem);
         });
       }
+      const seriesList = normalizeSeriesList(stu);
+      const primarySeries = seriesList[seriesList.length - 1];
+
       return {
         id: stu.id || generateId(),
         name: stu.name || 'Unnamed Student',
@@ -582,9 +864,10 @@
         scheduleMode,
         isRecurring: scheduleMode !== 'monthly_dates',
         monthlySchedules,
-        lessonDay: stu.lessonDay || 'Sat',
-        lessonTime: stu.lessonTime || '',
-        lessonDuration: stu.lessonDuration || '45m',
+        seriesList,
+        lessonDay: primarySeries?.lessonDay || stu.lessonDay || 'Sat',
+        lessonTime: primarySeries?.lessonTime ?? (stu.lessonTime || ''),
+        lessonDuration: primarySeries?.lessonDuration || stu.lessonDuration || '45m',
         notes: stu.notes || ''
       };
     });
@@ -694,12 +977,13 @@
     const today = getTodayISO();
     const ym = getYearMonth(today);
     const todayDay = getShortWeekday(today);
+    const yr = new Date().getFullYear();
     const s1Id = generateId();
     const s2Id = generateId();
     const s3Id = generateId();
 
-    state.activeYear = new Date().getFullYear();
-    state.viewingYear = state.activeYear;
+    state.activeYear = yr;
+    state.viewingYear = yr;
     state.gradeFees = defaultGradeFees();
     state.students = [
       {
@@ -712,6 +996,17 @@
         scheduleMode: 'recurring',
         isRecurring: true,
         monthlySchedules: {},
+        seriesList: [{
+          id: generateId(),
+          startDate: `${yr}-01-01`,
+          endDate: '',
+          lessonDay: todayDay,
+          lessonTime: '14:00',
+          lessonDuration: '60m',
+          subject: 'Piano & Theory',
+          notes: 'Weekly recurring slot',
+          exceptions: {}
+        }],
         lessonDay: todayDay,
         lessonTime: '14:00',
         lessonDuration: '60m',
@@ -727,6 +1022,17 @@
         scheduleMode: 'recurring',
         isRecurring: true,
         monthlySchedules: {},
+        seriesList: [{
+          id: generateId(),
+          startDate: `${yr}-01-01`,
+          endDate: '',
+          lessonDay: todayDay,
+          lessonTime: '15:30',
+          lessonDuration: '45m',
+          subject: 'Violin',
+          notes: 'Recurring weekly slot',
+          exceptions: {}
+        }],
         lessonDay: todayDay,
         lessonTime: '15:30',
         lessonDuration: '45m',
@@ -742,6 +1048,17 @@
         scheduleMode: 'recurring',
         isRecurring: true,
         monthlySchedules: {},
+        seriesList: [{
+          id: generateId(),
+          startDate: `${yr}-01-01`,
+          endDate: '',
+          lessonDay: todayDay === 'Sat' ? 'Sun' : 'Sat',
+          lessonTime: '10:30',
+          lessonDuration: '45m',
+          subject: 'Music Theory',
+          notes: 'Cadence & harmony exercises',
+          exceptions: {}
+        }],
         lessonDay: todayDay === 'Sat' ? 'Sun' : 'Sat',
         lessonTime: '10:30',
         lessonDuration: '45m',
@@ -755,7 +1072,7 @@
         [today]: { status: 'present', note: 'Grade 5 pieces & Grade 3 theory', annotation: '' }
       },
       [s2Id]: {
-        [prevSat]: { status: 'absent', note: 'Absent (no replacement)', annotation: '' }
+        [prevSat]: { status: 'absent', note: 'Absent', annotation: '' }
       }
     };
     state.replacements = {};
@@ -766,8 +1083,8 @@
     };
   }
 
-  // =========================================================================
-  // Annual Rollover, Fees, Attendance & Non-Recurring Date Schedule Logic
+   // =========================================================================
+  // Annual Rollover, Theme & Payment Logic
   // =========================================================================
   function checkNewYearRolloverPrompt() {
     const currentCalendarYear = new Date().getFullYear();
@@ -812,7 +1129,7 @@
     const archivePayload = {
       app: 'StudentAttendanceTracker',
       type: 'AnnualArchiveBackup',
-      version: 9,
+      version: 10,
       archivedYear: oldYear,
       nextYear: newYear,
       appTitle: state.appTitle,
@@ -869,9 +1186,6 @@
     showToast(`${oldYear} backed up! Fresh ${newYear} started with ${state.students.length} students.`);
   }
 
-  // =========================================================================
-  // Theme Handling
-  // =========================================================================
   function initTheme() {
     const savedTheme = localStorage.getItem(THEME_KEY);
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -887,9 +1201,6 @@
     localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
   }
 
-  // =========================================================================
-  // Grade Fee Management & Payment Logic
-  // =========================================================================
   function addGradeFeeRow(name = '', amount = '') {
     state.gradeFees.push({
       id: generateId(),
@@ -919,7 +1230,7 @@
     state.students.forEach((stu) => {
       if (String(stu.grade || '').trim().toLowerCase() === target) {
         stu.monthlyFee = Number(gradeEntry.amount) || 0;
-        stu.lessonFee = Number(gradeEntry.amount) > 0 ? Number((Number(gradeEntry.amount) / LESSONS_PER_MONTH).toFixed(2)) : '';
+        stu.lessonFee = Number(gradeEntry.amount) > 0 ? Number(gradeEntry.amount) : '';
         updatedCount++;
       }
     });
@@ -986,7 +1297,7 @@
   }
 
   // =========================================================================
-  // Attendance & Replacement Logic
+  // Attendance & Replacement Logic (No 4-Lesson Limit)
   // =========================================================================
   function getRecord(studentId, dateISO) {
     const raw = state.records[studentId]?.[dateISO];
@@ -1031,26 +1342,16 @@
     renderAll();
 
     if (stu) {
-      if (isDateBased) {
-        const billingYM = getScheduledBillingMonthForDate(stu, dateISO) || getYearMonth(dateISO);
-        const mBreakdown = getStudentMonthBreakdown(studentId, billingYM);
-        const plannedTotal = Math.max(1, mBreakdown.scheduledDates.length);
-        if (effectiveStatus === 'present') {
-          showToast(`${stu.name} marked Present (${mBreakdown.monthAttendedCount}/${plannedTotal} in ${formatMonthReadable(billingYM)})`);
-        } else if (effectiveStatus === 'absent') {
-          showToast(`${stu.name} marked Absent (${mBreakdown.monthAttendedCount}/${plannedTotal} in ${formatMonthReadable(billingYM)})`);
-        } else {
-          showToast(`${stu.name} unmarked (${mBreakdown.monthAttendedCount}/${plannedTotal} in ${formatMonthReadable(billingYM)})`);
-        }
-        return;
-      }
-
+      const billingYM = getScheduledBillingMonthForDate(stu, dateISO) || getYearMonth(dateISO);
+      const mBreakdown = getStudentMonthBreakdown(studentId, billingYM);
       if (effectiveStatus === 'present') {
-        showToast(`${stu.name} marked Present (counted in cycle)`);
+        showToast(`${stu.name} marked Present (${mBreakdown.monthAttendedCount} logged in ${formatMonthReadable(billingYM)})`);
       } else if (effectiveStatus === 'absent') {
-        showToast(`${stu.name} marked Absent (counted in cycle • no replacement)`);
-      } else if (effectiveStatus === 'replacement') {
+        showToast(`${stu.name} marked Absent (${mBreakdown.monthAttendedCount} logged in ${formatMonthReadable(billingYM)})`);
+      } else if (effectiveStatus === 'replacement' && !isDateBased) {
         openReplacementModal(studentId, dateISO);
+      } else {
+        showToast(`${stu.name} unmarked`);
       }
     }
   }
@@ -1214,91 +1515,43 @@
     const repList = getStudentReplacements(studentId);
     const replaceBreakdown = getReplaceableDatesBreakdown(studentId);
 
-    if (isDateBased) {
-      const mInfo = getStudentMonthBreakdown(studentId, currentYM);
-      const monthlyFee = getEffectiveMonthlyFee(stu);
-      const lessonFee = getEffectivePerLessonFee(stu);
-      const paymentInfo = getPaymentStatus(studentId, currentYM);
-      const plannedCount = Math.max(1, mInfo.scheduledDates.length);
+    const mInfo = getStudentMonthBreakdown(studentId, currentYM);
+    const monthlyFee = getEffectiveMonthlyFee(stu);
+    const lessonFee = getEffectivePerLessonFee(stu);
+    const paymentInfo = getPaymentStatus(studentId, currentYM);
 
-      let totalPresent = 0;
-      let totalAbsent = 0;
-      Object.values(studentMap).forEach((entry) => {
-        if (entry.status === 'present') totalPresent++;
-        else if (entry.status === 'absent') totalAbsent++;
-      });
-
-      return {
-        isRecurring: false,
-        scheduleMode: 'monthly_dates',
-        monthScheduledDates: mInfo.scheduledDates,
-        monthPlannedCount: plannedCount,
-        present: totalPresent,
-        absent: totalAbsent,
-        directReplacement: 0,
-        scheduledCount: 0,
-        completedReplacementCount: 0,
-        absentReplacementCount: 0,
-        bookedReplacementCount: 0,
-        unscheduledMissed: 0,
-        unscheduledMissedDates: [],
-        unbookedReplaceDates: [],
-        coveredMissedDates: [],
-        attendedLessons: mInfo.monthAttendedCount,
-        completedMonths: mInfo.monthAttendedCount >= plannedCount ? 1 : 0,
-        currentCycleLessons: mInfo.monthAttendedCount,
-        scheduledReplacements: [],
-        activeBookedReplacements: [],
-        monthlyFee,
-        lessonFee,
-        monthPaid: paymentInfo.paid,
-        monthPaidDate: paymentInfo.paidDate
-      };
-    }
-
-    let present = 0;
-    let absent = 0;
-    let directReplacement = 0;
-
+    let totalPresent = 0;
+    let totalAbsent = 0;
+    let totalDirectRep = 0;
     Object.values(studentMap).forEach((entry) => {
-      if (entry.status === 'present') present++;
-      else if (entry.status === 'absent') absent++;
-      else if (entry.status === 'replacement') directReplacement++;
+      if (entry.status === 'present') totalPresent++;
+      else if (entry.status === 'absent') totalAbsent++;
+      else if (entry.status === 'replacement') totalDirectRep++;
     });
 
     const scheduledReplacements = repList.filter((r) => r.status === 'scheduled');
     const completedReplacements = repList.filter((r) => r.status === 'completed');
     const absentReplacements = repList.filter((r) => r.status === 'absent');
     const activeBookedReplacements = repList.filter((r) => r.status !== 'cancelled');
-
     const fulfilledReplacementsCount = completedReplacements.length + absentReplacements.length;
-    const attendedLessons = present + absent + fulfilledReplacementsCount;
-    const completedMonths = Math.floor(attendedLessons / LESSONS_PER_MONTH);
-    const currentCycleLessons = attendedLessons % LESSONS_PER_MONTH;
-
-    const monthlyFee = getEffectiveMonthlyFee(stu);
-    const lessonFee = getEffectivePerLessonFee(stu);
-    const paymentInfo = getPaymentStatus(studentId, currentYM);
+    const attendedLessons = totalPresent + totalAbsent + fulfilledReplacementsCount;
 
     return {
       isRecurring,
-      scheduleMode: 'recurring',
-      monthScheduledDates: [],
-      monthPlannedCount: LESSONS_PER_MONTH,
-      present,
-      absent,
-      directReplacement,
+      scheduleMode: isDateBased ? 'monthly_dates' : 'recurring',
+      monthScheduledDates: mInfo.scheduledDates,
+      monthPlannedCount: mInfo.scheduledDates.length,
+      present: totalPresent,
+      absent: totalAbsent,
+      directReplacement: totalDirectRep,
       scheduledCount: scheduledReplacements.length,
       completedReplacementCount: completedReplacements.length,
       absentReplacementCount: absentReplacements.length,
       bookedReplacementCount: activeBookedReplacements.length,
-      unscheduledMissed: 0,
-      unscheduledMissedDates: [],
       unbookedReplaceDates: replaceBreakdown.unbookedReplaceDates,
       coveredMissedDates: replaceBreakdown.coveredDates,
       attendedLessons,
-      completedMonths,
-      currentCycleLessons,
+      monthAttendedCount: mInfo.monthAttendedCount,
       scheduledReplacements,
       activeBookedReplacements,
       monthlyFee,
@@ -1314,7 +1567,7 @@
     const repList = getStudentReplacements(studentId);
     const paymentInfo = getPaymentStatus(studentId, yearMonth);
     const isMonthlyDates = stu?.scheduleMode === 'monthly_dates';
-    const scheduledDates = isMonthlyDates ? getMonthlyScheduledDates(stu, yearMonth).filter(Boolean) : [];
+    const scheduledDates = getMonthlyScheduledDates(stu, yearMonth).filter(Boolean);
 
     let monthPresent = 0;
     let monthAbsent = 0;
@@ -1322,8 +1575,10 @@
     const monthAbsentDates = [];
     const monthAttendedDates = [];
 
-    if (isMonthlyDates) {
-      scheduledDates.forEach((d) => {
+    Object.keys(studentMap)
+      .sort()
+      .forEach((d) => {
+        if (!d.startsWith(yearMonth + '-')) return;
         const st = studentMap[d]?.status;
         if (st === 'present') {
           monthPresent++;
@@ -1336,24 +1591,6 @@
           monthAttendedDates.push(d);
         }
       });
-    } else {
-      Object.keys(studentMap)
-        .sort()
-        .forEach((d) => {
-          if (!d.startsWith(yearMonth + '-')) return;
-          const st = studentMap[d]?.status;
-          if (st === 'present') {
-            monthPresent++;
-            monthAttendedDates.push(d);
-          } else if (st === 'absent') {
-            monthAbsent++;
-            monthAbsentDates.push(d);
-          } else if (st === 'replacement') {
-            monthDirectRep++;
-            monthAttendedDates.push(d);
-          }
-        });
-    }
 
     const monthRepsCompleted = isMonthlyDates
       ? 0
@@ -1381,7 +1618,6 @@
       monthRepsScheduled,
       monthAttendedCount,
       monthAbsentDates,
-      monthUnscheduledMissedDates: [],
       monthAttendedDates,
       monthlyFee,
       paid: paymentInfo.paid,
@@ -1415,7 +1651,10 @@
       totalFeesExpected
     };
   }
-  
+
+  // =========================================================================
+  // Roster View: Sorted by Month -> Week (Week 1, Week 2...) -> Mon..Sun
+  // =========================================================================
   function getFilteredStudents() {
     const query = state.searchQuery.trim().toLowerCase();
     const filtered = state.students.filter((stu) => {
@@ -1435,9 +1674,6 @@
         const fullDays = getStudentScheduledWeekdays(stu).map(getFullDayName).join(' ');
         const haystack = `${stu.name} ${stu.subject} ${stu.grade} ${stu.lessonDay || ''} ${fullDays} ${stu.lessonTime || ''} ${formattedTime} ${stu.notes} ${currentDateNote} ${allNotesForStudent} ${allRepNotes}`.toLowerCase();
         if (!haystack.includes(query)) return false;
-      } else if (state.selectedDayFilter !== 'All') {
-        const scheduledDays = getStudentScheduledWeekdays(stu);
-        if (!scheduledDays.includes(state.selectedDayFilter)) return false;
       }
 
       return true;
@@ -1455,9 +1691,6 @@
     });
   }
 
-  // =========================================================================
-  // UI Rendering (Roster, Schedule Mode Controls & Date Schedule Indicators)
-  // =========================================================================
   function setViewMode(mode) {
     if (mode === 'schedule') state.viewMode = 'schedule';
     else if (mode === 'payment') state.viewMode = 'payment';
@@ -1521,11 +1754,6 @@
   function renderDateHeader() {
     document.getElementById('datePickerInput').value = state.selectedDate;
     document.getElementById('selectedDateReadable').textContent = formatReadableDate(state.selectedDate);
-    const todayShort = getShortWeekday(getTodayISO());
-    const matchBtn = document.getElementById('matchDateDayBtn');
-    if (matchBtn) {
-      matchBtn.textContent = `${getFullDayName(todayShort)} Only`;
-    }
 
     const ym = getYearMonth(state.selectedDate);
     document.getElementById('statMonthPaidLabel').textContent = `${formatMonthReadable(ym)} Paid`;
@@ -1538,19 +1766,6 @@
       yearBadge.textContent = `${state.activeYear}`;
       yearBadge.className = 'px-2 py-0.5 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold shrink-0';
     }
-  }
-
-  function renderDayFilterTabs() {
-    const container = document.getElementById('dayFilterTabs');
-    container.innerHTML = DAYS_OF_WEEK.map((day) => {
-      const active = state.selectedDayFilter === day;
-      const label = day === 'All' ? 'All' : getFullDayName(day);
-      const classes = active
-        ? 'bg-iosBlue text-white shadow-xs'
-        : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700';
-      return `<button type="button" data-day-tab="${day}"
-        class="px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${label === 'All' ? 'uppercase' : ''} ${classes}">${escapeHTML(label)}</button>`;
-    }).join('');
   }
 
   function renderSubjectDropdown() {
@@ -1786,56 +2001,36 @@
     container.innerHTML = gradeFeesCardHtml + summaryCardHtml + `<div class="space-y-3">${studentRowsHtml}</div>`;
   }
 
-  function renderRosterStudentCard(stu, totalsCache, ym, contextDayShort = '') {
-    const rec = getRecord(stu.id, state.selectedDate);
+  function renderRosterLessonCard(occ, stu, totalsCache) {
+    const lessonDate = occ.date;
+    const rec = getRecord(stu.id, lessonDate);
     const totals = totalsCache.map[stu.id];
+    const ym = getYearMonth(lessonDate);
+    const mBreakdown = getStudentMonthBreakdown(stu.id, ym);
     const isDateBased = stu.scheduleMode === 'monthly_dates';
-    const pickedSlotsForMonth = isDateBased
-      ? getMonthlyScheduledSlots(stu, ym).filter((s) => Boolean(s.date))
-      : [];
-    const matchingDateSlot = (isDateBased && contextDayShort)
-      ? pickedSlotsForMonth.find((s) => getShortWeekday(s.date) === contextDayShort)
-      : null;
 
-    const effectiveTime24 = matchingDateSlot?.time
-      || getScheduledTimeForDate(stu, state.selectedDate)
-      || stu.lessonTime;
-    const formattedTime = formatLessonTime12h(effectiveTime24);
+    const formattedTime = formatLessonTime12h(occ.time || stu.lessonTime);
     const timeLabel = formattedTime
-      ? `${formattedTime}${stu.lessonDuration ? ` (${escapeHTML(stu.lessonDuration)})` : ''}`
+      ? `${formattedTime}${(occ.duration || stu.lessonDuration) ? ` (${escapeHTML(occ.duration || stu.lessonDuration)})` : ''}`
       : '';
 
-    const pickedDatesForMonth = pickedSlotsForMonth.map((s) => s.date);
-    const isScheduledToday = isStudentScheduledOnDate(stu, state.selectedDate);
+    const fullDay = getFullDayName(getShortWeekday(lessonDate));
+    const typeLabel = isDateBased
+      ? 'SPECIFIC DATES (NO LIMIT)'
+      : occ.isException
+        ? `EXCEPTION (FROM ${formatShortDate(occ.originalDate)})`
+        : 'RECURRING WEEKLY';
 
-    let dayChipHtml = '';
-    if (isDateBased) {
-      const allSlots = getAllPickedDateSlotsForStudent(stu);
-      const dayNames = getStudentScheduledWeekdays(stu).map(getFullDayName);
-      const dayLabel = dayNames.length > 0 ? dayNames.join(', ') : 'SPECIFIC DATES';
-      const countText = pickedDatesForMonth.length > 0
-        ? `${pickedDatesForMonth.length} date${pickedDatesForMonth.length === 1 ? '' : 's'} (${formatMonthReadable(ym)})`
-        : `${allSlots.length} date${allSlots.length === 1 ? '' : 's'} set`;
-      dayChipHtml = `<span class="px-2.5 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold uppercase tracking-wide">
-        ${escapeHTML(dayLabel)} • ${escapeHTML(countText)}
-      </span>
-      <span class="px-2 py-0.5 rounded-md ${isScheduledToday ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400'} text-[11px] font-bold">
-        ${isScheduledToday ? 'Scheduled Today' : 'Non-Recurring'}
-      </span>`;
-    } else {
-      const fullDay = getFullDayName(stu.lessonDay || 'Sat');
-      dayChipHtml = `<span class="px-2.5 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold uppercase tracking-wide">
-        ${escapeHTML(fullDay)}
-      </span>`;
-    }
+    const dayChipHtml = `<span class="px-2.5 py-0.5 rounded-md ${occ.isException ? 'bg-iosOrange/20 text-amber-700 dark:text-iosOrange' : 'bg-iosBlue/15 text-iosBlue dark:text-blue-400'} text-[11px] font-bold uppercase tracking-wide">
+      ${escapeHTML(fullDay)} • ${escapeHTML(formatShortDate(lessonDate))}
+    </span>
+    <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 text-[11px] font-bold">
+      ${escapeHTML(typeLabel)}
+    </span>`;
 
-    const cycleBadge = isDateBased
-      ? `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
-          ${escapeHTML(formatMonthReadable(ym))}: ${totals.currentCycleLessons}/${totals.monthPlannedCount} Lessons
-        </span>`
-      : `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
-          Month Cycle: ${totals.currentCycleLessons}/${LESSONS_PER_MONTH}${totals.completedMonths > 0 ? ` (${totals.completedMonths}m done)` : ''}
-        </span>`;
+    const monthCountBadge = `<span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
+      ${escapeHTML(formatMonthReadable(ym))}: ${mBreakdown.monthAttendedCount} Logged
+    </span>`;
 
     const feeBadge = totals.monthlyFee > 0
       ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">
@@ -1877,46 +2072,11 @@
         ? opt.activeClass
         : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700';
 
-      return `<button type="button" data-student-id="${stu.id}" data-status="${nextStatus}"
+      return `<button type="button" data-student-id="${stu.id}" data-lesson-date="${escapeHTML(lessonDate)}" data-status="${nextStatus}"
         class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition active:scale-95 ${btnClass}">
         ${opt.label}
       </button>`;
     }).join('');
-
-    const pickedDatesChipsHtml = isDateBased
-      ? `<div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-              ${escapeHTML(formatMonthReadable(ym))} Scheduled Dates & Times
-            </span>
-            <button type="button" data-edit-student="${stu.id}" class="text-[11px] font-bold text-iosBlue hover:underline">
-              Edit Dates/Times
-            </button>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            ${pickedSlotsForMonth.length === 0
-              ? `<span class="text-xs text-slate-400 dark:text-zinc-500">No dates picked yet for ${escapeHTML(formatMonthReadable(ym))}.</span>`
-              : pickedSlotsForMonth.map((slotItem, i) => {
-                  const d = slotItem.date;
-                  const slotDayFull = getFullDayName(getShortWeekday(d));
-                  const slotTimeLabel = slotItem.time ? ` @ ${formatLessonTime12h(slotItem.time)}` : '';
-                  const dStatus = getRecord(stu.id, d).status;
-                  const countsToward = dStatus === 'present' || dStatus === 'absent';
-                  const isCurrentSelected = d === state.selectedDate;
-                  const chipStyle = countsToward
-                    ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen border-iosGreen/35'
-                    : isCurrentSelected
-                      ? 'bg-iosBlue/15 text-iosBlue dark:text-blue-400 border-iosBlue/40'
-                      : 'bg-white dark:bg-iosDarkCard text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-zinc-700';
-                  const markLabel = dStatus === 'present' ? ' ✓' : dStatus === 'absent' ? ' ✕' : '';
-                  return `<button type="button" data-jump-date="${escapeHTML(d)}"
-                    class="px-2 py-1 rounded-lg border text-[11px] font-bold transition active:scale-95 ${chipStyle}">
-                    #${i + 1} ${escapeHTML(slotDayFull)} ${escapeHTML(formatShortDate(d))}${escapeHTML(slotTimeLabel)}${markLabel}
-                  </button>`;
-                }).join('')}
-          </div>
-        </div>`
-      : '';
 
     const showReplacementActionBtn = !isDateBased && (rec.status === 'replacement' || totals.bookedReplacementCount > 0);
     const replacementBtnLabel = totals.scheduledCount > 0
@@ -1932,17 +2092,17 @@
               ${timeLabel ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-[11px] font-bold">${timeLabel}</span>` : ''}
               ${feeBadge}
               ${paidBadgeHtml}
-              ${cycleBadge}
+              ${monthCountBadge}
               ${bookedBadge}
             </div>
             <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
             <p class="text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300">
-              ${escapeHTML(stu.subject)}${stu.grade ? ` • <span class="text-slate-500 dark:text-zinc-400">${escapeHTML(stu.grade)}</span>` : ''}
+              ${escapeHTML(occ.subject || stu.subject)}${stu.grade ? ` • <span class="text-slate-500 dark:text-zinc-400">${escapeHTML(stu.grade)}</span>` : ''}
             </p>
-            ${stu.notes ? `<p class="text-xs text-slate-400 dark:text-zinc-400">${escapeHTML(stu.notes)}</p>` : ''}
+            ${(occ.notes || stu.notes) ? `<p class="text-xs text-slate-400 dark:text-zinc-400">${escapeHTML(occ.notes || stu.notes)}</p>` : ''}
           </div>
 
-          <button type="button" data-edit-student="${stu.id}" aria-label="Edit ${escapeHTML(stu.name)}"
+          <button type="button" data-edit-student="${stu.id}" data-edit-date="${escapeHTML(lessonDate)}" aria-label="Edit ${escapeHTML(stu.name)} on ${escapeHTML(lessonDate)}"
             class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400 transition shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
@@ -1950,14 +2110,12 @@
           </button>
         </div>
 
-        ${pickedDatesChipsHtml}
-
         <div class="grid ${isDateBased ? 'grid-cols-2' : 'grid-cols-3'} gap-2">
           ${statusButtonsHtml}
         </div>
 
         ${showReplacementActionBtn ? `
-          <button type="button" data-open-replacement="${stu.id}" data-missed-date="${rec.status === 'replacement' ? state.selectedDate : ''}"
+          <button type="button" data-open-replacement="${stu.id}" data-missed-date="${escapeHTML(lessonDate)}"
             class="w-full py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99] bg-iosOrange/15 text-amber-700 dark:text-iosOrange hover:bg-iosOrange/25">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -1967,7 +2125,7 @@
         ` : ''}
 
         <div class="space-y-2 pt-0.5">
-          <button type="button" data-annotate-student="${stu.id}"
+          <button type="button" data-annotate-student="${stu.id}" data-annotate-date="${escapeHTML(lessonDate)}"
             class="w-full py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition active:scale-[0.99] ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-iosBlue/10 text-iosBlue dark:text-blue-400 hover:bg-iosBlue/20'}">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
@@ -1976,22 +2134,15 @@
           </button>
 
           ${rec.annotation ? `
-            <div data-annotate-student="${stu.id}" role="button" tabindex="0"
+            <div data-annotate-student="${stu.id}" data-annotate-date="${escapeHTML(lessonDate)}" role="button" tabindex="0"
               class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer shadow-2xs">
               <img src="${rec.annotation}" alt="Written lesson notes for ${escapeHTML(stu.name)}" class="w-full h-36 sm:h-44 object-contain block" />
             </div>
           ` : ''}
 
-          <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
+          <input type="text" data-note-student="${stu.id}" data-note-date="${escapeHTML(lessonDate)}" value="${escapeHTML(rec.note)}"
             placeholder="Optional quick text tag (e.g., exam piece, homework)..."
             class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-zinc-400">
-          <span class="text-iosGreen">Present: ${totals.present}</span>
-          <span class="text-iosRed">Absent: ${totals.absent}</span>
-          ${!isDateBased ? `<span class="text-iosOrange">Rep. Booked: ${totals.scheduledCount}</span>` : ''}
-          <span class="text-iosPurple">${isDateBased ? `${escapeHTML(formatMonthReadable(ym))}: ${totals.currentCycleLessons}/${totals.monthPlannedCount}` : `Cycle Valid: ${totals.attendedLessons}`}</span>
         </div>
       </article>
     `;
@@ -1999,7 +2150,7 @@
 
   function renderStudentList(totalsCache) {
     const container = document.getElementById('studentListContainer');
-    const filtered = getFilteredStudents();
+    const filteredStudents = getFilteredStudents();
     const ym = getYearMonth(state.selectedDate);
     const hasSearchQuery = Boolean(state.searchQuery.trim());
 
@@ -2010,13 +2161,13 @@
       let presentCount = 0;
       let absentCount = 0;
 
-      filtered.forEach((stu) => {
+      filteredStudents.forEach((stu) => {
         const rec = getRecord(stu.id, state.selectedDate);
         if (rec.status === 'present') presentCount++;
         else if (rec.status === 'absent') absentCount++;
       });
 
-      document.getElementById('statShown').textContent = filtered.length;
+      document.getElementById('statShown').textContent = filteredStudents.length;
       document.getElementById('statPresent').textContent = presentCount;
       document.getElementById('statAbsent').textContent = absentCount;
       document.getElementById('statMissedPool').textContent = totalsCache.totalBookedReplacementsAll;
@@ -2037,11 +2188,11 @@
       return;
     }
 
-    if (filtered.length === 0) {
+    if (filteredStudents.length === 0) {
       container.innerHTML = `
         <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-8 text-center border border-slate-200/70 dark:border-zinc-800 shadow-sm space-y-2">
           <h3 class="text-base font-bold text-slate-900 dark:text-white">No Matching Students</h3>
-          <p class="text-sm text-slate-500 dark:text-zinc-400">Try clearing your search or switching the day/subject filter.</p>
+          <p class="text-sm text-slate-500 dark:text-zinc-400">Try clearing your search or switching the subject filter.</p>
           <button type="button" id="resetFiltersBtn"
             class="mt-2 px-4 py-2 rounded-xl bg-iosBlue/15 text-iosBlue text-xs font-bold hover:bg-iosBlue/25 transition">
             Reset Filters
@@ -2051,134 +2202,166 @@
       return;
     }
 
-    // When "All" is selected (and not actively searching), group into a clear timeline of days (MONDAY -> SUNDAY)
-    if (state.selectedDayFilter === 'All' && !hasSearchQuery) {
-      const dayGroupsHtml = WEEKDAY_ORDER.map((dayShort) => {
-        const dayStudents = filtered.filter((stu) => getStudentScheduledWeekdays(stu).includes(dayShort));
-        if (dayStudents.length === 0) return '';
+    // Collect occurrences across months of the active year, sorted by Month -> Week (Week 1..5) -> Monday..Sunday
+    const yr = Number(state.viewingYear || new Date().getFullYear());
+    const allOccurrences = [];
+    filteredStudents.forEach((stu) => {
+      const occs = getOccurrencesInRange(stu, `${yr}-01-01`, `${yr}-12-31`);
+      occs.forEach((occ) => {
+        if (hasSearchQuery) {
+          const q = state.searchQuery.trim().toLowerCase();
+          const noteText = getRecord(stu.id, occ.date).note || '';
+          const weekLabel = `week ${getWeekOfMonthIndex(occ.date)}`;
+          const monthLabel = formatMonthReadable(getYearMonth(occ.date)).toLowerCase();
+          const dayLabel = getFullDayName(getShortWeekday(occ.date)).toLowerCase();
+          const entryHaystack = `${stu.name} ${stu.subject} ${stu.grade} ${occ.date} ${weekLabel} ${monthLabel} ${dayLabel} ${noteText} ${occ.notes || ''}`.toLowerCase();
+          if (!entryHaystack.includes(q)) return;
+        }
+        allOccurrences.push({
+          student: stu,
+          occ,
+          ym: getYearMonth(occ.date),
+          weekNum: getWeekOfMonthIndex(occ.date),
+          weekday: getShortWeekday(occ.date)
+        });
+      });
+    });
 
-        const fullDayName = getFullDayName(dayShort);
-        const cardsHtml = dayStudents.map((stu) => {
-          const isDateBased = stu.scheduleMode === 'monthly_dates';
-          const typeLabel = isDateBased ? 'selected dates, non-recurring' : 'recurring weekly';
-          const slotTime = isDateBased
-            ? (getMonthlyScheduledSlots(stu, ym).find((s) => s.date && getShortWeekday(s.date) === dayShort)?.time || stu.lessonTime)
-            : stu.lessonTime;
-          const timeBadge = formatLessonTime12h(slotTime);
+    const monthsPresent = Array.from(new Set(allOccurrences.map((item) => item.ym))).sort();
+    const monthsToRender = monthsPresent.length > 0 ? monthsPresent : [ym];
+
+    const monthBlocksHtml = monthsToRender.map((monthKey) => {
+      const monthItems = allOccurrences.filter((item) => item.ym === monthKey);
+      const weeksInMonth = Array.from(new Set(monthItems.map((item) => item.weekNum))).sort((a, b) => a - b);
+      const weeksList = weeksInMonth.length > 0 ? weeksInMonth : getMonthWeeksList(monthKey);
+
+      const weekBlocksHtml = weeksList.map((wkNum) => {
+        const weekItems = monthItems.filter((item) => item.weekNum === wkNum);
+        const dayBlocksHtml = WEEKDAY_ORDER.map((dayShort) => {
+          const dayItems = weekItems
+            .filter((item) => item.weekday === dayShort)
+            .sort((a, b) => {
+              if (a.occ.date !== b.occ.date) return a.occ.date.localeCompare(b.occ.date);
+              return (a.occ.time || '').localeCompare(b.occ.time || '');
+            });
+
+          if (dayItems.length === 0) return '';
 
           return `
-            <div class="space-y-1.5">
+            <div class="space-y-2">
               <div class="flex items-center justify-between gap-2 px-1">
-                <div class="flex items-center flex-wrap gap-1.5 text-xs">
-                  <span class="font-bold text-slate-800 dark:text-zinc-100">${escapeHTML(stu.name)}</span>
-                  <span class="px-2 py-0.5 rounded-md font-semibold ${isDateBased
-                    ? 'bg-amber-500/15 text-amber-700 dark:text-iosOrange'
-                    : 'bg-iosBlue/12 text-iosBlue dark:text-blue-400'}">
-                    (${escapeHTML(typeLabel)})
-                  </span>
-                  ${timeBadge ? `<span class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">@ ${escapeHTML(timeBadge)}</span>` : ''}
-                </div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-zinc-200">
+                  ${escapeHTML(getFullDayName(dayShort))}
+                </span>
+                <span class="text-[11px] font-semibold text-slate-400 dark:text-zinc-500">
+                  ${dayItems.length} ${dayItems.length === 1 ? 'lesson' : 'lessons'}
+                </span>
               </div>
-              ${renderRosterStudentCard(stu, totalsCache, ym, dayShort)}
+              <div class="space-y-3">
+                ${dayItems.map((item) => renderRosterLessonCard(item.occ, item.student, totalsCache)).join('')}
+              </div>
             </div>
           `;
-        }).join('');
+        }).filter(Boolean);
+
+        if (dayBlocksHtml.length === 0) return '';
 
         return `
-          <div class="relative pl-5 sm:pl-6 border-l-2 border-iosBlue/35 dark:border-blue-500/35 space-y-3">
+          <div class="relative pl-5 sm:pl-6 border-l-2 border-iosBlue/35 dark:border-blue-500/35 space-y-3.5">
             <div class="flex items-center justify-between gap-2 -ml-[25px] sm:-ml-[29px]">
-              <div class="flex items-center gap-2.5">
+              <div class="flex items-center gap-2">
                 <span class="w-3 h-3 rounded-full bg-iosBlue ring-4 ring-iosBg dark:ring-iosDarkBg shrink-0"></span>
-                <h2 class="text-sm sm:text-base font-extrabold tracking-wider uppercase text-slate-900 dark:text-white">
-                  ${escapeHTML(fullDayName)}
-                </h2>
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-iosBlue dark:text-blue-400">
+                  Week ${wkNum}
+                </h3>
+                <span class="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                  (${escapeHTML(getWeekDateRangeLabel(monthKey, wkNum))})
+                </span>
               </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-white dark:bg-iosDarkCard border border-slate-200/80 dark:border-zinc-800 text-[11px] font-bold text-slate-600 dark:text-zinc-300">
-                ${dayStudents.length} ${dayStudents.length === 1 ? 'Student' : 'Students'}
+              <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-[11px] font-bold text-slate-600 dark:text-zinc-300">
+                ${weekItems.length}
               </span>
             </div>
-            <div class="space-y-3">
-              ${cardsHtml}
+            <div class="space-y-4">
+              ${dayBlocksHtml.join('')}
             </div>
           </div>
         `;
       }).filter(Boolean);
 
-      const unscheduledStudents = filtered.filter((stu) => getStudentScheduledWeekdays(stu).length === 0);
-      if (unscheduledStudents.length > 0) {
-        dayGroupsHtml.push(`
-          <div class="relative pl-5 sm:pl-6 border-l-2 border-slate-300 dark:border-zinc-700 space-y-3">
-            <div class="flex items-center justify-between gap-2 -ml-[25px] sm:-ml-[29px]">
-              <div class="flex items-center gap-2.5">
-                <span class="w-3 h-3 rounded-full bg-slate-400 ring-4 ring-iosBg dark:ring-iosDarkBg shrink-0"></span>
-                <h2 class="text-sm sm:text-base font-extrabold tracking-wider uppercase text-slate-600 dark:text-zinc-300">
-                  UNSCHEDULED DATES
-                </h2>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-white dark:bg-iosDarkCard border border-slate-200/80 dark:border-zinc-800 text-[11px] font-bold text-slate-600 dark:text-zinc-300">
-                ${unscheduledStudents.length}
-              </span>
+      if (weekBlocksHtml.length === 0 && filteredStudents.length > 0) {
+        return `
+          <section class="space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/80 dark:border-zinc-800">
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">${escapeHTML(formatMonthReadable(monthKey))}</h2>
+              <span class="text-xs text-slate-400 dark:text-zinc-500">No scheduled dates</span>
             </div>
-            <div class="space-y-3">
-              ${unscheduledStudents.map((stu) => renderRosterStudentCard(stu, totalsCache, ym, '')).join('')}
-            </div>
-          </div>
-        `);
+          </section>
+        `;
       }
 
-      container.innerHTML = dayGroupsHtml.join('');
-      return;
-    }
+      return `
+        <section class="space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b-2 border-slate-200 dark:border-zinc-800">
+            <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+              ${escapeHTML(formatMonthReadable(monthKey))}
+            </h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold">
+              ${monthItems.length} ${monthItems.length === 1 ? 'Lesson' : 'Lessons'}
+            </span>
+          </div>
+          <div class="space-y-5">
+            ${weekBlocksHtml.join('')}
+          </div>
+        </section>
+      `;
+    });
 
-    container.innerHTML = filtered.map((stu) => renderRosterStudentCard(stu, totalsCache, ym, '')).join('');
+    container.innerHTML = monthBlocksHtml.join('');
   }
-  
+
   // =========================================================================
-  // Schedule View, Modal Schedule Mode Bindings, Exports & Event Listeners
+  // Schedule View, Unlimited Date Slots & Google Calendar Edit Scope Modal
   // =========================================================================
   function renderScheduleView(totalsCache) {
     const container = document.getElementById('scheduleViewContainer');
     const dateWeekday = getShortWeekday(state.selectedDate);
-    const currentYM = getYearMonth(state.selectedDate);
 
     document.getElementById('statMonthlyFees').textContent =
       `${totalsCache.paidStudentsCount}/${state.students.length} (${formatRM(totalsCache.paidFeesTotal)})`;
 
-    const scopedStudents = state.students.filter((stu) => {
-      if (state.scheduleScope === 'day') {
-        if (stu.scheduleMode === 'monthly_dates') {
-          return isStudentScheduledOnDate(stu, state.selectedDate);
-        }
-        return stu.lessonDay === dateWeekday;
-      }
-      return true;
-    });
-
     const timedStudents = [];
     const untimedStudents = [];
 
-    scopedStudents.forEach((stu) => {
-      const slotTime24 = stu.scheduleMode === 'monthly_dates'
-        ? (getScheduledTimeForDate(stu, state.selectedDate) || stu.lessonTime)
-        : stu.lessonTime;
-      const startMin = timeToMinutes(slotTime24);
-      if (startMin !== null) {
-        const durationMin = parseDurationMinutes(stu.lessonDuration);
-        const slotDates = stu.scheduleMode === 'monthly_dates'
-          ? getMonthlyScheduledDates(stu, currentYM).filter(Boolean)
-          : [];
-        timedStudents.push({
-          kind: 'regular',
-          student: stu,
-          slotDates,
-          startMin,
-          endMin: startMin + durationMin,
-          durationMin,
-          hasExplicitDuration: Boolean(stu.lessonDuration)
-        });
-      } else {
-        untimedStudents.push(stu);
+    state.students.forEach((stu) => {
+      const occs = state.scheduleScope === 'day'
+        ? getOccurrencesInRange(stu, state.selectedDate, state.selectedDate)
+        : getOccurrencesInRange(stu, `${state.viewingYear}-01-01`, `${state.viewingYear}-12-31`);
+
+      if (occs.length === 0) {
+        if (state.scheduleScope === 'all' && !stu.lessonTime) {
+          untimedStudents.push(stu);
+        }
+        return;
       }
+
+      occs.forEach((occ) => {
+        const startMin = timeToMinutes(occ.time || stu.lessonTime);
+        if (startMin !== null) {
+          const durationMin = parseDurationMinutes(occ.duration || stu.lessonDuration);
+          timedStudents.push({
+            kind: 'regular',
+            student: stu,
+            occ,
+            startMin,
+            endMin: startMin + durationMin,
+            durationMin,
+            hasExplicitDuration: Boolean(occ.duration || stu.lessonDuration)
+          });
+        } else {
+          untimedStudents.push(stu);
+        }
+      });
     });
 
     state.students.forEach((stu) => {
@@ -2217,10 +2400,12 @@
       let presentCount = 0;
       let absentCount = 0;
 
-      scopedStudents.forEach((stu) => {
-        const rec = getRecord(stu.id, state.selectedDate);
-        if (rec.status === 'present') presentCount++;
-        else if (rec.status === 'absent') absentCount++;
+      timedStudents.forEach((slot) => {
+        if (slot.kind === 'regular') {
+          const st = getRecord(slot.student.id, slot.occ.date).status;
+          if (st === 'present') presentCount++;
+          else if (st === 'absent') absentCount++;
+        }
       });
 
       document.getElementById('statShown').textContent = timedStudents.length;
@@ -2236,14 +2421,14 @@
         <div>
           <div class="flex items-center gap-2">
             <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-              ${state.scheduleScope === 'day' ? `Timetable for ${formatShortDate(state.selectedDate)} (${escapeHTML(getFullDayName(dateWeekday))})` : 'All Timed Lessons & Replacements'}
+              ${state.scheduleScope === 'day' ? `Timetable for ${formatShortDate(state.selectedDate)} (${escapeHTML(getFullDayName(dateWeekday))})` : `All Scheduled Lessons (${state.viewingYear})`}
             </h2>
             <span class="px-2 py-0.5 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">
               ${timedStudents.length} ${timedStudents.length === 1 ? 'Slot' : 'Slots'}${totalOccupiedMinutes > 0 ? ` • ${formatMinutesSpan(totalOccupiedMinutes)}` : ''}
             </span>
           </div>
           <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-            Shows weekly lessons, picked specific dates on this day, and scheduled replacements
+            Reflects recurring series, single-event exceptions, and scheduled replacements
           </p>
         </div>
 
@@ -2254,7 +2439,7 @@
           </button>
           <button type="button" data-schedule-scope="all"
             class="py-1.5 px-2.5 rounded-lg text-xs font-bold transition ${state.scheduleScope === 'all' ? 'bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-zinc-300'}">
-            All Days
+            All Dates
           </button>
         </div>
       </div>
@@ -2272,7 +2457,7 @@
           </div>
           <h3 class="text-base font-bold text-slate-900 dark:text-white">No Timed Lessons on ${formatShortDate(state.selectedDate)} (${escapeHTML(getFullDayName(dateWeekday))})</h3>
           <p class="text-sm text-slate-500 dark:text-zinc-400 max-w-sm mx-auto">
-            Add a student with a start time, pick this date in a student's specific-date schedule, or switch to <strong>All Days</strong>.
+            Add a student with a start time or switch to <strong>All Dates</strong>.
           </p>
           <div class="pt-1">
             <button type="button" data-book-slot-day="${dateWeekday}" data-book-slot-time="14:00"
@@ -2391,7 +2576,8 @@
             </div>
           `);
         } else {
-          const rec = getRecord(stu.id, state.selectedDate);
+          const occDate = slot.occ.date;
+          const rec = getRecord(stu.id, occDate);
           const totals = totalsCache.map[stu.id];
           const isDateBased = stu.scheduleMode === 'monthly_dates';
           let statusAccentClass = 'border-l-iosBlue';
@@ -2430,17 +2616,15 @@
 
           const quickStatusButtons = quickStatuses.map((st) => {
             const isSelected = rec.status === st.key;
-            return `<button type="button" data-student-id="${stu.id}" data-status="${isSelected ? 'unmarked' : st.key}"
+            return `<button type="button" data-student-id="${stu.id}" data-lesson-date="${escapeHTML(occDate)}" data-status="${isSelected ? 'unmarked' : st.key}"
               class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition active:scale-95 ${isSelected ? st.activeClass : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700'}">
               ${st.label}
             </button>`;
           }).join('');
 
-          const modeBadgeHtml = isDateBased
-            ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold">SPECIFIC DATES</span>`
-            : (state.scheduleScope === 'all'
-              ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold uppercase">${escapeHTML(getFullDayName(stu.lessonDay))}</span>`
-              : '');
+          const dateBadgeHtml = state.scheduleScope === 'all'
+            ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-[11px] font-bold uppercase">${escapeHTML(formatShortDate(occDate))} • ${escapeHTML(getFullDayName(getShortWeekday(occDate)))}</span>`
+            : (slot.occ.isException ? `<span class="px-2 py-0.5 rounded-md bg-iosOrange/20 text-amber-700 dark:text-iosOrange text-[11px] font-bold">Exception</span>` : '');
 
           items.push(`
             <div class="relative flex items-stretch gap-3 pl-2 sm:pl-4">
@@ -2462,20 +2646,17 @@
                       <span class="px-2 py-0.5 rounded-md ${totals.monthPaid ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-iosRed/15 text-iosRed'} text-[11px] font-bold">
                         ${totals.monthPaid ? 'Paid' : 'Unpaid'}${totals.monthlyFee > 0 ? ` (${formatRM(totals.monthlyFee)})` : ''}
                       </span>
-                      <span class="px-2 py-0.5 rounded-md bg-iosPurple/15 text-iosPurple text-[11px] font-bold">
-                        ${totals.currentCycleLessons}/${totals.monthPlannedCount}
-                      </span>
-                      ${modeBadgeHtml}
+                      ${dateBadgeHtml}
                       ${statusPillHtml}
                       ${overlapBadgeHtml}
                     </div>
                     <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">${escapeHTML(stu.name)}</h3>
                     <p class="text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300">
-                      ${escapeHTML(stu.subject)}${stu.grade ? ` • <span class="text-slate-500 dark:text-zinc-400">${escapeHTML(stu.grade)}</span>` : ''}
+                      ${escapeHTML(slot.occ.subject || stu.subject)}${stu.grade ? ` • <span class="text-slate-500 dark:text-zinc-400">${escapeHTML(stu.grade)}</span>` : ''}
                     </p>
                   </div>
 
-                  <button type="button" data-edit-student="${stu.id}" aria-label="Edit ${escapeHTML(stu.name)}"
+                  <button type="button" data-edit-student="${stu.id}" data-edit-date="${escapeHTML(occDate)}" aria-label="Edit ${escapeHTML(stu.name)}"
                     class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 hover:text-iosBlue dark:hover:text-blue-400 transition shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
@@ -2490,12 +2671,12 @@
 
                   <div class="flex items-center gap-1.5">
                     ${(!isDateBased && (rec.status === 'replacement' || totals.scheduledCount > 0)) ? `
-                      <button type="button" data-open-replacement="${stu.id}" data-missed-date="${rec.status === 'replacement' ? state.selectedDate : ''}"
+                      <button type="button" data-open-replacement="${stu.id}" data-missed-date="${escapeHTML(occDate)}"
                         class="px-2.5 py-1.5 rounded-xl bg-iosOrange/15 text-amber-700 dark:text-iosOrange text-xs font-bold hover:bg-iosOrange/25 active:scale-95 transition">
                         ${totals.scheduledCount > 0 ? `Replacements (${totals.scheduledCount})` : 'Book Replacement'}
                       </button>
                     ` : ''}
-                    <button type="button" data-annotate-student="${stu.id}"
+                    <button type="button" data-annotate-student="${stu.id}" data-annotate-date="${escapeHTML(occDate)}"
                       class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${rec.annotation ? 'bg-iosPurple/15 text-iosPurple border border-iosPurple/30' : 'bg-iosBlue/10 text-iosBlue dark:text-blue-400 hover:bg-iosBlue/20'}">
                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
@@ -2506,13 +2687,13 @@
                 </div>
 
                 ${rec.annotation ? `
-                  <div data-annotate-student="${stu.id}" role="button" tabindex="0"
+                  <div data-annotate-student="${stu.id}" data-annotate-date="${escapeHTML(occDate)}" role="button" tabindex="0"
                     class="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-[#FFFDF9] cursor-pointer">
                     <img src="${rec.annotation}" alt="Written lesson notes for ${escapeHTML(stu.name)}" class="w-full h-32 object-contain block" />
                   </div>
                 ` : ''}
 
-                <input type="text" data-note-student="${stu.id}" value="${escapeHTML(rec.note)}"
+                <input type="text" data-note-student="${stu.id}" data-note-date="${escapeHTML(occDate)}" value="${escapeHTML(rec.note)}"
                   placeholder="Quick text tag..."
                   class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-200 placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
               </article>
@@ -2615,7 +2796,6 @@
     const totalsCache = computeTotalsCache();
     renderViewToggle();
     renderDateHeader();
-    renderDayFilterTabs();
     renderSubjectDropdown();
     renderReplacementQueue(totalsCache);
     if (state.viewMode === 'schedule') {
@@ -2629,7 +2809,7 @@
   }
 
   // =========================================================================
-  // Student Modal Management (Dynamic + / - Specific Dates + Custom Grade)
+  // Student Modal Management (Google Calendar Scope + Unlimited Date Slots)
   // =========================================================================
   let draftMonthlySchedules = {};
 
@@ -2649,11 +2829,18 @@
     const modeSelect = document.getElementById('studentScheduleModeSelect');
     const monthlyBox = document.getElementById('monthlyDatesEditorBox');
     const recurringDayWrapper = document.getElementById('recurringDayFieldWrapper');
+    const scopeBox = document.getElementById('recurringScopeBox');
     if (!modeSelect || !monthlyBox || !recurringDayWrapper) return;
 
     const isMonthlyDates = modeSelect.value === 'monthly_dates';
     monthlyBox.classList.toggle('hidden', !isMonthlyDates);
     recurringDayWrapper.classList.toggle('hidden', isMonthlyDates);
+
+    const hasEditId = Boolean(document.getElementById('editStudentId').value);
+    const hasInstanceDate = Boolean(document.getElementById('editInstanceDate').value);
+    if (scopeBox) {
+      scopeBox.classList.toggle('hidden', !(hasEditId && hasInstanceDate && !isMonthlyDates));
+    }
 
     if (isMonthlyDates) {
       const monthInput = document.getElementById('monthlyScheduleMonthInput');
@@ -2762,19 +2949,30 @@
     select.innerHTML = optionsHtml;
   }
 
-  function openStudentModal(studentId = null, presetSlot = null) {
+  function openStudentModal(studentId = null, instanceDateISO = '', presetSlot = null) {
     const modal = document.getElementById('studentModal');
     const title = document.getElementById('studentModalTitle');
     const deleteBtn = document.getElementById('deleteStudentBtn');
-    const activeYM = getYearMonth(state.selectedDate);
+    const anchorDate = instanceDateISO || state.selectedDate;
+    const activeYM = getYearMonth(anchorDate);
 
     if (studentId) {
       const stu = state.students.find((s) => s.id === studentId);
       if (!stu) return;
-      title.textContent = 'Edit Student';
+      const occ = instanceDateISO ? getOccurrenceOnDate(stu, instanceDateISO) : null;
+
+      title.textContent = instanceDateISO ? `Edit Lesson (${formatShortDate(instanceDateISO)})` : 'Edit Student';
       document.getElementById('editStudentId').value = stu.id;
+      document.getElementById('editInstanceDate').value = instanceDateISO || '';
+      const dateLabelEl = document.getElementById('recurringScopeDateLabel');
+      if (dateLabelEl && instanceDateISO) {
+        dateLabelEl.textContent = `${formatShortDate(instanceDateISO)} (${getFullDayName(getShortWeekday(instanceDateISO))})`;
+      }
+      const followingRadio = document.getElementById('scopeFollowingEvents');
+      if (followingRadio) followingRadio.checked = true;
+
       document.getElementById('studentNameInput').value = stu.name;
-      document.getElementById('studentSubjectInput').value = stu.subject;
+      document.getElementById('studentSubjectInput').value = occ?.subject || stu.subject;
       populateStudentGradeDropdown(stu.grade || '');
       document.getElementById('studentGradeInput').value = stu.grade || '';
       document.getElementById('studentMonthlyFeeInput').value = stu.monthlyFee !== '' && stu.monthlyFee !== undefined ? stu.monthlyFee : '';
@@ -2793,14 +2991,15 @@
 
       document.getElementById('studentScheduleModeSelect').value = stu.scheduleMode === 'monthly_dates' ? 'monthly_dates' : 'recurring';
       document.getElementById('monthlyScheduleMonthInput').value = activeYM;
-      document.getElementById('studentDaySelect').value = stu.lessonDay || 'Sat';
-      document.getElementById('studentTimeInput').value = stu.lessonTime || '';
-      document.getElementById('studentDurationSelect').value = stu.lessonDuration || '';
-      document.getElementById('studentNotesInput').value = stu.notes || '';
+      document.getElementById('studentDaySelect').value = instanceDateISO ? getShortWeekday(instanceDateISO) : (stu.lessonDay || 'Sat');
+      document.getElementById('studentTimeInput').value = occ?.time || stu.lessonTime || '';
+      document.getElementById('studentDurationSelect').value = occ?.duration || stu.lessonDuration || '45m';
+      document.getElementById('studentNotesInput').value = occ?.notes ?? (stu.notes || '');
       deleteBtn.classList.remove('hidden');
     } else {
       title.textContent = 'Add Student';
       document.getElementById('editStudentId').value = '';
+      document.getElementById('editInstanceDate').value = '';
       document.getElementById('studentForm').reset();
       populateStudentGradeDropdown('');
       document.getElementById('studentGradeInput').value = '';
@@ -2832,6 +3031,7 @@
   function handleStudentFormSubmit(e) {
     e.preventDefault();
     const id = document.getElementById('editStudentId').value;
+    const instanceDate = document.getElementById('editInstanceDate').value;
     const name = document.getElementById('studentNameInput').value.trim();
     const subject = document.getElementById('studentSubjectInput').value.trim() || 'Lesson';
     const gradeSelectVal = document.getElementById('studentGradeSelect').value;
@@ -2868,24 +3068,67 @@
     if (id) {
       const index = state.students.findIndex((s) => s.id === id);
       if (index !== -1) {
-        state.students[index] = {
-          ...state.students[index],
-          name,
-          subject,
-          grade,
-          monthlyFee,
-          lessonFee,
-          scheduleMode,
-          isRecurring: scheduleMode !== 'monthly_dates',
-          monthlySchedules,
-          lessonDay,
-          lessonTime,
-          lessonDuration,
-          notes
-        };
-        showToast('Student updated');
+        const existingStu = state.students[index];
+        const scope = document.querySelector('input[name="recurringEditScope"]:checked')?.value || 'following';
+
+        if (scheduleMode === 'recurring' && instanceDate) {
+          const anchorDt = parseDateISO(instanceDate);
+          const targetDayIdx = WEEKDAY_ORDER.indexOf(lessonDay);
+          const currentDayIdx = (anchorDt.getDay() + 6) % 7;
+          const diffDays = targetDayIdx >= 0 ? (targetDayIdx - currentDayIdx) : 0;
+          const movedDateISO = scope === 'this_event' ? shiftDateISO(instanceDate, diffDays) : '';
+
+          existingStu.name = name;
+          existingStu.grade = grade;
+          existingStu.monthlyFee = monthlyFee;
+          existingStu.lessonFee = lessonFee;
+          existingStu.scheduleMode = 'recurring';
+          existingStu.isRecurring = true;
+
+          applyRecurringLessonChange(id, instanceDate, scope, {
+            movedDate: movedDateISO,
+            lessonDay,
+            lessonTime,
+            lessonDuration,
+            subject,
+            notes
+          });
+        } else {
+          const yr = Number(state.viewingYear || new Date().getFullYear());
+          const startAnchor = instanceDate || `${yr}-01-01`;
+          const seriesList = [{
+            id: generateId(),
+            startDate: startAnchor,
+            endDate: '',
+            lessonDay,
+            lessonTime,
+            lessonDuration,
+            subject,
+            notes,
+            exceptions: {}
+          }];
+
+          state.students[index] = {
+            ...existingStu,
+            name,
+            subject,
+            grade,
+            monthlyFee,
+            lessonFee,
+            scheduleMode,
+            isRecurring: scheduleMode !== 'monthly_dates',
+            monthlySchedules,
+            seriesList,
+            lessonDay,
+            lessonTime,
+            lessonDuration,
+            notes
+          };
+          showToast('Student updated');
+        }
       }
     } else {
+      const yr = Number(state.viewingYear || new Date().getFullYear());
       state.students.push({
         id: generateId(),
         name,
@@ -2896,6 +3139,17 @@
         scheduleMode,
         isRecurring: scheduleMode !== 'monthly_dates',
         monthlySchedules,
+        seriesList: [{
+          id: generateId(),
+          startDate: `${yr}-01-01`,
+          endDate: '',
+          lessonDay,
+          lessonTime,
+          lessonDuration,
+          subject,
+          notes,
+          exceptions: {}
+        }],
         lessonDay,
         lessonTime,
         lessonDuration,
@@ -2932,9 +3186,9 @@
       true
     );
   }
-  
+
   // =========================================================================
-  // Replacement Class Modal Management (Recurring Weekly Students)
+  // Replacement Modal & Apple Pencil / Touch Lesson Notes Pad
   // =========================================================================
   function openReplacementModal(studentId, preferredTargetDate = '') {
     const stu = state.students.find((s) => s.id === studentId);
@@ -2943,8 +3197,8 @@
     const totals = getStudentTotals(studentId);
     const reps = getStudentReplacements(studentId);
 
-    document.getElementById('replacementModalTitle').textContent = `${stu.name} • Replacement Class`;
-    document.getElementById('replacementModalSubtitle').textContent = `${stu.subject} • 4 lessons = 1 month (${totals.currentCycleLessons}/${LESSONS_PER_MONTH} in cycle)${totals.monthlyFee > 0 ? ` • ${formatRM(totals.monthlyFee)}/mo` : ''}`;
+    document.getElementById('replacementModalTitle').textContent = `${stu.name} • Replacement / Exception`;
+    document.getElementById('replacementModalSubtitle').textContent = `${stu.subject} • ${totals.monthAttendedCount} logged this month${totals.monthlyFee > 0 ? ` • ${formatRM(totals.monthlyFee)}/mo` : ''}`;
     document.getElementById('replacementStudentId').value = studentId;
 
     const targetDate = preferredTargetDate || state.selectedDate;
@@ -3072,9 +3326,6 @@
     }
   }
 
-  // =========================================================================
-  // Large Apple Pencil / Touch Lesson Notes Writing Pad (Pen + Eraser)
-  // =========================================================================
   function syncToolButtonsUI() {
     document.querySelectorAll('#penModeGroup [data-tool-mode]').forEach((el) => {
       el.classList.remove('bg-iosBlue', 'bg-iosOrange', 'text-white');
@@ -3109,14 +3360,15 @@
     }
   }
 
-  function openAnnotationModal(studentId) {
+  function openAnnotationModal(studentId, targetDateISO = '') {
     const stu = state.students.find((s) => s.id === studentId);
     if (!stu) return;
 
-    const rec = getRecord(studentId, state.selectedDate);
+    const dateISO = targetDateISO || state.selectedDate;
+    const rec = getRecord(studentId, dateISO);
     annotationSession.targetType = 'lesson';
     annotationSession.studentId = studentId;
-    annotationSession.dateISO = state.selectedDate;
+    annotationSession.dateISO = dateISO;
     annotationSession.replacementId = null;
     annotationSession.mode = 'pen';
     annotationSession.strokes = [];
@@ -3127,7 +3379,7 @@
     syncToolButtonsUI();
 
     document.getElementById('annotationModalTitle').textContent = `${stu.name} • Lesson Notes`;
-    document.getElementById('annotationModalSubtitle').textContent = `${formatReadableDate(state.selectedDate)} • Pen & Eraser Ready`;
+    document.getElementById('annotationModalSubtitle').textContent = `${formatReadableDate(dateISO)} • Pen & Eraser Ready`;
 
     const removeBtn = document.getElementById('removeSavedAnnotationBtn');
     removeBtn.classList.toggle('hidden', !rec.annotation);
@@ -3352,7 +3604,7 @@
   }
 
   // =========================================================================
-  // Export & Import (Including Monthly Attendance + Fee Payment Report)
+  // Export & Import
   // =========================================================================
   function exportMonthlyAttendanceAndFeesCSV() {
     const ym = getYearMonth(state.selectedDate);
@@ -3363,14 +3615,14 @@
         'Subject',
         'Grade/Level',
         'Schedule Mode',
-        'Scheduled Day / Picked Dates',
+        'Scheduled Dates in Month',
         'Lesson Time',
         'Monthly Fee (RM)',
         'Fee Status',
         'Paid Date',
         'Month Present',
         'Month Absent',
-        'Month Counted',
+        'Month Logged',
         'Month Rep. Completed',
         'Month Rep. Scheduled',
         'Absent Dates',
@@ -3382,7 +3634,6 @@
     state.students.forEach((stu) => {
       const m = getStudentMonthBreakdown(stu.id, ym);
       const isDateBased = stu.scheduleMode === 'monthly_dates';
-      const plannedTotal = isDateBased ? Math.max(1, m.scheduledDates.length) : LESSONS_PER_MONTH;
       const bookedRepDates = isDateBased
         ? []
         : getStudentReplacements(stu.id)
@@ -3393,20 +3644,18 @@
         stu.name,
         stu.subject,
         stu.grade || '',
-        isDateBased ? 'Specific Dates (Non-Recurring)' : 'Weekly Recurring',
-        isDateBased
-          ? getMonthlyScheduledSlots(stu, ym)
-              .filter((s) => s.date)
-              .map((s) => (s.time ? `${s.date} @ ${formatLessonTime12h(s.time)}` : s.date))
-              .join('; ')
-          : getFullDayName(stu.lessonDay || ''),
+        isDateBased ? 'Specific Dates (No Limit)' : 'Recurring Weekly',
+        getMonthlyScheduledSlots(stu, ym)
+          .filter((s) => s.date)
+          .map((s) => (s.time ? `${s.date} @ ${formatLessonTime12h(s.time)}` : s.date))
+          .join('; '),
         formatLessonTime12h(stu.lessonTime) || '',
         m.monthlyFee > 0 ? m.monthlyFee : 0,
         m.paid ? 'Paid' : 'Unpaid',
         m.paidDate || '',
         m.monthPresent,
         m.monthAbsent,
-        `${m.monthAttendedCount}/${plannedTotal}`,
+        m.monthAttendedCount,
         m.monthRepsCompleted,
         m.monthRepsScheduled,
         m.monthAbsentDates.join('; '),
@@ -3432,10 +3681,9 @@
 
     state.students.forEach((stu) => {
       const m = getStudentMonthBreakdown(stu.id, ym);
-      const plannedTotal = stu.scheduleMode === 'monthly_dates' ? Math.max(1, m.scheduledDates.length) : LESSONS_PER_MONTH;
       const feeStr = m.monthlyFee > 0 ? formatRM(m.monthlyFee) : 'RM 0';
       const paidStr = m.paid ? `✅ Paid (${feeStr}${m.paidDate ? ` on ${m.paidDate}` : ''})` : `❌ Unpaid (${feeStr})`;
-      lines.push(`• *${stu.name}* (${stu.subject}${stu.grade ? `, ${stu.grade}` : ''}): ${paidStr} | ${m.monthAttendedCount}/${plannedTotal} lessons (Present: ${m.monthPresent}, Absent: ${m.monthAbsent})`);
+      lines.push(`• *${stu.name}* (${stu.subject}${stu.grade ? `, ${stu.grade}` : ''}): ${paidStr} | ${m.monthAttendedCount} logged (Present: ${m.monthPresent}, Absent: ${m.monthAbsent})`);
     });
 
     const textToCopy = lines.join('\n');
@@ -3480,12 +3728,11 @@
         const notePart = rec.note ? ` — _${rec.note}_` : '';
         const sketchPart = rec.annotation ? ' ✍️[Written Notes]' : '';
         lines.push(`${icon} *${stu.name}*${timePart}${feePart} (${stu.subject}${stu.grade ? ` - ${stu.grade}` : ''}): ${statusLabel}${notePart}${sketchPart}`);
-        lines.push(`   ${formatMonthReadable(ym)}: ${totals.currentCycleLessons}/${totals.monthPlannedCount}${stu.scheduleMode === 'monthly_dates' ? '' : ` | Rep. Booked: ${totals.scheduledCount}`}`);
+        lines.push(`   ${formatMonthReadable(ym)}: ${totals.monthAttendedCount} logged${stu.scheduleMode === 'monthly_dates' ? '' : ` | Rep. Booked: ${totals.scheduledCount}`}`);
       });
     }
 
     const textToCopy = lines.join('\n');
-
     const textArea = document.createElement('textarea');
     textArea.value = textToCopy;
     textArea.style.position = 'fixed';
@@ -3517,7 +3764,7 @@
 
   function exportCSV() {
     const rows = [
-      ['Year', 'Date', 'Student Name', 'Subject', 'Grade/Level', 'Monthly Fee (RM)', 'Month Paid Status', 'Paid Date', 'Schedule Mode', 'Scheduled Day', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Cycle', 'Completed Months', 'Scheduled Replacements', 'Completed Replacements']
+      ['Year', 'Date', 'Student Name', 'Subject', 'Grade/Level', 'Monthly Fee (RM)', 'Month Paid Status', 'Paid Date', 'Schedule Mode', 'Lesson Time', 'Duration', 'Status', 'Text Tag', 'Has Written Notes', 'Month Logged', 'Scheduled Replacements', 'Completed Replacements']
     ];
 
     state.students.forEach((stu) => {
@@ -3525,7 +3772,7 @@
       const studentRecords = state.records[stu.id] || {};
       const dates = Object.keys(studentRecords).sort();
       const formattedTime = formatLessonTime12h(stu.lessonTime) || '';
-      const modeLabel = stu.scheduleMode === 'monthly_dates' ? 'Specific Dates (Non-Recurring)' : 'Weekly Recurring';
+      const modeLabel = stu.scheduleMode === 'monthly_dates' ? 'Specific Dates (No Limit)' : 'Recurring Weekly';
 
       if (dates.length === 0) {
         rows.push([
@@ -3538,14 +3785,12 @@
           totals.monthPaid ? 'Paid' : 'Unpaid',
           totals.monthPaidDate || '',
           modeLabel,
-          stu.scheduleMode === 'monthly_dates' ? '' : getFullDayName(stu.lessonDay || ''),
           formattedTime,
           stu.lessonDuration || '',
           'Unmarked',
           '',
           'No',
-          `${totals.currentCycleLessons}/${totals.monthPlannedCount}`,
-          totals.completedMonths,
+          totals.monthAttendedCount,
           totals.scheduledCount,
           totals.completedReplacementCount
         ]);
@@ -3563,14 +3808,12 @@
             pInfo.paid ? 'Paid' : 'Unpaid',
             pInfo.paidDate || '',
             modeLabel,
-            getFullDayName(getShortWeekday(dateISO)),
             formattedTime,
             stu.lessonDuration || '',
             rec.status,
             rec.note || '',
             rec.annotation ? 'Yes' : 'No',
-            `${totals.currentCycleLessons}/${totals.monthPlannedCount}`,
-            totals.completedMonths,
+            totals.monthAttendedCount,
             totals.scheduledCount,
             totals.completedReplacementCount
           ]);
@@ -3589,12 +3832,11 @@
   function exportJSON() {
     const backup = {
       app: 'StudentAttendanceTracker',
-      version: 9,
+      version: 10,
       activeYear: state.activeYear,
       viewingYear: state.viewingYear,
       appTitle: state.appTitle,
       gradeFees: state.gradeFees,
-      lessonsPerMonth: LESSONS_PER_MONTH,
       exportedAt: new Date().toISOString(),
       students: state.students,
       records: state.records,
@@ -3796,18 +4038,6 @@
       }
     });
 
-    document.getElementById('dayFilterTabs').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-day-tab]');
-      if (!btn) return;
-      state.selectedDayFilter = btn.getAttribute('data-day-tab');
-      renderAll();
-    });
-
-    document.getElementById('matchDateDayBtn').addEventListener('click', () => {
-      state.selectedDayFilter = getShortWeekday(getTodayISO());
-      renderAll();
-    });
-
     document.getElementById('searchInput').addEventListener('input', (e) => {
       state.searchQuery = e.target.value;
       renderStudentList(computeTotalsCache());
@@ -3832,7 +4062,7 @@
       const nextYear = Math.max(oldYear + 1, new Date().getFullYear());
       openConfirm(
         `Archive ${oldYear} & Start ${nextYear}?`,
-        `This will download a full JSON backup of ${oldYear}, keep all ${state.students.length} students (with their times, grades & fees), and reset attendance, fees & replacements for ${nextYear}.`,
+        `This will download a full JSON backup of ${oldYear}, keep all ${state.students.length} students (with their series, exceptions, grades & fees), and reset attendance, fees & replacements for ${nextYear}.`,
         () => performAnnualRollover(nextYear),
         `Backup & Start ${nextYear}`,
         false
@@ -3880,16 +4110,6 @@
     const listContainer = document.getElementById('studentListContainer');
 
     listContainer.addEventListener('click', (e) => {
-      const jumpDateBtn = e.target.closest('[data-jump-date]');
-      if (jumpDateBtn) {
-        const targetISO = jumpDateBtn.getAttribute('data-jump-date');
-        if (targetISO) {
-          state.selectedDate = targetISO;
-          renderAll();
-        }
-        return;
-      }
-
       const paidBtn = e.target.closest('[data-toggle-paid-student]');
       if (paidBtn) {
         togglePaymentStatus(
@@ -3902,8 +4122,9 @@
       const statusBtn = e.target.closest('[data-status]');
       if (statusBtn) {
         const studentId = statusBtn.getAttribute('data-student-id');
+        const lessonDate = statusBtn.getAttribute('data-lesson-date') || state.selectedDate;
         const newStatus = statusBtn.getAttribute('data-status');
-        setAttendanceStatus(studentId, state.selectedDate, newStatus);
+        setAttendanceStatus(studentId, lessonDate, newStatus);
         return;
       }
 
@@ -3918,19 +4139,24 @@
 
       const editBtn = e.target.closest('[data-edit-student]');
       if (editBtn) {
-        openStudentModal(editBtn.getAttribute('data-edit-student'));
+        openStudentModal(
+          editBtn.getAttribute('data-edit-student'),
+          editBtn.getAttribute('data-edit-date') || ''
+        );
         return;
       }
 
       const annotateBtn = e.target.closest('[data-annotate-student]');
       if (annotateBtn) {
-        openAnnotationModal(annotateBtn.getAttribute('data-annotate-student'));
+        openAnnotationModal(
+          annotateBtn.getAttribute('data-annotate-student'),
+          annotateBtn.getAttribute('data-annotate-date') || ''
+        );
         return;
       }
 
       const resetBtn = e.target.closest('#resetFiltersBtn');
       if (resetBtn) {
-        state.selectedDayFilter = 'All';
         state.selectedSubjectFilter = 'ALL';
         state.searchQuery = '';
         document.getElementById('searchInput').value = '';
@@ -3942,7 +4168,8 @@
       const noteInput = e.target.closest('[data-note-student]');
       if (noteInput) {
         const studentId = noteInput.getAttribute('data-note-student');
-        setLessonNote(studentId, state.selectedDate, noteInput.value);
+        const lessonDate = noteInput.getAttribute('data-note-date') || state.selectedDate;
+        setLessonNote(studentId, lessonDate, noteInput.value);
       }
     });
 
@@ -3966,7 +4193,7 @@
       if (bookSlotBtn) {
         const day = bookSlotBtn.getAttribute('data-book-slot-day') || getShortWeekday(state.selectedDate);
         const time = bookSlotBtn.getAttribute('data-book-slot-time') || '';
-        openStudentModal(null, { day, time });
+        openStudentModal(null, '', { day, time });
         return;
       }
 
@@ -4002,20 +4229,27 @@
       const statusBtn = e.target.closest('[data-status]');
       if (statusBtn) {
         const studentId = statusBtn.getAttribute('data-student-id');
+        const lessonDate = statusBtn.getAttribute('data-lesson-date') || state.selectedDate;
         const newStatus = statusBtn.getAttribute('data-status');
-        setAttendanceStatus(studentId, state.selectedDate, newStatus);
+        setAttendanceStatus(studentId, lessonDate, newStatus);
         return;
       }
 
       const editBtn = e.target.closest('[data-edit-student]');
       if (editBtn) {
-        openStudentModal(editBtn.getAttribute('data-edit-student'));
+        openStudentModal(
+          editBtn.getAttribute('data-edit-student'),
+          editBtn.getAttribute('data-edit-date') || ''
+        );
         return;
       }
 
       const annotateBtn = e.target.closest('[data-annotate-student]');
       if (annotateBtn) {
-        openAnnotationModal(annotateBtn.getAttribute('data-annotate-student'));
+        openAnnotationModal(
+          annotateBtn.getAttribute('data-annotate-student'),
+          annotateBtn.getAttribute('data-annotate-date') || ''
+        );
         return;
       }
     });
@@ -4024,7 +4258,8 @@
       const noteInput = e.target.closest('[data-note-student]');
       if (noteInput) {
         const studentId = noteInput.getAttribute('data-note-student');
-        setLessonNote(studentId, state.selectedDate, noteInput.value);
+        const lessonDate = noteInput.getAttribute('data-note-date') || state.selectedDate;
+        setLessonNote(studentId, lessonDate, noteInput.value);
         return;
       }
 
