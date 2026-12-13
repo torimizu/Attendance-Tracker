@@ -41,6 +41,11 @@
 
   let dbInstance = null;
   let saveDebounceTimer = null;
+  let rangeOccCache = new Map();
+
+  function invalidateOccurrenceCache() {
+    rangeOccCache.clear();
+  }
 
   let state = {
     appTitle: localStorage.getItem(APP_TITLE_KEY) || 'Fortissimo Music Attendance',
@@ -401,12 +406,20 @@
     return `${h}:${m}`;
   }
 
+  function validateSameDayEndTime(start24, end24, label = 'Lesson') {
+    const sMin = timeToMinutes(start24);
+    const eMin = timeToMinutes(end24);
+    if (sMin !== null && eMin !== null && eMin <= sMin) {
+      return `${label}: End time (${formatDotTime12h(end24)}) must be later than start time (${formatDotTime12h(start24)}).`;
+    }
+    return null;
+  }
+
   function computeDurationMinutesFromRange(start24, end24, fallbackDuration = '45m') {
     const sMin = timeToMinutes(start24);
     const eMin = timeToMinutes(end24);
-    if (sMin !== null && eMin !== null) {
-      const diff = (eMin - sMin + 1440) % 1440;
-      return diff > 0 ? diff : 60;
+    if (sMin !== null && eMin !== null && eMin > sMin) {
+      return eMin - sMin;
     }
     const match = String(fallbackDuration || '').match(/(\d+(?:\.\d+)?)/);
     if (match) {
@@ -419,9 +432,8 @@
   function formatComputedDurationLabel(start24, end24, fallbackDuration = '') {
     const sMin = timeToMinutes(start24);
     const eMin = timeToMinutes(end24);
-    if (sMin !== null && eMin !== null) {
-      const diff = (eMin - sMin + 1440) % 1440;
-      return `${diff > 0 ? diff : 60}m`;
+    if (sMin !== null && eMin !== null && eMin > sMin) {
+      return `${eMin - sMin}m`;
     }
     const cleaned = String(fallbackDuration || '').trim();
     if (!cleaned) return '';
@@ -433,7 +445,7 @@
     if (startMins === null) return '';
 
     let endMins = timeToMinutes(end24);
-    if (endMins === null) {
+    if (endMins === null || endMins <= startMins) {
       endMins = startMins + computeDurationMinutesFromRange(start24, '', fallbackDuration);
     }
     const startFormatted = formatDotTime12h(minutesToTime24(startMins));
@@ -529,7 +541,7 @@
   }
 
   // =========================================================================
-  // Google Calendar-Style Recurring Series & Exceptions Engine
+  // Google Calendar-Style Recurring Series & Exceptions Engine (Cached)
   // =========================================================================
   function getGradeFeeEntry(gradeName) {
     if (!gradeName) return null;
@@ -640,7 +652,7 @@
     ];
   }
 
-  function getOccurrencesInRange(stu, rangeStartISO, rangeEndISO) {
+  function computeOccurrencesInRangeRaw(stu, rangeStartISO, rangeEndISO) {
     if (!stu) return [];
     const results = [];
 
@@ -747,6 +759,17 @@
     });
   }
 
+  function getOccurrencesInRange(stu, rangeStartISO, rangeEndISO) {
+    if (!stu) return [];
+    const cacheKey = `${stu.id}|${rangeStartISO}|${rangeEndISO}`;
+    if (rangeOccCache.has(cacheKey)) {
+      return rangeOccCache.get(cacheKey);
+    }
+    const computed = computeOccurrencesInRangeRaw(stu, rangeStartISO, rangeEndISO);
+    rangeOccCache.set(cacheKey, computed);
+    return computed;
+  }
+
   function getOccurrenceOnDate(stu, dateISO) {
     const list = getOccurrencesInRange(stu, dateISO, dateISO);
     return list[0] || null;
@@ -791,9 +814,32 @@
     return null;
   }
 
+  function findSameDayOverlaps(targetDateISO, start24, end24, excludeStudentId = null) {
+    const sMin = timeToMinutes(start24);
+    if (sMin === null || !targetDateISO) return [];
+    const durMins = computeDurationMinutesFromRange(start24, end24, '45m');
+    const eMin = sMin + durMins;
+
+    const conflicts = [];
+    const daySlots = getStudentsForDate(targetDateISO);
+    daySlots.forEach((slot) => {
+      if (excludeStudentId && slot.student.id === excludeStudentId) return;
+      const otherStart = timeToMinutes(slot.time);
+      if (otherStart === null) return;
+      const otherDur = computeDurationMinutesFromRange(slot.time, slot.endTime, slot.duration);
+      const otherEnd = otherStart + otherDur;
+      if (sMin < otherEnd && eMin > otherStart) {
+        conflicts.push(`${slot.student.name} (${formatLessonTimeRange(slot.time, slot.endTime, slot.duration)})`);
+      }
+    });
+    return conflicts;
+  }
+
   function applyRecurringLessonChange(studentId, anchorDateISO, scope, updates) {
     const stu = state.students.find((s) => s.id === studentId);
     if (!stu) return;
+
+    invalidateOccurrenceCache();
 
     const seriesList = normalizeSeriesList(stu);
     let targetSeries = seriesList.find((s) => {
@@ -975,6 +1021,7 @@
   }
 
   async function initDatabaseAndLoad() {
+    invalidateOccurrenceCache();
     const currentCalendarYear = new Date().getFullYear();
 
     try {
@@ -1180,6 +1227,7 @@
     if (!yr || yr === Number(state.viewingYear)) return;
 
     await persistAllToDB();
+    invalidateOccurrenceCache();
     state.viewingYear = yr;
 
     const yearDoc = await idbGet(STORE_YEARS, yr);
@@ -1230,6 +1278,7 @@
     const nextYear = Math.max(new Date().getFullYear(), oldYear + 1);
 
     await persistAllToDB();
+    invalidateOccurrenceCache();
 
     const backupPayload = buildFullBackupPayload(oldYear);
     triggerJsonDownload(backupPayload, `fortissimo-attendance-backup-${oldYear}.json`);
@@ -1260,10 +1309,28 @@
   }
 
   // =========================================================================
-  // Attendance, Replacement & Payment Helpers
+  // Attendance, Replacement & Payment Helpers (Incremental Updates)
   // =========================================================================
   function getRecord(studentId, dateISO) {
     return state.records?.[studentId]?.[dateISO] || { status: 'unmarked', note: '', annotation: '' };
+  }
+
+  function refreshSingleStudentCard(studentId, dateISO) {
+    const stu = state.students.find((s) => s.id === studentId);
+    if (!stu) return false;
+    const occ = getOccurrenceOnDate(stu, dateISO);
+    const selector = `article[data-student-id="${CSS.escape(studentId)}"][data-lesson-date="${CSS.escape(dateISO)}"]`;
+    const existingCard = document.querySelector(selector);
+    if (!existingCard) return false;
+
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = renderStudentCard(stu, dateISO, occ).trim();
+    const freshCard = wrapper.firstElementChild;
+    if (!freshCard) return false;
+
+    existingCard.replaceWith(freshCard);
+    bindStudentCardEvents(freshCard.parentElement || document);
+    return true;
   }
 
   function setRecordStatus(studentId, dateISO, nextStatus) {
@@ -1284,6 +1351,11 @@
       note: nextNote
     };
     scheduleSave();
+
+    updateStatsOnly();
+    if (state.viewMode === 'roster' && refreshSingleStudentCard(studentId, dateISO)) {
+      return;
+    }
     renderAll();
   }
 
@@ -1504,7 +1576,6 @@
     const monthIdx = Math.max(0, Math.min(11, months.indexOf(activeYM)));
     const readable = formatMonthReadable(activeYM);
 
-    // Top Header Month Slider (Schedule & Fees)
     const headerBar = document.getElementById('monthSliderHeaderBar');
     const headerSlider = document.getElementById('headerMonthRangeSlider');
     const headerLabel = document.getElementById('headerMonthSliderLabel');
@@ -1536,7 +1607,6 @@
     if (headerPrevBtn) headerPrevBtn.disabled = monthIdx <= 0;
     if (headerNextBtn) headerNextBtn.disabled = monthIdx >= 11;
 
-    // Roster Month Slider
     const rosterSlider = document.getElementById('rosterMonthRangeSlider');
     const rosterLabel = document.getElementById('rosterMonthSliderLabel');
     const rosterAllBtn = document.getElementById('rosterAllMonthsBtn');
@@ -1787,7 +1857,7 @@
     document.getElementById('statMonthPaidLabel').textContent = `${monthLabelShort} PAID`;
   }
 
-  function renderReplacementQueue() {
+   function renderReplacementQueue() {
     const section = document.getElementById('replacementQueueSection');
     const items = [];
 
@@ -1872,7 +1942,7 @@
 
     section.querySelectorAll('[data-rep-delete]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const stuId = btn.getAttribute('data-rep-toggle') || btn.getAttribute('data-rep-delete');
+        const stuId = btn.getAttribute('data-rep-delete');
         const repId = btn.getAttribute('data-rep-id');
         state.replacements[stuId] = getStudentReplacements(stuId).filter((r) => r.id !== repId);
         scheduleSave();
@@ -1928,7 +1998,7 @@
         : '';
 
     return `
-      <article data-student-id="${escapeHTML(stu.id)}"
+      <article data-student-id="${escapeHTML(stu.id)}" data-lesson-date="${escapeHTML(lessonDateISO)}"
         class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${borderClass} shadow-2xs transition space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div class="space-y-1 min-w-0">
@@ -2019,6 +2089,8 @@
 
   function bindStudentCardEvents(container) {
     container.querySelectorAll('button[data-action]').forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
       btn.addEventListener('click', () => {
         const action = btn.getAttribute('data-action');
         const stuId = btn.getAttribute('data-id');
@@ -2032,6 +2104,8 @@
     });
 
     container.querySelectorAll('input[data-role="note-input"]').forEach((input) => {
+      if (input.dataset.bound === '1') return;
+      input.dataset.bound = '1';
       input.addEventListener('input', (e) => {
         const stuId = e.target.getAttribute('data-id');
         const dateISO = e.target.getAttribute('data-date') || state.selectedDate;
@@ -2652,6 +2726,7 @@
   }
 
   function renderAll() {
+    invalidateOccurrenceCache();
     renderHeaderAndFilters();
     updateStatsOnly();
     renderReplacementQueue();
@@ -2665,7 +2740,7 @@
   }
 
   // =========================================================================
-  // Modals: Add / Edit Student (Start & End Time Only) & Replacements
+  // Modals: Add / Edit Student (With Time Guardrails) & Replacements
   // =========================================================================
   function populateGradeSelect(selectedGrade) {
     const select = document.getElementById('studentGradeSelect');
@@ -2759,7 +2834,7 @@
       const endVal = (card.querySelector('[data-monthly-end]')?.value || '').trim();
       if (dateVal || startVal || endVal) {
         const computedDur = (startVal && endVal)
-          ? `${computeDurationMinutesFromRange(startVal, endVal, '')}m`
+          ? `${computeDurationMinutesFromRange(startVal, endVal, '45m')}m`
           : '';
         collected.push({
           date: dateVal,
@@ -2864,13 +2939,33 @@
     const lessonDay = document.getElementById('studentDaySelect').value;
     const lessonTime = document.getElementById('studentTimeInput').value;
     const lessonEndTime = document.getElementById('studentEndTimeInput').value;
-    const computedDuration = (lessonTime && lessonEndTime)
-      ? `${computeDurationMinutesFromRange(lessonTime, lessonEndTime, '45m')}m`
-      : '45m';
     const notes = document.getElementById('studentNotesInput').value.trim();
 
     const editorYM = document.getElementById('monthlyScheduleMonthInput').value || getActiveMonthYearMonth();
     const collectedMonthSlots = collectMonthlyDateSlotsFromUI();
+
+    if (isMonthly) {
+      for (let i = 0; i < collectedMonthSlots.length; i++) {
+        const s = collectedMonthSlots[i];
+        const err = validateSameDayEndTime(s.startTime, s.endTime, `Date #${i + 1}`);
+        if (err) {
+          showToast(err);
+          return;
+        }
+      }
+    } else {
+      const err = validateSameDayEndTime(lessonTime, lessonEndTime, 'Lesson');
+      if (err) {
+        showToast(err);
+        return;
+      }
+    }
+
+    const computedDuration = (lessonTime && lessonEndTime)
+      ? `${computeDurationMinutesFromRange(lessonTime, lessonEndTime, '45m')}m`
+      : '45m';
+
+    invalidateOccurrenceCache();
 
     if (editId) {
       const stu = state.students.find((s) => s.id === editId);
@@ -2972,6 +3067,16 @@
 
       state.students.push(newStudent);
       showToast('Student added');
+    }
+
+    const checkDate = instanceDateISO || (isMonthly ? collectedMonthSlots[0]?.date : state.selectedDate);
+    const checkStart = isMonthly ? collectedMonthSlots[0]?.startTime : lessonTime;
+    const checkEnd = isMonthly ? collectedMonthSlots[0]?.endTime : lessonEndTime;
+    if (checkDate && checkStart) {
+      const overlaps = findSameDayOverlaps(checkDate, checkStart, checkEnd, editId || null);
+      if (overlaps.length > 0) {
+        setTimeout(() => showToast(`Overlap on ${formatShortDate(checkDate)}: ${overlaps[0]}`), 250);
+      }
     }
 
     scheduleSave();
@@ -3095,9 +3200,6 @@
     const date = document.getElementById('replacementDateInput').value;
     const time = document.getElementById('replacementTimeInput').value;
     const endTime = document.getElementById('replacementEndTimeInput').value;
-    const duration = (time && endTime)
-      ? `${computeDurationMinutesFromRange(time, endTime, stu.lessonDuration || '45m')}m`
-      : (stu.lessonDuration || '45m');
     const feeRaw = document.getElementById('replacementFeeInput').value;
     const fee = feeRaw !== '' ? Math.max(0, parseFloat(feeRaw) || 0) : '';
     const note = document.getElementById('replacementNoteInput').value.trim();
@@ -3106,6 +3208,16 @@
       showToast('Please pick replacement date & start time');
       return;
     }
+
+    const timeErr = validateSameDayEndTime(time, endTime, 'Replacement');
+    if (timeErr) {
+      showToast(timeErr);
+      return;
+    }
+
+    const duration = (time && endTime)
+      ? `${computeDurationMinutesFromRange(time, endTime, stu.lessonDuration || '45m')}m`
+      : (stu.lessonDuration || '45m');
 
     if (!state.replacements[stuId]) state.replacements[stuId] = [];
     state.replacements[stuId].push({
@@ -3121,13 +3233,14 @@
       annotation: ''
     });
 
+    const overlaps = findSameDayOverlaps(date, time, endTime, null);
     scheduleSave();
     renderStudentReplacementsInsideModal(stuId);
     renderAll();
-    showToast('Replacement class booked');
+    showToast(overlaps.length > 0 ? `Booked (overlaps ${overlaps[0]})` : 'Replacement class booked');
   }
 
-   // =========================================================================
+  // =========================================================================
   // Apple Pencil / Touch Lesson Notes Pad (with True Eraser)
   // =========================================================================
   function getCanvasContextAndSize() {
@@ -3550,6 +3663,7 @@
         if (Array.isArray(parsed.archivedYears)) {
           state.archivedYears = parsed.archivedYears;
         }
+        invalidateOccurrenceCache();
         await persistAllToDB();
         closeModal('toolsModal');
         renderAll();
@@ -3621,8 +3735,18 @@
   }
 
   // =========================================================================
-  // Theme & Event Wiring
+  // Theme, Service Worker & Event Wiring
   // =========================================================================
+  function registerServiceWorker() {
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service.js', { scope: './' }).catch((err) => {
+          console.warn('Service worker registration skipped:', err);
+        });
+      });
+    }
+  }
+
   function initTheme() {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'light') {
@@ -3671,7 +3795,6 @@
       renderAll();
     });
 
-    // Shared Month Slider in Top Header (Schedule & Fees)
     document.getElementById('headerPrevMonthBtn').addEventListener('click', () => {
       shiftActiveMonth(-1);
     });
@@ -3689,7 +3812,6 @@
       setActiveMonth(months[idx]);
     });
 
-    // Roster Month Slider
     document.getElementById('rosterPrevMonthBtn').addEventListener('click', () => {
       shiftActiveMonth(-1);
     });
@@ -3783,6 +3905,7 @@
           delete state.records[editId];
           delete state.replacements[editId];
           delete state.payments[editId];
+          invalidateOccurrenceCache();
           scheduleSave();
           closeModal('studentModal');
           renderAll();
@@ -3795,7 +3918,6 @@
 
     document.getElementById('replacementForm').addEventListener('submit', saveReplacementFromModal);
 
-    // Canvas Pointer Drawing & Eraser Events
     const canvas = document.getElementById('annotationCanvas');
     const getPoint = (e) => {
       const rect = canvas.getBoundingClientRect();
@@ -3891,7 +4013,6 @@
     document.getElementById('saveAnnotationBtn').addEventListener('click', saveAnnotationFromCanvas);
     document.getElementById('removeSavedAnnotationBtn').addEventListener('click', deleteSavedAnnotation);
 
-    // Backup, Monthly Export & Annual Rollover Modal
     document.getElementById('openToolsBtn').addEventListener('click', async () => {
       await updateStorageBadge();
       populateToolsModalYearControls();
@@ -3949,6 +4070,7 @@
           state.replacements = {};
           state.payments = {};
           state.gradeFees = [];
+          invalidateOccurrenceCache();
           await persistAllToDB();
           closeModal('toolsModal');
           renderAll();
@@ -3981,6 +4103,8 @@
   // =========================================================================
   // Initialize App
   // =========================================================================
+  registerServiceWorker();
+
   document.addEventListener('DOMContentLoaded', async () => {
     initTheme();
     applyAppTitle(state.appTitle);
