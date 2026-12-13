@@ -1,0 +1,12 @@
+{
+  "name": "Fortissimo Music Attendance",
+  "short_name": "Fortissimo",
+  "description": "Music lesson attendance, schedule, replacement classes, and monthly fee tracker.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#007AFF",
+  "orientation": "portrait-primary",
+  "icons": []
+}
