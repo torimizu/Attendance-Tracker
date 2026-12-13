@@ -1,16 +1,96 @@
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+/* =========================================================================
+   iOS-Inspired Stylesheet (style.css)
+   ========================================================================= */
+
+:root {
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
 }
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    padding-top: var(--safe-area-top);
+    padding-bottom: calc(6rem + var(--safe-area-bottom));
+    padding-left: var(--safe-area-left);
+    padding-right: var(--safe-area-right);
+    overscroll-behavior-y: contain;
+  }
 }
-input[type="date"]::-webkit-calendar-picker-indicator,
-input[type="time"]::-webkit-calendar-picker-indicator,
-input[type="month"]::-webkit-calendar-picker-indicator {
+
+/* Roster month slider & horizontal touch panning */
+#rosterMonthRangeSlider {
+  touch-action: pan-x;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+#rosterMonthRangeSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #007AFF;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+#rosterMonthRangeSlider::-webkit-slider-thumb:active {
+  transform: scale(1.12);
+}
+
+#rosterMonthRangeSlider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #007AFF;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
-.annotation-canvas {
+
+/* Prevent overflow in compact time & custom duration rows */
+#recurringTimingRow input[type="time"],
+#recurringTimingRow input[type="text"],
+#monthlyLessonDateInputs input[type="time"],
+#monthlyLessonDateInputs input[type="text"],
+#replacementForm input[type="time"],
+#replacementForm input[type="text"] {
+  min-width: 0;
+}
+
+/* Apple Pencil & touch drawing canvas */
+#annotationCanvas {
   touch-action: none;
-  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Modal sheet scrollbars on mobile/iPad */
+#studentModal > div,
+#replacementModal > div,
+#toolsModal > div {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Subtle focus ring consistency */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #007AFF;
+  outline-offset: 2px;
 }
