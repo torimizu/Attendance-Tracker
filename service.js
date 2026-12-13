@@ -1,5 +1,5 @@
 /* =========================================================================
-   Fortissimo Music Attendance — Service Worker (service.js)
+   Attendance Tracker — Service Worker (service.js)
    ========================================================================= */
 
 const CACHE_NAME = 'fortissimo-attendance-v1';
