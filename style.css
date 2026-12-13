@@ -78,10 +78,16 @@
   -webkit-user-select: none;
 }
 
-/* Prevent overflow in compact Start & End Time rows */
+/* Prevent overflow in compact Date & Start/End Time rows */
+#editLessonDateAndTimeGroup input[type="text"],
+#editLessonDateAndTimeGroup input[type="date"],
+#editLessonDateAndTimeGroup input[type="time"],
 #recurringTimingRow input[type="time"],
 #monthlyLessonDateInputs input[type="time"],
 #monthlyLessonDateInputs input[type="date"],
+#addLessonRecurringTimingRow input[type="time"],
+#addLessonDateInputs input[type="time"],
+#addLessonDateInputs input[type="date"],
 #replacementForm input[type="time"],
 #replacementForm input[type="date"] {
   min-width: 0;
@@ -97,6 +103,7 @@
 
 /* Modal sheet scrollbars on mobile/iPad */
 #studentModal > div,
+#addLessonModal > div,
 #replacementModal > div,
 #toolsModal > div {
   -webkit-overflow-scrolling: touch;
