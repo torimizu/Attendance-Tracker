@@ -293,6 +293,31 @@
     return `${year}-${month}-${day}`;
   }
 
+  function formatDateDDMMYYYY(isoStr) {
+    if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return '';
+    const [yyyy, mm, dd] = isoStr.split('-');
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  function parseDDMMYYYYToISO(dmyStr) {
+    const cleaned = String(dmyStr || '').trim();
+    const match = cleaned.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!match) return null;
+    const day = parseInt(match[1], 10);
+    const month = parseInt(match[2], 10);
+    const year = parseInt(match[3], 10);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const checkDate = new Date(year, month - 1, day);
+    if (
+      checkDate.getFullYear() !== year ||
+      checkDate.getMonth() !== month - 1 ||
+      checkDate.getDate() !== day
+    ) {
+      return null;
+    }
+    return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+
   function shiftDateISO(isoStr, deltaDays) {
     const dt = parseDateISO(isoStr);
     dt.setDate(dt.getDate() + deltaDays);
@@ -541,7 +566,7 @@
   }
 
   // =========================================================================
-  // Google Calendar-Style Recurring Series & Exceptions Engine (Cached)
+  // Recurring Series, Single-Event Deletion & Exceptions Engine (Cached)
   // =========================================================================
   function getGradeFeeEntry(gradeName) {
     if (!gradeName) return null;
@@ -658,11 +683,12 @@
 
     if (stu.scheduleMode === 'monthly_dates') {
       const schedules = stu.monthlySchedules || {};
+      const deletedDates = new Set(Array.isArray(stu.deletedMonthlyDates) ? stu.deletedMonthlyDates : []);
       Object.keys(schedules).forEach((ym) => {
         const arr = Array.isArray(schedules[ym]) ? schedules[ym] : [];
         arr.forEach((rawSlot) => {
           const norm = normalizeMonthSlotItem(rawSlot);
-          if (!norm.date) return;
+          if (!norm.date || deletedDates.has(norm.date)) return;
           if (norm.date >= rangeStartISO && norm.date <= rangeEndISO) {
             const startT = norm.startTime || stu.lessonTime || '';
             const durStr = norm.duration || '';
@@ -835,16 +861,77 @@
     return conflicts;
   }
 
+  function deleteSingleLessonEvent(studentId, dateISO) {
+    const stu = state.students.find((s) => s.id === studentId);
+    if (!stu || !dateISO) return;
+
+    invalidateOccurrenceCache();
+    const occ = getOccurrenceOnDate(stu, dateISO);
+    const origDate = occ?.originalDate || dateISO;
+
+    if (stu.scheduleMode === 'monthly_dates') {
+      if (!Array.isArray(stu.deletedMonthlyDates)) stu.deletedMonthlyDates = [];
+      if (!stu.deletedMonthlyDates.includes(origDate)) {
+        stu.deletedMonthlyDates.push(origDate);
+      }
+      if (!stu.deletedMonthlyDates.includes(dateISO)) {
+        stu.deletedMonthlyDates.push(dateISO);
+      }
+      if (stu.monthlySchedules && typeof stu.monthlySchedules === 'object') {
+        Object.keys(stu.monthlySchedules).forEach((ym) => {
+          stu.monthlySchedules[ym] = (stu.monthlySchedules[ym] || []).filter(
+            (item) => normalizeMonthSlotItem(item).date !== dateISO && normalizeMonthSlotItem(item).date !== origDate
+          );
+        });
+      }
+    } else {
+      const seriesList = normalizeSeriesList(stu);
+      let marked = false;
+      seriesList.forEach((ser) => {
+        if (!ser.exceptions) ser.exceptions = {};
+        if (ser.exceptions[origDate] || (getShortWeekday(origDate) === ser.lessonDay && (!ser.startDate || origDate >= ser.startDate) && (!ser.endDate || origDate <= ser.endDate))) {
+          ser.exceptions[origDate] = {
+            ...(ser.exceptions[origDate] || {}),
+            deleted: true
+          };
+          marked = true;
+        }
+        Object.keys(ser.exceptions).forEach((k) => {
+          const ex = ser.exceptions[k];
+          if (ex && !ex.deleted && (ex.movedDate === dateISO || k === dateISO)) {
+            ser.exceptions[k] = { ...ex, deleted: true };
+            marked = true;
+          }
+        });
+      });
+      if (!marked && seriesList.length > 0) {
+        const fallback = seriesList[seriesList.length - 1];
+        if (!fallback.exceptions) fallback.exceptions = {};
+        fallback.exceptions[origDate] = { deleted: true };
+      }
+      stu.seriesList = seriesList;
+    }
+
+    if (state.records?.[studentId]?.[dateISO]) {
+      delete state.records[studentId][dateISO];
+    }
+    if (origDate !== dateISO && state.records?.[studentId]?.[origDate]) {
+      delete state.records[studentId][origDate];
+    }
+  }
+
   function applyRecurringLessonChange(studentId, anchorDateISO, scope, updates) {
     const stu = state.students.find((s) => s.id === studentId);
     if (!stu) return;
 
     invalidateOccurrenceCache();
+    const occOnAnchor = getOccurrenceOnDate(stu, anchorDateISO);
+    const effectiveAnchorDate = occOnAnchor?.originalDate || anchorDateISO;
 
     const seriesList = normalizeSeriesList(stu);
     let targetSeries = seriesList.find((s) => {
-      const afterStart = !s.startDate || anchorDateISO >= s.startDate;
-      const beforeEnd = !s.endDate || anchorDateISO <= s.endDate;
+      const afterStart = !s.startDate || effectiveAnchorDate >= s.startDate;
+      const beforeEnd = !s.endDate || effectiveAnchorDate <= s.endDate;
       return afterStart && beforeEnd;
     }) || seriesList[seriesList.length - 1];
 
@@ -857,8 +944,8 @@
 
     if (scope === 'this_event') {
       if (!targetSeries.exceptions) targetSeries.exceptions = {};
-      const movedTargetDate = (updates.movedDate && updates.movedDate !== anchorDateISO) ? updates.movedDate : '';
-      targetSeries.exceptions[anchorDateISO] = {
+      const movedTargetDate = (updates.movedDate && updates.movedDate !== effectiveAnchorDate) ? updates.movedDate : '';
+      targetSeries.exceptions[effectiveAnchorDate] = {
         deleted: false,
         movedDate: movedTargetDate,
         time: newTime,
@@ -868,12 +955,11 @@
         notes: newNotes
       };
       stu.seriesList = seriesList;
-      if (movedTargetDate) {
-        state.selectedDate = movedTargetDate;
-        state.rosterMonth = getYearMonth(movedTargetDate);
-        state.rosterAllMonths = false;
-      }
-      showToast(`Updated "${anchorDateISO}" only${movedTargetDate ? ` → moved to ${movedTargetDate}` : ''}`);
+      const focusDate = movedTargetDate || anchorDateISO;
+      state.selectedDate = focusDate;
+      state.rosterMonth = getYearMonth(focusDate);
+      state.rosterAllMonths = false;
+      showToast(`Updated lesson on ${formatDateDDMMYYYY(focusDate)}`);
     } else {
       const dayBeforeAnchor = shiftDateISO(anchorDateISO, -1);
       const updatedList = [];
@@ -934,7 +1020,7 @@
       stu.lessonDuration = newDuration;
       stu.subject = newSubject;
       stu.notes = newNotes;
-      showToast(`Updated series from ${anchorDateISO} forward`);
+      showToast(`Updated series from ${formatDateDDMMYYYY(anchorDateISO)} forward`);
     }
   }
 
@@ -970,6 +1056,7 @@
         scheduleMode,
         isRecurring: scheduleMode !== 'monthly_dates',
         monthlySchedules,
+        deletedMonthlyDates: Array.isArray(stu.deletedMonthlyDates) ? stu.deletedMonthlyDates : [],
         seriesList,
         lessonDay: primarySeries?.lessonDay || stu.lessonDay || 'Sat',
         lessonTime: primarySeries?.lessonTime ?? (stu.lessonTime || ''),
@@ -1106,6 +1193,7 @@
         scheduleMode: 'recurring',
         isRecurring: true,
         monthlySchedules: {},
+        deletedMonthlyDates: [],
         seriesList: [{
           id: generateId(),
           startDate: `${yr}-01-01`,
@@ -1134,6 +1222,7 @@
         scheduleMode: 'recurring',
         isRecurring: true,
         monthlySchedules: {},
+        deletedMonthlyDates: [],
         seriesList: [{
           id: generateId(),
           startDate: `${yr}-01-01`,
@@ -1162,6 +1251,7 @@
         scheduleMode: 'recurring',
         isRecurring: true,
         monthlySchedules: {},
+        deletedMonthlyDates: [],
         seriesList: [{
           id: generateId(),
           startDate: `${yr}-01-01`,
@@ -1199,7 +1289,7 @@
     };
   }
 
-   // =========================================================================
+    // =========================================================================
   // Annual Rollover & Year Archive Engine
   // =========================================================================
   function checkNewYearRolloverPrompt() {
@@ -1250,7 +1340,7 @@
     return {
       app: 'Fortissimo Music Attendance',
       appTitle: state.appTitle,
-      version: 6,
+      version: 7,
       activeYear: state.activeYear,
       exportedYear: yr,
       archivedYears: state.archivedYears,
@@ -1857,7 +1947,7 @@
     document.getElementById('statMonthPaidLabel').textContent = `${monthLabelShort} PAID`;
   }
 
-   function renderReplacementQueue() {
+    function renderReplacementQueue() {
     const section = document.getElementById('replacementQueueSection');
     const items = [];
 
@@ -2032,7 +2122,7 @@
             </button>
 
             <button type="button" data-action="edit" data-id="${escapeHTML(stu.id)}" data-date="${escapeHTML(lessonDateISO)}"
-              title="Edit Student / Lesson"
+              title="Edit Lesson"
               class="p-2 rounded-xl text-slate-400 hover:text-iosBlue hover:bg-slate-100 dark:hover:bg-iosDarkElevated transition">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -2041,7 +2131,6 @@
           </div>
         </div>
 
-        <!-- Attendance Action Buttons: Present | Absent | Replace | Write Notes -->
         <div class="grid grid-cols-4 gap-1.5">
           <button type="button" data-action="present" data-id="${escapeHTML(stu.id)}" data-date="${escapeHTML(lessonDateISO)}"
             class="py-2 px-2 rounded-xl text-xs font-bold transition active:scale-95 ${
@@ -2334,7 +2423,7 @@
           allEntries.length === 0
             ? `<div class="bg-white dark:bg-iosDarkCard rounded-3xl p-8 text-center border border-slate-200/80 dark:border-zinc-800 space-y-1">
                 <div class="text-sm font-bold">No scheduled lessons in ${yr}</div>
-                <p class="text-xs text-slate-500 dark:text-zinc-400">Add a student or tap "+ Student" to schedule lessons.</p>
+                <p class="text-xs text-slate-500 dark:text-zinc-400">Add a student or tap "+ Lesson" to schedule lessons.</p>
               </div>`
             : `<div class="space-y-2.5">
                 ${allEntries.map((entry) => {
@@ -2740,7 +2829,8 @@
   }
 
   // =========================================================================
-  // Modals: Add / Edit Student (With Time Guardrails) & Replacements
+  // Modals: Edit Lesson (Single Grade, dd/mm/yyyy Date, Stacked Times,
+  // Single-Lesson Delete) & Add Lesson Modal (+ Lesson Button)
   // =========================================================================
   function populateGradeSelect(selectedGrade) {
     const select = document.getElementById('studentGradeSelect');
@@ -2762,27 +2852,10 @@
     }
   }
 
-  function syncScheduleModeUI() {
-    const mode = document.getElementById('studentScheduleModeSelect').value;
-    const isMonthly = mode === 'monthly_dates';
-    const scopeBox = document.getElementById('recurringScopeBox');
-    const isEditingExisting = Boolean(document.getElementById('editStudentId').value);
-    const hasInstanceDate = Boolean(document.getElementById('editInstanceDate').value);
-
-    document.getElementById('recurringDayFieldWrapper').classList.toggle('hidden', isMonthly);
-    document.getElementById('recurringTimingRow').classList.toggle('hidden', isMonthly);
-    document.getElementById('monthlyDatesEditorBox').classList.toggle('hidden', !isMonthly);
-
-    if (scopeBox) {
-      const showScope = isEditingExisting && hasInstanceDate && !isMonthly;
-      scopeBox.classList.toggle('hidden', !showScope);
-    }
-  }
-
-  function renderMonthlyDateSlots(yearMonth, slotsArray = []) {
-    const container = document.getElementById('monthlyLessonDateInputs');
-    const countEl = document.getElementById('monthlySlotCountDisplay');
-    const titleEl = document.getElementById('monthlyDatesEditorTitle');
+  function buildSlotRowsHTML(containerId, countId, titleId, yearMonth, slotsArray = [], attrPrefix = 'monthly') {
+    const container = document.getElementById(containerId);
+    const countEl = document.getElementById(countId);
+    const titleEl = document.getElementById(titleId);
 
     const safeYM = yearMonth || getActiveMonthYearMonth();
     const [y, m] = safeYM.split('-').map(Number);
@@ -2803,21 +2876,21 @@
     }
 
     container.innerHTML = existing.map((slot, idx) => `
-      <div class="p-2.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200/80 dark:border-zinc-700 space-y-2" data-monthly-slot-card>
+      <div class="p-2.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200/80 dark:border-zinc-700 space-y-2" data-${attrPrefix}-slot-card>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-extrabold text-iosBlue dark:text-blue-400">#${idx + 1}</span>
-          <input type="date" data-monthly-date min="${minDate}" max="${maxDate}" value="${escapeHTML(slot.date || '')}"
+          <input type="date" data-${attrPrefix}-date min="${minDate}" max="${maxDate}" value="${escapeHTML(slot.date || '')}"
             class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Start Time</label>
-            <input type="time" data-monthly-start value="${escapeHTML(slot.startTime || '')}"
+            <input type="time" data-${attrPrefix}-start value="${escapeHTML(slot.startTime || '')}"
               class="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-xs font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
           <div>
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">End Time</label>
-            <input type="time" data-monthly-end value="${escapeHTML(slot.endTime || '')}"
+            <input type="time" data-${attrPrefix}-end value="${escapeHTML(slot.endTime || '')}"
               class="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-xs font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
         </div>
@@ -2825,13 +2898,17 @@
     `).join('');
   }
 
-  function collectMonthlyDateSlotsFromUI() {
-    const cards = Array.from(document.querySelectorAll('#monthlyLessonDateInputs [data-monthly-slot-card]'));
+  function renderMonthlyDateSlots(yearMonth, slotsArray = []) {
+    buildSlotRowsHTML('monthlyLessonDateInputs', 'monthlySlotCountDisplay', 'monthlyDatesEditorTitle', yearMonth, slotsArray, 'monthly');
+  }
+
+  function collectSlotRowsFromContainer(containerSelector, attrPrefix = 'monthly') {
+    const cards = Array.from(document.querySelectorAll(`${containerSelector} [data-${attrPrefix}-slot-card]`));
     const collected = [];
     cards.forEach((card) => {
-      const dateVal = (card.querySelector('[data-monthly-date]')?.value || '').trim();
-      const startVal = (card.querySelector('[data-monthly-start]')?.value || '').trim();
-      const endVal = (card.querySelector('[data-monthly-end]')?.value || '').trim();
+      const dateVal = (card.querySelector(`[data-${attrPrefix}-date]`)?.value || '').trim();
+      const startVal = (card.querySelector(`[data-${attrPrefix}-start]`)?.value || '').trim();
+      const endVal = (card.querySelector(`[data-${attrPrefix}-end]`)?.value || '').trim();
       if (dateVal || startVal || endVal) {
         const computedDur = (startVal && endVal)
           ? `${computeDurationMinutesFromRange(startVal, endVal, '45m')}m`
@@ -2846,6 +2923,51 @@
       }
     });
     return collected;
+  }
+
+  function collectMonthlyDateSlotsFromUI() {
+    return collectSlotRowsFromContainer('#monthlyLessonDateInputs', 'monthly');
+  }
+
+  function isEditLessonInstanceMode() {
+    return Boolean(document.getElementById('editStudentId').value && document.getElementById('editInstanceDate').value);
+  }
+
+  function syncStudentModalLayout() {
+    const isEditLesson = isEditLessonInstanceMode();
+    const isEditingStudent = Boolean(document.getElementById('editStudentId').value) && !isEditLesson;
+    const mode = document.getElementById('studentScheduleModeSelect').value;
+    const isMonthly = mode === 'monthly_dates';
+
+    document.getElementById('recurringScopeBox').classList.toggle('hidden', !isEditLesson || isMonthly);
+    document.getElementById('studentSubjectFieldGroup').classList.toggle('hidden', isEditLesson);
+    document.getElementById('studentFeesRow').classList.toggle('hidden', isEditLesson);
+    document.getElementById('studentProfileScheduleGroup').classList.toggle('hidden', isEditLesson);
+    document.getElementById('editLessonDateAndTimeGroup').classList.toggle('hidden', !isEditLesson);
+
+    const subjectGradeRow = document.getElementById('subjectAndGradeRow');
+    subjectGradeRow.className = isEditLesson ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+
+    const gradeSelect = document.getElementById('studentGradeSelect');
+    const gradeInput = document.getElementById('studentGradeInput');
+    if (isEditLesson) {
+      gradeSelect.classList.add('hidden');
+      gradeInput.classList.remove('mt-1.5');
+      gradeInput.placeholder = 'e.g., Grade 1';
+    } else {
+      gradeSelect.classList.remove('hidden');
+      gradeInput.classList.add('mt-1.5');
+      gradeInput.placeholder = 'Or type grade (e.g., Grade 5)';
+    }
+
+    document.getElementById('studentNotesLabel').textContent = (isEditLesson || isEditingStudent) ? 'Lesson notes' : 'Student Notes';
+    document.getElementById('deleteStudentBtn').textContent = isEditLesson ? 'Delete Lesson' : 'Delete';
+
+    if (!isEditLesson) {
+      document.getElementById('recurringDayFieldWrapper').classList.toggle('hidden', isMonthly);
+      document.getElementById('recurringTimingRow').classList.toggle('hidden', isMonthly);
+      document.getElementById('monthlyDatesEditorBox').classList.toggle('hidden', !isMonthly);
+    }
   }
 
   function openStudentModal(studentId = null, instanceDateISO = null) {
@@ -2868,6 +2990,10 @@
       if (instanceDateISO) {
         document.getElementById('recurringScopeDateLabel').textContent = formatDateWithDay(instanceDateISO);
         document.getElementById('scopeFollowingEvents').checked = true;
+        document.getElementById('editLessonDateDisplayInput').value = formatDateDDMMYYYY(instanceDateISO);
+        document.getElementById('editLessonDatePicker').value = instanceDateISO;
+        document.getElementById('editLessonStartTimeInput').value = occ?.time ?? stu.lessonTime ?? '';
+        document.getElementById('editLessonEndTimeInput').value = occ?.endTime ?? stu.lessonEndTime ?? '';
       }
 
       document.getElementById('studentNameInput').value = stu.name || '';
@@ -2904,7 +3030,7 @@
       renderMonthlyDateSlots(activeYM, []);
     }
 
-    syncScheduleModeUI();
+    syncStudentModalLayout();
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     document.getElementById('studentNameInput').focus();
@@ -2927,8 +3053,90 @@
 
     const editId = document.getElementById('editStudentId').value;
     const instanceDateISO = document.getElementById('editInstanceDate').value;
-    const subject = document.getElementById('studentSubjectInput').value.trim() || 'Lesson';
+    const isEditLesson = Boolean(editId && instanceDateISO);
+
     const grade = (document.getElementById('studentGradeInput').value || document.getElementById('studentGradeSelect').value || '').trim();
+    const notes = document.getElementById('studentNotesInput').value.trim();
+
+    invalidateOccurrenceCache();
+
+    if (isEditLesson) {
+      const stu = state.students.find((s) => s.id === editId);
+      if (!stu) return;
+
+      const rawDmy = document.getElementById('editLessonDateDisplayInput').value.trim();
+      const pickerISO = document.getElementById('editLessonDatePicker').value;
+      const parsedDateISO = parseDDMMYYYYToISO(rawDmy) || pickerISO || instanceDateISO;
+      if (!parsedDateISO) {
+        showToast('Enter valid date in dd/mm/yyyy format');
+        return;
+      }
+
+      const lessonTime = document.getElementById('editLessonStartTimeInput').value;
+      const lessonEndTime = document.getElementById('editLessonEndTimeInput').value;
+      const timeErr = validateSameDayEndTime(lessonTime, lessonEndTime, 'Lesson');
+      if (timeErr) {
+        showToast(timeErr);
+        return;
+      }
+
+      const computedDuration = (lessonTime && lessonEndTime)
+        ? `${computeDurationMinutesFromRange(lessonTime, lessonEndTime, '45m')}m`
+        : '45m';
+      const newDay = getShortWeekday(parsedDateISO);
+
+      stu.name = name;
+      stu.grade = grade;
+
+      if (stu.scheduleMode === 'monthly_dates') {
+        const ym = getYearMonth(parsedDateISO);
+        if (!stu.monthlySchedules) stu.monthlySchedules = {};
+        const list = Array.isArray(stu.monthlySchedules[ym]) ? [...stu.monthlySchedules[ym]] : [];
+        const normList = list.map(normalizeMonthSlotItem);
+        const idx = normList.findIndex((item) => item.date === instanceDateISO);
+        const updatedSlot = {
+          date: parsedDateISO,
+          startTime: lessonTime,
+          endTime: lessonEndTime,
+          duration: computedDuration,
+          time: lessonTime
+        };
+        if (idx >= 0) normList[idx] = updatedSlot;
+        else normList.push(updatedSlot);
+        stu.monthlySchedules[ym] = normList;
+        stu.notes = notes;
+        state.selectedDate = parsedDateISO;
+        state.rosterMonth = ym;
+        state.rosterAllMonths = false;
+        showToast(`Updated lesson on ${formatDateDDMMYYYY(parsedDateISO)}`);
+      } else {
+        const scopeEl = document.querySelector('input[name="recurringEditScope"]:checked');
+        const scope = scopeEl ? scopeEl.value : 'following';
+        applyRecurringLessonChange(stu.id, instanceDateISO, scope, {
+          lessonDay: newDay,
+          lessonTime,
+          lessonEndTime,
+          lessonDuration: computedDuration,
+          subject: stu.subject,
+          notes,
+          movedDate: scope === 'this_event' ? parsedDateISO : ''
+        });
+      }
+
+      if (lessonTime) {
+        const overlaps = findSameDayOverlaps(parsedDateISO, lessonTime, lessonEndTime, stu.id);
+        if (overlaps.length > 0) {
+          setTimeout(() => showToast(`Overlap on ${formatDateDDMMYYYY(parsedDateISO)}: ${overlaps[0]}`), 250);
+        }
+      }
+
+      scheduleSave();
+      closeModal('studentModal');
+      renderAll();
+      return;
+    }
+
+    const subject = document.getElementById('studentSubjectInput').value.trim() || 'Lesson';
     const monthlyFeeRaw = document.getElementById('studentMonthlyFeeInput').value;
     const lessonFeeRaw = document.getElementById('studentLessonFeeInput').value;
     const monthlyFee = monthlyFeeRaw !== '' ? Math.max(0, parseFloat(monthlyFeeRaw) || 0) : '';
@@ -2939,7 +3147,6 @@
     const lessonDay = document.getElementById('studentDaySelect').value;
     const lessonTime = document.getElementById('studentTimeInput').value;
     const lessonEndTime = document.getElementById('studentEndTimeInput').value;
-    const notes = document.getElementById('studentNotesInput').value.trim();
 
     const editorYM = document.getElementById('monthlyScheduleMonthInput').value || getActiveMonthYearMonth();
     const collectedMonthSlots = collectMonthlyDateSlotsFromUI();
@@ -2965,8 +3172,6 @@
       ? `${computeDurationMinutesFromRange(lessonTime, lessonEndTime, '45m')}m`
       : '45m';
 
-    invalidateOccurrenceCache();
-
     if (editId) {
       const stu = state.students.find((s) => s.id === editId);
       if (!stu) return;
@@ -2984,29 +3189,11 @@
         if (!stu.monthlySchedules) stu.monthlySchedules = {};
         stu.monthlySchedules[editorYM] = collectedMonthSlots;
         const firstSlot = collectedMonthSlots[0];
-        if (firstSlot?.date) {
-          stu.lessonDay = getShortWeekday(firstSlot.date);
-        }
+        if (firstSlot?.date) stu.lessonDay = getShortWeekday(firstSlot.date);
         if (firstSlot?.startTime) stu.lessonTime = firstSlot.startTime;
         if (firstSlot?.endTime) stu.lessonEndTime = firstSlot.endTime;
         if (firstSlot?.duration) stu.lessonDuration = firstSlot.duration;
         showToast(`Saved ${collectedMonthSlots.length} specific date(s) for ${formatMonthReadable(editorYM)}`);
-      } else if (instanceDateISO) {
-        const scopeEl = document.querySelector('input[name="recurringEditScope"]:checked');
-        const scope = scopeEl ? scopeEl.value : 'following';
-        const movedDate = getShortWeekday(instanceDateISO) !== lessonDay
-          ? shiftDateISO(instanceDateISO, (WEEKDAY_ORDER.indexOf(lessonDay) - WEEKDAY_ORDER.indexOf(getShortWeekday(instanceDateISO)) + 7) % 7)
-          : instanceDateISO;
-
-        applyRecurringLessonChange(stu.id, instanceDateISO, scope, {
-          lessonDay,
-          lessonTime,
-          lessonEndTime,
-          lessonDuration: computedDuration,
-          subject,
-          notes,
-          movedDate: scope === 'this_event' ? movedDate : ''
-        });
       } else {
         stu.lessonDay = lessonDay;
         stu.lessonTime = lessonTime;
@@ -3044,6 +3231,7 @@
         scheduleMode,
         isRecurring: !isMonthly,
         monthlySchedules,
+        deletedMonthlyDates: [],
         seriesList: isMonthly
           ? []
           : [{
@@ -3069,18 +3257,157 @@
       showToast('Student added');
     }
 
-    const checkDate = instanceDateISO || (isMonthly ? collectedMonthSlots[0]?.date : state.selectedDate);
-    const checkStart = isMonthly ? collectedMonthSlots[0]?.startTime : lessonTime;
-    const checkEnd = isMonthly ? collectedMonthSlots[0]?.endTime : lessonEndTime;
-    if (checkDate && checkStart) {
-      const overlaps = findSameDayOverlaps(checkDate, checkStart, checkEnd, editId || null);
-      if (overlaps.length > 0) {
-        setTimeout(() => showToast(`Overlap on ${formatShortDate(checkDate)}: ${overlaps[0]}`), 250);
+    scheduleSave();
+    closeModal('studentModal');
+    renderAll();
+  }
+
+  // =========================================================================
+  // Add Lesson Modal (+ Lesson Button)
+  // =========================================================================
+  function syncAddLessonStudentInfo() {
+    const stuId = document.getElementById('addLessonStudentSelect').value;
+    const stu = state.students.find((s) => s.id === stuId);
+    const subjEl = document.getElementById('addLessonSubjectInfo');
+    const gradeEl = document.getElementById('addLessonGradeInfo');
+
+    if (!stu) {
+      subjEl.textContent = '—';
+      gradeEl.textContent = '—';
+      return;
+    }
+
+    subjEl.textContent = stu.subject || 'Lesson';
+    gradeEl.textContent = stu.grade || 'Not set';
+  }
+
+  function syncAddLessonScheduleUI() {
+    const mode = document.getElementById('addLessonScheduleModeSelect').value;
+    const isSelectDates = mode === 'monthly_dates';
+    document.getElementById('addLessonDayFieldWrapper').classList.toggle('hidden', isSelectDates);
+    document.getElementById('addLessonRecurringTimingRow').classList.toggle('hidden', isSelectDates);
+    document.getElementById('addLessonDatesEditorBox').classList.toggle('hidden', !isSelectDates);
+  }
+
+  function openAddLessonModal() {
+    if (state.students.length === 0) {
+      showToast('Add a student via "+ Student" first');
+      return;
+    }
+
+    const select = document.getElementById('addLessonStudentSelect');
+    select.innerHTML = state.students
+      .map((s) => `<option value="${escapeHTML(s.id)}">${escapeHTML(s.name)}</option>`)
+      .join('');
+
+    const firstStu = state.students[0];
+    select.value = firstStu.id;
+    syncAddLessonStudentInfo();
+
+    const activeYM = getActiveMonthYearMonth();
+    document.getElementById('addLessonScheduleModeSelect').value = 'recurring';
+    document.getElementById('addLessonDaySelect').value = firstStu.lessonDay || getShortWeekday(state.selectedDate);
+    document.getElementById('addLessonStartTimeInput').value = firstStu.lessonTime || '';
+    document.getElementById('addLessonEndTimeInput').value = firstStu.lessonEndTime || '';
+    document.getElementById('addLessonMonthInput').value = activeYM;
+    document.getElementById('addLessonNotesInput').value = '';
+
+    buildSlotRowsHTML(
+      'addLessonDateInputs',
+      'addLessonSlotCountDisplay',
+      'addLessonDatesTitle',
+      activeYM,
+      firstStu.monthlySchedules?.[activeYM] || [],
+      'addlesson'
+    );
+
+    syncAddLessonScheduleUI();
+    const modal = document.getElementById('addLessonModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function saveLessonFromAddModal(e) {
+    e.preventDefault();
+    const stuId = document.getElementById('addLessonStudentSelect').value;
+    const stu = state.students.find((s) => s.id === stuId);
+    if (!stu) {
+      showToast('Please select a student');
+      return;
+    }
+
+    const mode = document.getElementById('addLessonScheduleModeSelect').value;
+    const isSelectDates = mode === 'monthly_dates';
+    const lessonDay = document.getElementById('addLessonDaySelect').value;
+    const startTime = document.getElementById('addLessonStartTimeInput').value;
+    const endTime = document.getElementById('addLessonEndTimeInput').value;
+    const notes = document.getElementById('addLessonNotesInput').value.trim();
+    const editorYM = document.getElementById('addLessonMonthInput').value || getActiveMonthYearMonth();
+    const collectedSlots = collectSlotRowsFromContainer('#addLessonDateInputs', 'addlesson');
+
+    if (isSelectDates) {
+      for (let i = 0; i < collectedSlots.length; i++) {
+        const s = collectedSlots[i];
+        const err = validateSameDayEndTime(s.startTime, s.endTime, `Date #${i + 1}`);
+        if (err) {
+          showToast(err);
+          return;
+        }
+      }
+    } else {
+      const err = validateSameDayEndTime(startTime, endTime, 'Lesson');
+      if (err) {
+        showToast(err);
+        return;
       }
     }
 
+    invalidateOccurrenceCache();
+    stu.scheduleMode = mode;
+    stu.isRecurring = !isSelectDates;
+    if (notes) stu.notes = notes;
+
+    const computedDur = (startTime && endTime)
+      ? `${computeDurationMinutesFromRange(startTime, endTime, '45m')}m`
+      : (stu.lessonDuration || '45m');
+
+    if (isSelectDates) {
+      if (!stu.monthlySchedules) stu.monthlySchedules = {};
+      stu.monthlySchedules[editorYM] = collectedSlots;
+      stu.deletedMonthlyDates = (stu.deletedMonthlyDates || []).filter(
+        (d) => !collectedSlots.some((slot) => slot.date === d)
+      );
+      const firstSlot = collectedSlots[0];
+      if (firstSlot?.date) stu.lessonDay = getShortWeekday(firstSlot.date);
+      if (firstSlot?.startTime) stu.lessonTime = firstSlot.startTime;
+      if (firstSlot?.endTime) stu.lessonEndTime = firstSlot.endTime;
+      if (firstSlot?.duration) stu.lessonDuration = firstSlot.duration;
+      showToast(`Added ${collectedSlots.length} lesson date(s) for ${stu.name}`);
+    } else {
+      const yr = Number(state.viewingYear || new Date().getFullYear());
+      const seriesList = normalizeSeriesList(stu);
+      seriesList.push({
+        id: generateId(),
+        startDate: `${yr}-01-01`,
+        endDate: '',
+        lessonDay,
+        lessonTime: startTime,
+        lessonEndTime: endTime,
+        lessonDuration: computedDur,
+        subject: stu.subject || 'Lesson',
+        notes: notes || stu.notes || '',
+        exceptions: {}
+      });
+      stu.seriesList = seriesList;
+      stu.lessonDay = lessonDay;
+      stu.lessonTime = startTime;
+      stu.lessonEndTime = endTime;
+      stu.lessonDuration = computedDur;
+      showToast(`Added weekly ${getFullDayName(lessonDay).toLowerCase()} lessons for ${stu.name}`);
+    }
+
     scheduleSave();
-    closeModal('studentModal');
+    closeModal('addLessonModal');
     renderAll();
   }
 
@@ -3844,6 +4171,19 @@
     document.getElementById('openAddStudentBtn').addEventListener('click', () => openStudentModal(null, null));
     document.getElementById('studentForm').addEventListener('submit', saveStudentFromModal);
 
+    // Sync dd/mm/yyyy text field and ISO date picker inside Edit Lesson
+    const dmyInput = document.getElementById('editLessonDateDisplayInput');
+    const datePicker = document.getElementById('editLessonDatePicker');
+    dmyInput.addEventListener('input', () => {
+      const iso = parseDDMMYYYYToISO(dmyInput.value);
+      if (iso) datePicker.value = iso;
+    });
+    datePicker.addEventListener('change', () => {
+      if (datePicker.value) {
+        dmyInput.value = formatDateDDMMYYYY(datePicker.value);
+      }
+    });
+
     document.getElementById('studentGradeSelect').addEventListener('change', (e) => {
       const val = e.target.value;
       if (val) {
@@ -3855,7 +4195,7 @@
       }
     });
 
-    document.getElementById('studentScheduleModeSelect').addEventListener('change', syncScheduleModeUI);
+    document.getElementById('studentScheduleModeSelect').addEventListener('change', syncStudentModalLayout);
 
     document.getElementById('monthlyScheduleMonthInput').addEventListener('change', (e) => {
       const newYM = e.target.value || getActiveMonthYearMonth();
@@ -3894,8 +4234,26 @@
 
     document.getElementById('deleteStudentBtn').addEventListener('click', () => {
       const editId = document.getElementById('editStudentId').value;
+      const instanceDateISO = document.getElementById('editInstanceDate').value;
       const stu = state.students.find((s) => s.id === editId);
       if (!stu) return;
+
+      if (editId && instanceDateISO) {
+        openConfirm(
+          `Delete Lesson on ${formatDateDDMMYYYY(instanceDateISO)}?`,
+          `This removes only this lesson/event for ${stu.name}. The rest of the schedule and student profile remain intact.`,
+          () => {
+            deleteSingleLessonEvent(stu.id, instanceDateISO);
+            scheduleSave();
+            closeModal('studentModal');
+            renderAll();
+            showToast(`Deleted lesson on ${formatDateDDMMYYYY(instanceDateISO)}`);
+          },
+          'Delete Lesson',
+          true
+        );
+        return;
+      }
 
       openConfirm(
         `Delete ${stu.name}?`,
@@ -3914,6 +4272,54 @@
         'Delete',
         true
       );
+    });
+
+    // + Lesson Modal & Form Events
+    document.getElementById('openAddLessonBtn').addEventListener('click', openAddLessonModal);
+    document.getElementById('addLessonStudentSelect').addEventListener('change', syncAddLessonStudentInfo);
+    document.getElementById('addLessonScheduleModeSelect').addEventListener('change', syncAddLessonScheduleUI);
+    document.getElementById('addLessonForm').addEventListener('submit', saveLessonFromAddModal);
+
+    document.getElementById('addLessonMonthInput').addEventListener('change', (e) => {
+      const newYM = e.target.value || getActiveMonthYearMonth();
+      const stuId = document.getElementById('addLessonStudentSelect').value;
+      const stu = state.students.find((s) => s.id === stuId);
+      buildSlotRowsHTML(
+        'addLessonDateInputs',
+        'addLessonSlotCountDisplay',
+        'addLessonDatesTitle',
+        newYM,
+        stu?.monthlySchedules?.[newYM] || [],
+        'addlesson'
+      );
+    });
+
+    document.getElementById('addLessonAddDateBtn').addEventListener('click', () => {
+      const editorYM = document.getElementById('addLessonMonthInput').value || getActiveMonthYearMonth();
+      const currentSlots = collectSlotRowsFromContainer('#addLessonDateInputs', 'addlesson');
+      const allCardsCount = document.querySelectorAll('#addLessonDateInputs [data-addlesson-slot-card]').length;
+      while (currentSlots.length < allCardsCount) {
+        currentSlots.push({ date: '', startTime: '', endTime: '', duration: '', time: '' });
+      }
+      currentSlots.push({ date: '', startTime: '', endTime: '', duration: '', time: '' });
+      buildSlotRowsHTML('addLessonDateInputs', 'addLessonSlotCountDisplay', 'addLessonDatesTitle', editorYM, currentSlots, 'addlesson');
+    });
+
+    document.getElementById('addLessonRemoveDateBtn').addEventListener('click', () => {
+      const editorYM = document.getElementById('addLessonMonthInput').value || getActiveMonthYearMonth();
+      const allCards = Array.from(document.querySelectorAll('#addLessonDateInputs [data-addlesson-slot-card]'));
+      if (allCards.length <= 1) {
+        buildSlotRowsHTML('addLessonDateInputs', 'addLessonSlotCountDisplay', 'addLessonDatesTitle', editorYM, [{ date: '', startTime: '', endTime: '', duration: '', time: '' }], 'addlesson');
+        return;
+      }
+      const trimmed = allCards.slice(0, -1).map((card) => ({
+        date: (card.querySelector('[data-addlesson-date]')?.value || '').trim(),
+        startTime: (card.querySelector('[data-addlesson-start]')?.value || '').trim(),
+        endTime: (card.querySelector('[data-addlesson-end]')?.value || '').trim(),
+        duration: '',
+        time: (card.querySelector('[data-addlesson-start]')?.value || '').trim()
+      }));
+      buildSlotRowsHTML('addLessonDateInputs', 'addLessonSlotCountDisplay', 'addLessonDatesTitle', editorYM, trimmed, 'addlesson');
     });
 
     document.getElementById('replacementForm').addEventListener('submit', saveReplacementFromModal);
@@ -3975,9 +4381,9 @@
         annotationSession.mode = 'pen';
         annotationSession.color = btn.getAttribute('data-pen-color');
         document.querySelectorAll('#penColorGroup [data-pen-color]').forEach((b) => {
-          b.classList.remove('ring-2', 'ring-offset-2', 'ring-iosBlue', 'dark:ring-offset-iosDarkElevated');
+          b.classList.remove('ring-2', 'ring-offset-2', 'ring-iosBlue', 'dark:ring-offset-iosDarkCard');
         });
-        btn.classList.add('ring-2', 'ring-offset-2', 'ring-iosBlue', 'dark:ring-offset-iosDarkElevated');
+        btn.classList.add('ring-2', 'ring-offset-2', 'ring-iosBlue', 'dark:ring-offset-iosDarkCard');
         updateAnnotationToolButtonsUI();
       });
     });
@@ -4085,7 +4491,7 @@
       btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
     });
 
-    ['studentModal', 'replacementModal', 'annotationModal', 'toolsModal'].forEach((modalId) => {
+    ['studentModal', 'addLessonModal', 'replacementModal', 'annotationModal', 'toolsModal'].forEach((modalId) => {
       const overlay = document.getElementById(modalId);
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) closeModal(modalId);
@@ -4114,3 +4520,5 @@
     renderAll();
   });
 })();
+
+
