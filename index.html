@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Attendance" />
-  <title>Attendance</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fortissimo Music Attendance" />
+  <meta name="theme-color" content="#007AFF" />
+  <title>Fortissimo Music Attendance</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -15,19 +16,18 @@
       theme: {
         extend: {
           colors: {
-            iosBg: '#F2F2F7',
-            iosCard: '#FFFFFF',
-            iosDarkBg: '#000000',
-            iosDarkCard: '#1C1C1E',
-            iosDarkElevated: '#2C2C2E',
             iosBlue: '#007AFF',
             iosGreen: '#34C759',
             iosRed: '#FF3B30',
             iosOrange: '#FF9500',
-            iosPurple: '#AF52DE'
+            iosPurple: '#AF52DE',
+            iosBg: '#F2F2F7',
+            iosDarkBg: '#000000',
+            iosDarkCard: '#1C1C1E',
+            iosDarkElevated: '#2C2C2E'
           },
           fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"SF Pro Display"', 'Inter', 'system-ui', 'sans-serif']
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter"', 'system-ui', 'sans-serif']
           }
         }
       }
@@ -37,255 +37,303 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="bg-iosBg dark:bg-iosDarkBg text-slate-900 dark:text-white antialiased selection:bg-iosBlue/20">
-  <div id="app" class="min-h-screen pb-24">
-    <!-- Top Sticky Header -->
-    <header class="sticky top-0 z-30 glass-header border-b border-slate-200/70 dark:border-zinc-800/80">
-      <div class="max-w-3xl mx-auto px-4 pt-3 pb-3 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <div class="min-w-0 flex items-center gap-1.5">
-              <button
-                id="appTitleDisplayBtn"
-                type="button"
-                title="Tap to rename header"
-                class="group flex items-center gap-1.5 text-left rounded-lg px-1 -mx-1 py-0.5 hover:bg-slate-200/60 dark:hover:bg-zinc-800/70 transition min-w-0"
-              >
-                <h1 id="appTitleText" class="text-xl sm:text-2xl font-bold tracking-tight truncate">Attendance</h1>
-                <svg class="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 group-hover:text-iosBlue shrink-0 transition" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                </svg>
-              </button>
-              <input
-                id="appTitleInput"
-                type="text"
-                maxlength="40"
-                aria-label="Edit app header title"
-                class="hidden text-xl sm:text-2xl font-bold tracking-tight bg-white dark:bg-iosDarkElevated text-slate-900 dark:text-white border border-iosBlue rounded-lg px-2 py-0.5 w-44 sm:w-60 focus:outline-none focus:ring-2 focus:ring-iosBlue"
-              />
-              <span id="activeYearBadge" class="px-2 py-0.5 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold shrink-0"></span>
-            </div>
-          </div>
+  <div id="app" class="min-h-screen flex flex-col max-w-4xl mx-auto pb-24">
 
-          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode" class="p-2.5 rounded-xl bg-slate-200/70 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 transition active:scale-95">
-              <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-              </svg>
-              <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-              </svg>
-            </button>
+    <!-- Sticky iOS Header -->
+    <header class="sticky top-0 z-30 backdrop-blur-xl bg-white/85 dark:bg-iosDarkCard/85 border-b border-slate-200/70 dark:border-zinc-800/80 px-4 pt-3 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <button type="button" id="appTitleDisplayBtn" title="Tap to rename header title"
+            class="group flex items-center gap-1.5 min-w-0 text-left rounded-xl px-1.5 py-0.5 -ml-1.5 hover:bg-slate-100 dark:hover:bg-iosDarkElevated transition">
+            <h1 id="appTitleText" class="text-lg sm:text-xl font-bold tracking-tight truncate">Fortissimo Music Attendance</h1>
+            <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-iosBlue dark:group-hover:text-blue-400 shrink-0 transition" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+            </svg>
+          </button>
 
-            <button id="openToolsBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-200/70 dark:bg-iosDarkElevated text-slate-800 dark:text-zinc-100 text-xs sm:text-sm font-semibold hover:bg-slate-200 dark:hover:bg-zinc-700 transition active:scale-95">
-              Backup
-            </button>
+          <input id="appTitleInput" type="text" maxlength="60" aria-label="Edit app header title"
+            class="hidden flex-1 min-w-0 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-iosDarkElevated border border-iosBlue text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
 
-            <button id="openAddStudentBtn" type="button" class="px-3 py-2 rounded-xl bg-iosBlue text-white text-xs sm:text-sm font-semibold hover:bg-blue-600 transition active:scale-95 shadow-xs flex items-center gap-1">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-              <span>Student</span>
-            </button>
-          </div>
+          <span id="activeYearBadge" class="px-2 py-0.5 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold shrink-0"></span>
         </div>
 
-        <!-- View Switcher: Roster | Schedule | Fees -->
-        <div class="grid grid-cols-3 gap-1 bg-slate-200/80 dark:bg-iosDarkElevated p-1 rounded-xl" role="tablist" aria-label="View mode">
-          <button id="viewRosterBtn" type="button" role="tab" aria-selected="true" class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-xs">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="themeToggleBtn" aria-label="Toggle Dark Mode"
+            class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition">
+            <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
             </svg>
-            <span>Roster</span>
-          </button>
-          <button id="viewScheduleBtn" type="button" role="tab" aria-selected="false" class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-zinc-300">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
             </svg>
-            <span>Schedule</span>
           </button>
-          <button id="viewPaymentBtn" type="button" role="tab" aria-selected="false" class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-zinc-300">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            <span>Fees</span>
-          </button>
-        </div>
 
-        <!-- Date Navigation Bar (Used in Schedule & Fees tabs) -->
-        <div id="dateNavigationBar" class="hidden items-center justify-between gap-2 bg-white/80 dark:bg-iosDarkCard/90 rounded-2xl px-2.5 py-2 border border-slate-200/70 dark:border-zinc-800">
-          <div class="flex items-center gap-1">
-            <button id="prevDayBtn" type="button" aria-label="Previous day" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 active:scale-95 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-            <button id="todayBtn" type="button" class="px-2.5 py-1 rounded-lg bg-iosBlue/10 text-iosBlue dark:text-blue-400 text-xs font-semibold hover:bg-iosBlue/20 active:scale-95 transition">
-              Today
-            </button>
-            <button id="nextDayBtn" type="button" aria-label="Next day" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 active:scale-95 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          </div>
+          <button type="button" id="openToolsBtn"
+            class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs sm:text-sm font-semibold hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition">
+            Backup
+          </button>
 
-          <div class="flex items-center gap-2 min-w-0">
-            <span id="selectedDateReadable" class="text-xs sm:text-sm font-semibold truncate"></span>
-            <input id="datePickerInput" type="date" aria-label="Select date" class="text-xs font-medium bg-slate-100 dark:bg-iosDarkElevated text-slate-800 dark:text-zinc-100 rounded-xl px-2.5 py-1.5 border border-slate-200/80 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-          </div>
+          <button type="button" id="openAddStudentBtn"
+            class="px-3 py-2 rounded-xl bg-iosBlue text-white text-xs sm:text-sm font-semibold hover:bg-blue-600 active:scale-95 transition shadow-sm flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Student</span>
+          </button>
         </div>
       </div>
-    </header>
 
-    <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
-      <!-- New Year Rollover Banner -->
-      <section id="newYearBanner" class="hidden bg-gradient-to-r from-iosBlue to-indigo-600 text-white rounded-3xl p-4 shadow-sm space-y-2.5">
-        <div class="flex items-start justify-between gap-3">
-          <div class="space-y-1">
-            <div id="newYearBannerTitle" class="text-sm sm:text-base font-bold">New Year Rollover Ready</div>
-            <p id="newYearBannerDesc" class="text-xs text-white/90"></p>
-          </div>
-          <button id="bannerRolloverBtn" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-white text-iosBlue text-xs font-bold hover:bg-blue-50 active:scale-95 transition">
-            Backup & Start New Year
+      <!-- Segmented View Switcher: Roster | Schedule | Fees -->
+      <div class="mt-2.5 grid grid-cols-3 gap-1 bg-slate-100 dark:bg-iosDarkElevated p-1 rounded-xl" role="tablist" aria-label="View mode">
+        <button type="button" id="viewRosterBtn" role="tab" aria-selected="true"
+          class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white dark:bg-iosDarkCard text-slate-900 dark:text-white shadow-2xs">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span>Roster</span>
+        </button>
+
+        <button type="button" id="viewScheduleBtn" role="tab" aria-selected="false"
+          class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-zinc-300">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Schedule</span>
+        </button>
+
+        <button type="button" id="viewPaymentBtn" role="tab" aria-selected="false"
+          class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-zinc-300">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span>Fees</span>
+        </button>
+      </div>
+
+      <!-- Date Navigation Bar (Shown in Schedule & Fees views) -->
+      <div id="dateNavigationBar" class="hidden mt-2.5 items-center justify-between gap-2">
+        <button type="button" id="prevDayBtn" aria-label="Previous day"
+          class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-2 flex-1 justify-center">
+          <input id="datePickerInput" type="date" aria-label="Select date"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue cursor-pointer" />
+          <button type="button" id="todayBtn"
+            class="px-3 py-1.5 rounded-xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 active:scale-95 transition">
+            Today
           </button>
         </div>
-      </section>
 
-      <!-- Compact Summary Strip -->
+        <button type="button" id="nextDayBtn" aria-label="Next day"
+          class="p-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="selectedDateReadable" class="hidden mt-1 text-center text-xs font-medium text-slate-500 dark:text-zinc-400"></div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-4 pt-4 space-y-4">
+
+      <!-- New Year Rollover Banner -->
+      <div id="newYearBanner" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <div id="newYearBannerTitle" class="text-sm font-bold text-amber-800 dark:text-iosOrange">New Year Rollover Available</div>
+          <div id="newYearBannerDesc" class="text-xs text-amber-700 dark:text-amber-200/80">Archive last year's logs and start a clean new year while keeping your students.</div>
+        </div>
+        <button type="button" id="bannerRolloverBtn"
+          class="shrink-0 px-3.5 py-2 rounded-xl bg-iosOrange text-white text-xs font-bold hover:opacity-95 active:scale-95 transition">
+          Start New Year
+        </button>
+      </div>
+
+      <!-- Summary Stats Strip -->
       <section aria-label="Attendance summary" class="grid grid-cols-5 gap-2">
-        <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-2.5 border border-slate-200/60 dark:border-zinc-800 text-center">
+        <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-2.5 text-center shadow-2xs border border-slate-200/60 dark:border-zinc-800/80">
           <div id="statShown" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">0</div>
           <div id="statShownLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Shown</div>
         </div>
-        <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-2.5 border border-slate-200/60 dark:border-zinc-800 text-center">
+        <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-2.5 text-center shadow-2xs border border-slate-200/60 dark:border-zinc-800/80">
           <div id="statPresent" class="text-base sm:text-lg font-bold text-iosGreen">0</div>
           <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Present</div>
         </div>
-        <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-2.5 border border-slate-200/60 dark:border-zinc-800 text-center">
+        <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-2.5 text-center shadow-2xs border border-slate-200/60 dark:border-zinc-800/80">
           <div id="statAbsent" class="text-base sm:text-lg font-bold text-iosRed">0</div>
           <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Absent</div>
         </div>
-        <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-2.5 border border-slate-200/60 dark:border-zinc-800 text-center">
+        <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-2.5 text-center shadow-2xs border border-slate-200/60 dark:border-zinc-800/80">
           <div id="statMissedPool" class="text-base sm:text-lg font-bold text-iosOrange">0</div>
           <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Rep. Booked</div>
         </div>
-        <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-2.5 border border-slate-200/60 dark:border-zinc-800 text-center">
+        <div class="bg-white dark:bg-iosDarkCard rounded-2xl p-2.5 text-center shadow-2xs border border-slate-200/60 dark:border-zinc-800/80">
           <div id="statMonthlyFees" class="text-xs sm:text-sm font-bold text-iosPurple leading-tight pt-0.5">0/0</div>
           <div id="statMonthPaidLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-400 truncate">Month Paid</div>
         </div>
       </section>
 
-      <!-- Roster Search & Subject Filter (Day filter removed; timeline sorted by Month -> Week -> Day) -->
-      <section id="filterControlsSection" class="bg-white dark:bg-iosDarkCard rounded-3xl p-3.5 border border-slate-200/70 dark:border-zinc-800 space-y-3 shadow-2xs">
+      <!-- Search, Subject Filter & Roster Month Slider (Roster View Only) -->
+      <section id="filterControlsSection" class="bg-white dark:bg-iosDarkCard rounded-2xl p-3 border border-slate-200/70 dark:border-zinc-800 shadow-2xs space-y-3">
         <div class="flex flex-col sm:flex-row gap-2.5">
           <div class="relative flex-1">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
             </svg>
-            <input id="searchInput" type="search" placeholder="Search name, grade, month, week, day, or note..." class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            <input id="searchInput" type="search" placeholder="Search name, grade, week, day, or note..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm placeholder-slate-400 dark:placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
 
-          <select id="subjectFilterSelect" aria-label="Filter by subject" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-iosBlue">
+          <select id="subjectFilterSelect" aria-label="Filter by subject"
+            class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold text-slate-800 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-iosBlue">
             <option value="ALL">All Subjects</option>
           </select>
         </div>
+
+        <!-- Month Slider for Roster Timeline -->
+        <div id="rosterMonthSliderBar" class="flex items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-zinc-800">
+          <button type="button" id="rosterPrevMonthBtn" aria-label="Previous month"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition shrink-0">
+            ← Prev
+          </button>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-400">Month</span>
+              <span id="rosterMonthSliderLabel" class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate"></span>
+              <button type="button" id="rosterAllMonthsBtn"
+                class="text-[11px] font-bold text-iosBlue dark:text-blue-400 hover:underline shrink-0">
+                All Months
+              </button>
+            </div>
+            <input id="rosterMonthRangeSlider" type="range" min="0" max="11" step="1" value="0"
+              aria-label="Filter roster timeline by month"
+              class="w-full h-2 rounded-lg bg-slate-200 dark:bg-zinc-700 accent-iosBlue cursor-pointer block" />
+          </div>
+
+          <button type="button" id="rosterNextMonthBtn" aria-label="Next month"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 active:scale-95 transition shrink-0">
+            Next →
+          </button>
+        </div>
       </section>
 
-      <!-- Active Replacement Queue (Schedule Tab) -->
-      <section id="replacementQueueSection" class="hidden bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-iosOrange/40 dark:border-iosOrange/30 shadow-2xs space-y-2.5"></section>
+      <!-- Booked Replacements Queue -->
+      <section id="replacementQueueSection" class="hidden bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-iosOrange/35 dark:border-iosOrange/30 shadow-sm space-y-2.5"></section>
 
-      <!-- Roster List Container (Grouped by Month -> Week -> Monday..Sunday) -->
-      <section id="studentListContainer" class="space-y-5"></section>
+      <!-- Roster View: Filtered by Month Slider -> Scrolling by Week 1, Week 2... -> Mon..Sun -->
+      <section id="studentListContainer" class="space-y-6"></section>
 
-      <!-- Schedule View Container -->
+      <!-- Schedule View -->
       <section id="scheduleViewContainer" class="hidden space-y-3"></section>
 
-      <!-- Payment & Fee Management View Container -->
+      <!-- Fees View -->
       <section id="paymentViewContainer" class="hidden space-y-3"></section>
     </main>
   </div>
 
-  <!-- Add / Edit Student & Recurring Series Modal -->
-  <div id="studentModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4">
-    <div class="bg-white dark:bg-iosDarkCard w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-zinc-800 shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="px-5 pt-4 pb-3 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between shrink-0">
+  <!-- Toast Notification -->
+  <div id="toastBanner" role="status" aria-live="polite"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 px-4 py-2.5 rounded-full bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-lg flex items-center gap-2 max-w-[90vw]">
+    <span id="toastText">Saved</span>
+  </div>
+
+  <!-- Add / Edit Student Modal -->
+  <div id="studentModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg bg-white dark:bg-iosDarkCard rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200/70 dark:border-zinc-800 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
         <h2 id="studentModalTitle" class="text-lg font-bold">Add Student</h2>
-        <button type="button" data-close-modal="studentModal" class="p-1.5 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <button type="button" data-close-modal="studentModal" aria-label="Close"
+          class="p-1.5 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
 
-      <form id="studentForm" class="p-5 space-y-4 overflow-y-auto">
+      <form id="studentForm" class="space-y-4">
         <input type="hidden" id="editStudentId" />
         <input type="hidden" id="editInstanceDate" />
 
-        <!-- Google Calendar-style scope selector when editing a recurring lesson from a specific date -->
-        <div id="recurringScopeBox" class="hidden p-3.5 rounded-2xl bg-iosBlue/10 border border-iosBlue/30 space-y-2">
+        <!-- Google Calendar-Style Recurring Edit Scope -->
+        <div id="recurringScopeBox" class="hidden p-3 rounded-2xl bg-iosBlue/10 border border-iosBlue/30 space-y-2">
           <div class="text-xs font-bold text-iosBlue dark:text-blue-400">
-            Editing recurring lesson on <span id="recurringScopeDateLabel"></span>
+            Editing recurring lesson on <span id="recurringScopeDateLabel" class="underline"></span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 cursor-pointer">
-              <input type="radio" name="recurringEditScope" id="scopeThisEvent" value="this_event" class="mt-0.5 text-iosBlue" />
-              <div>
-                <div class="text-xs font-bold text-slate-900 dark:text-white">This event only</div>
-                <div class="text-[11px] text-slate-500 dark:text-zinc-400">Move or change just this date's lesson</div>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white dark:bg-iosDarkElevated border border-slate-200/80 dark:border-zinc-700 cursor-pointer">
+              <input type="radio" name="recurringEditScope" id="scopeThisEvent" value="this_event" class="mt-0.5 accent-iosBlue" />
+              <div class="text-xs">
+                <div class="font-bold text-slate-900 dark:text-white">This event only</div>
+                <div class="text-slate-500 dark:text-zinc-400">Move or change just this date's lesson</div>
               </div>
             </label>
-            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 cursor-pointer">
-              <input type="radio" name="recurringEditScope" id="scopeFollowingEvents" value="following" checked class="mt-0.5 text-iosBlue" />
-              <div>
-                <div class="text-xs font-bold text-slate-900 dark:text-white">This and following events</div>
-                <div class="text-[11px] text-slate-500 dark:text-zinc-400">Update series from this date forward</div>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white dark:bg-iosDarkElevated border border-slate-200/80 dark:border-zinc-700 cursor-pointer">
+              <input type="radio" name="recurringEditScope" id="scopeFollowingEvents" value="following" checked class="mt-0.5 accent-iosBlue" />
+              <div class="text-xs">
+                <div class="font-bold text-slate-900 dark:text-white">This and following events</div>
+                <div class="text-slate-500 dark:text-zinc-400">Update series from this date forward</div>
               </div>
             </label>
           </div>
         </div>
 
         <div>
-          <label for="studentNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Student Name *</label>
-          <input id="studentNameInput" type="text" required placeholder="e.g., Joo Yan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          <label for="studentNameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Student Name *</label>
+          <input id="studentNameInput" type="text" required placeholder="e.g., Joo Yan"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="studentSubjectInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Subject / Class</label>
-            <input id="studentSubjectInput" type="text" placeholder="e.g., Piano, Violin, Theory" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            <label for="studentSubjectInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Subject / Class</label>
+            <input id="studentSubjectInput" type="text" placeholder="e.g., Piano, Violin, Theory"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
 
           <div>
-            <label for="studentGradeSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Grade / Level</label>
-            <select id="studentGradeSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue mb-1.5"></select>
-            <input id="studentGradeInput" type="text" placeholder="Or type custom grade (e.g., Grade 5)" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="studentMonthlyFeeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Monthly Fee (RM)</label>
-            <input id="studentMonthlyFeeInput" type="number" min="0" step="0.5" placeholder="Auto from Grade or type RM" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-          </div>
-
-          <div>
-            <label for="studentLessonFeeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Per-Lesson Fee (RM)</label>
-            <input id="studentLessonFeeInput" type="number" min="0" step="0.5" placeholder="Optional single lesson RM" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            <label for="studentGradeSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Grade / Level</label>
+            <select id="studentGradeSelect"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue">
+              <option value="">-- Select Grade --</option>
+            </select>
+            <input id="studentGradeInput" type="text" placeholder="Or type custom grade (e.g., Grade 5)"
+              class="mt-1.5 w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="studentScheduleModeSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Schedule Type</label>
-            <select id="studentScheduleModeSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue">
-              <option value="recurring">Recurring Weekly (Google Calendar style)</option>
-              <option value="monthly_dates">Specific Dates (Unlimited / No Cap)</option>
+            <label for="studentMonthlyFeeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Monthly Fee (RM)</label>
+            <input id="studentMonthlyFeeInput" type="number" min="0" step="0.5" placeholder="Auto from Grade or type RM"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+          <div>
+            <label for="studentLessonFeeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Per-Lesson Fee (RM)</label>
+            <input id="studentLessonFeeInput" type="number" min="0" step="0.5" placeholder="Optional single lesson RM"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="studentScheduleModeSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Schedule Type</label>
+            <select id="studentScheduleModeSelect"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue">
+              <option value="recurring">Recurring Weekly (Google Calendar Series)</option>
+              <option value="monthly_dates">Specific Dates (Unlimited / No 4-Lesson Cap)</option>
             </select>
           </div>
 
           <div id="recurringDayFieldWrapper">
-            <label for="studentDaySelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Weekly Day</label>
-            <select id="studentDaySelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue">
+            <label for="studentDaySelect" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Weekly Day</label>
+            <select id="studentDaySelect"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue">
               <option value="Mon">Monday</option>
               <option value="Tue">Tuesday</option>
               <option value="Wed">Wednesday</option>
@@ -297,59 +345,73 @@
           </div>
         </div>
 
-        <!-- Specific Dates Editor (Unlimited slots, no 4-lesson limit) -->
-        <div id="monthlyDatesEditorBox" class="hidden p-3.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200 dark:border-zinc-700 space-y-2.5">
+        <!-- Specific Lesson Dates & Custom Time Ranges -->
+        <div id="monthlyDatesEditorBox" class="hidden p-3.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/80 dark:border-zinc-700 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <label id="monthlyDatesEditorTitle" for="monthlyScheduleMonthInput" class="text-xs font-bold text-slate-800 dark:text-zinc-100">
-              Specific Lesson Dates & Times (Unlimited)
+            <label id="monthlyDatesEditorTitle" for="monthlyScheduleMonthInput" class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
+              Specific Lesson Dates & Times
             </label>
-            <input id="monthlyScheduleMonthInput" type="month" class="px-2.5 py-1 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white" />
+            <input id="monthlyScheduleMonthInput" type="month"
+              class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
 
-          <div class="flex items-center justify-between gap-2 pt-0.5">
-            <span class="text-[11px] text-slate-500 dark:text-zinc-400">Any number of dates per month (no 4-lesson limit)</span>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500 dark:text-zinc-400">Any number of dates & custom times (e.g., 11.30pm - 12.00pm)</span>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" id="removeMonthlySlotBtn" aria-label="Remove last date slot" class="w-7 h-7 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 font-bold text-sm flex items-center justify-center hover:bg-slate-100 dark:hover:bg-zinc-800 active:scale-95 transition">−</button>
-              <span id="monthlySlotCountDisplay" class="min-w-[1.5rem] text-center text-xs font-bold text-slate-900 dark:text-white">1</span>
-              <button type="button" id="addMonthlySlotBtn" aria-label="Add date slot" class="w-7 h-7 rounded-lg bg-iosBlue text-white font-bold text-sm flex items-center justify-center hover:bg-blue-600 active:scale-95 transition">+</button>
+              <button type="button" id="removeMonthlySlotBtn" aria-label="Remove last date slot"
+                class="w-7 h-7 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-sm font-bold text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-700 active:scale-95 transition flex items-center justify-center">
+                −
+              </button>
+              <span id="monthlySlotCountDisplay" class="min-w-6 text-center text-xs font-extrabold text-slate-900 dark:text-white">1</span>
+              <button type="button" id="addMonthlySlotBtn" aria-label="Add another date slot"
+                class="w-7 h-7 rounded-lg bg-iosBlue text-white text-sm font-bold hover:bg-blue-600 active:scale-95 transition flex items-center justify-center">
+                +
+              </button>
             </div>
           </div>
 
           <div id="monthlyLessonDateInputs" class="space-y-2"></div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Recurring Start Time, End Time & Custom Duration (No preset dropdown) -->
+        <div id="recurringTimingRow" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label for="studentTimeInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Lesson Time</label>
-            <input id="studentTimeInput" type="time" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            <label for="studentTimeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Start Time</label>
+            <input id="studentTimeInput" type="time"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
 
           <div>
-            <label for="studentDurationSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Duration</label>
-            <select id="studentDurationSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue">
-              <option value="">Not specified</option>
-              <option value="30m">30 mins</option>
-              <option value="45m" selected>45 mins</option>
-              <option value="60m">60 mins</option>
-              <option value="90m">90 mins</option>
-            </select>
+            <label for="studentEndTimeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">End Time</label>
+            <input id="studentEndTimeInput" type="time"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+
+          <div>
+            <label for="studentDurationInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Custom Duration</label>
+            <input id="studentDurationInput" type="text" placeholder="e.g., 30m, 45m, 75m"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
         </div>
 
         <div>
-          <label for="studentNotesInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Student Notes</label>
-          <input id="studentNotesInput" type="text" placeholder="Optional repertoire, parent info, or reminders" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          <label for="studentNotesInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Student Notes</label>
+          <input id="studentNotesInput" type="text" placeholder="Optional repertoire, parent info, or reminders"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
         </div>
 
-        <div class="pt-2 flex items-center justify-between gap-2">
-          <button id="deleteStudentBtn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-iosRed/15 text-iosRed text-sm font-semibold hover:bg-iosRed/25 transition">
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" id="deleteStudentBtn"
+            class="hidden px-4 py-2.5 rounded-xl bg-iosRed/15 text-iosRed text-sm font-semibold hover:bg-iosRed/25 transition">
             Delete
           </button>
           <div class="flex items-center gap-2 ml-auto">
-            <button type="button" data-close-modal="studentModal" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-sm font-semibold">
+            <button type="button" data-close-modal="studentModal"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold">
               Cancel
             </button>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-iosBlue text-white text-sm font-semibold hover:bg-blue-600 active:scale-95 transition">
+            <button type="submit"
+              class="px-5 py-2.5 rounded-xl bg-iosBlue text-white text-sm font-semibold hover:bg-blue-600 transition">
               Save
             </button>
           </div>
@@ -358,186 +420,244 @@
     </div>
   </div>
 
-  <!-- Replacement / Move Exception Modal -->
-  <div id="replacementModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4">
-    <div class="bg-white dark:bg-iosDarkCard w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-zinc-800 shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="px-5 pt-4 pb-3 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between shrink-0">
+  <!-- Replacement Class Modal -->
+  <div id="replacementModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg bg-white dark:bg-iosDarkCard rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200/70 dark:border-zinc-800 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
         <div>
-          <h2 id="replacementModalTitle" class="text-lg font-bold">Replacement / Exception Class</h2>
+          <h2 id="replacementModalTitle" class="text-lg font-bold">Replacement Class</h2>
           <p id="replacementModalSubtitle" class="text-xs text-slate-500 dark:text-zinc-400"></p>
         </div>
-        <button type="button" data-close-modal="replacementModal" class="p-1.5 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <button type="button" data-close-modal="replacementModal" aria-label="Close"
+          class="p-1.5 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
 
-      <div class="p-5 space-y-4 overflow-y-auto">
-        <div id="replacementPoolSummary" class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs space-y-1"></div>
+      <div id="replacementPoolSummary" class="mb-4 p-3 rounded-2xl bg-iosOrange/10 border border-iosOrange/30 text-xs space-y-1"></div>
 
-        <form id="replacementForm" class="space-y-3 bg-slate-50 dark:bg-iosDarkElevated/60 p-3.5 rounded-2xl border border-slate-200/70 dark:border-zinc-800">
-          <input type="hidden" id="replacementStudentId" />
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Schedule Exception / Replacement Date</div>
+      <form id="replacementForm" class="space-y-3 pb-4 border-b border-slate-200/70 dark:border-zinc-800">
+        <input type="hidden" id="replacementStudentId" />
 
+        <div>
+          <label for="replacementMissedDateSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Lesson Date Being Replaced</label>
+          <select id="replacementMissedDateSelect"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="replacementMissedDateSelect" class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">Original Lesson Date</label>
-            <select id="replacementMissedDateSelect" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue"></select>
+            <label for="replacementDateInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Replacement Date *</label>
+            <input id="replacementDateInput" type="date" required
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label for="replacementDateInput" class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">New Date *</label>
-              <input id="replacementDateInput" type="date" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-            </div>
-            <div>
-              <label for="replacementTimeInput" class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">New Time *</label>
-              <input id="replacementTimeInput" type="time" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label for="replacementDurationSelect" class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">Duration</label>
-              <select id="replacementDurationSelect" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue">
-                <option value="30m">30 mins</option>
-                <option value="45m" selected>45 mins</option>
-                <option value="60m">60 mins</option>
-                <option value="90m">90 mins</option>
-              </select>
-            </div>
-            <div>
-              <label for="replacementFeeInput" class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">Fee (RM, optional)</label>
-              <input id="replacementFeeInput" type="number" min="0" step="0.5" placeholder="e.g., 55" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-            </div>
-          </div>
-
           <div>
-            <label for="replacementNoteInput" class="block text-xs font-semibold text-slate-600 dark:text-zinc-300 mb-1">Note</label>
-            <input id="replacementNoteInput" type="text" placeholder="e.g., Moved due to school event" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            <label for="replacementTimeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Start Time *</label>
+            <input id="replacementTimeInput" type="time" required
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
+        </div>
 
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-iosOrange text-white text-sm font-bold hover:opacity-95 active:scale-[0.99] transition">
-            Save Replacement / Moved Date
-          </button>
-        </form>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="replacementEndTimeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">End Time</label>
+            <input id="replacementEndTimeInput" type="time"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+          <div>
+            <label for="replacementDurationInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Custom Duration</label>
+            <input id="replacementDurationInput" type="text" placeholder="e.g., 30m, 45m, 60m"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+        </div>
 
-        <div id="studentReplacementsList" class="space-y-2"></div>
-      </div>
+        <div>
+          <label for="replacementFeeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Replacement Fee (RM)</label>
+          <input id="replacementFeeInput" type="number" min="0" step="0.5" placeholder="Optional RM fee"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+        </div>
+
+        <div>
+          <label for="replacementNoteInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Replacement Note</label>
+          <input id="replacementNoteInput" type="text" placeholder="e.g., Makeup for missed Saturday class"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+        </div>
+
+        <button type="submit"
+          class="w-full py-2.5 rounded-xl bg-iosOrange text-white text-sm font-bold hover:opacity-95 active:scale-[0.99] transition">
+          + Book Replacement Class
+        </button>
+      </form>
+
+      <div id="studentReplacementsList" class="mt-4 space-y-2.5"></div>
     </div>
   </div>
 
-  <!-- Large Apple Pencil / Touch Lesson Notes Writing Pad Modal -->
-  <div id="annotationModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4">
-    <div class="bg-white dark:bg-iosDarkCard w-full max-w-4xl h-[92vh] sm:h-[86vh] rounded-3xl border border-slate-200 dark:border-zinc-800 shadow-2xl overflow-hidden flex flex-col">
-      <div class="px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+  <!-- Apple Pencil / Touch Lesson Notes Pad Modal -->
+  <div id="annotationModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-xs p-2 sm:p-4">
+    <div class="w-full max-w-4xl h-[92vh] sm:h-[88vh] bg-white dark:bg-iosDarkCard rounded-3xl p-4 sm:p-5 shadow-2xl border border-slate-200/70 dark:border-zinc-800 flex flex-col">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/70 dark:border-zinc-800">
         <div class="min-w-0">
           <h2 id="annotationModalTitle" class="text-base sm:text-lg font-bold truncate">Lesson Notes</h2>
           <p id="annotationModalSubtitle" class="text-xs text-slate-500 dark:text-zinc-400 truncate"></p>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="removeSavedAnnotationBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-iosRed/15 text-iosRed text-xs font-bold hover:bg-iosRed/25 transition">
-            Delete Page
-          </button>
-          <button type="button" data-close-modal="annotationModal" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 text-xs font-semibold">
-            Close
-          </button>
-          <button id="saveAnnotationBtn" type="button" class="px-4 py-1.5 rounded-xl bg-iosBlue text-white text-xs sm:text-sm font-bold hover:bg-blue-600 active:scale-95 transition">
-            Save Notes
-          </button>
-        </div>
+        <button type="button" data-close-modal="annotationModal" aria-label="Close notes pad"
+          class="p-2 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
-      <div class="px-4 py-2.5 bg-slate-50 dark:bg-iosDarkElevated/70 border-b border-slate-200/70 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div id="penColorGroup" class="flex items-center gap-2">
-          <button type="button" data-pen-color="#1E293B" aria-label="Dark ink" class="w-7 h-7 rounded-full bg-slate-900 ring-2 ring-offset-2 ring-iosBlue dark:ring-offset-iosDarkElevated"></button>
-          <button type="button" data-pen-color="#007AFF" aria-label="Blue ink" class="w-7 h-7 rounded-full bg-iosBlue"></button>
-          <button type="button" data-pen-color="#FF3B30" aria-label="Red ink" class="w-7 h-7 rounded-full bg-iosRed"></button>
-          <button type="button" data-pen-color="#34C759" aria-label="Green ink" class="w-7 h-7 rounded-full bg-iosGreen"></button>
+      <!-- Drawing & Eraser Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+        <div class="flex items-center gap-1.5" id="penColorGroup">
+          <button type="button" data-pen-color="#1E293B" aria-label="Charcoal ink"
+            class="w-7 h-7 rounded-full bg-slate-800 ring-2 ring-offset-2 ring-iosBlue dark:ring-offset-iosDarkElevated transition"></button>
+          <button type="button" data-pen-color="#007AFF" aria-label="Blue ink"
+            class="w-7 h-7 rounded-full bg-iosBlue transition"></button>
+          <button type="button" data-pen-color="#FF3B30" aria-label="Red ink"
+            class="w-7 h-7 rounded-full bg-iosRed transition"></button>
+          <button type="button" data-pen-color="#34C759" aria-label="Green ink"
+            class="w-7 h-7 rounded-full bg-iosGreen transition"></button>
         </div>
 
-        <div id="penModeGroup" class="flex items-center gap-1.5">
-          <button type="button" data-tool-mode="pen" data-pen-size="1.4" data-pen-alpha="0.95" class="px-2.5 py-1.5 rounded-lg bg-slate-200/70 dark:bg-zinc-700 text-xs font-semibold">Fine</button>
-          <button type="button" data-tool-mode="pen" data-pen-size="2.2" data-pen-alpha="1" class="px-2.5 py-1.5 rounded-lg bg-iosBlue text-white text-xs font-semibold">Pen</button>
-          <button type="button" data-tool-mode="pen" data-pen-size="4.2" data-pen-alpha="1" class="px-2.5 py-1.5 rounded-lg bg-slate-200/70 dark:bg-zinc-700 text-xs font-semibold">Bold</button>
-          <button type="button" data-tool-mode="eraser" data-eraser-size="24" class="px-2.5 py-1.5 rounded-lg bg-slate-200/70 dark:bg-zinc-700 text-xs font-semibold flex items-center gap-1">
+        <div class="flex items-center gap-1 bg-slate-100 dark:bg-iosDarkElevated p-1 rounded-xl" id="penModeGroup">
+          <button type="button" data-tool-mode="pen" data-pen-size="1.8" data-pen-alpha="1"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-iosBlue text-white transition">Fine</button>
+          <button type="button" data-tool-mode="pen" data-pen-size="3.6" data-pen-alpha="1"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 transition">Medium</button>
+          <button type="button" data-tool-mode="pen" data-pen-size="14" data-pen-alpha="0.32"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 transition">Marker</button>
+          <button type="button" data-tool-mode="eraser" data-eraser-size="22"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 transition flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-8.5 8.5a2.121 2.121 0 01-3 0L4 12m15-5l-3-3-8.5 8.5M7 21h13" />
+            </svg>
             <span>Eraser</span>
           </button>
         </div>
 
         <div class="flex items-center gap-1.5">
-          <button id="undoStrokeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-200/80 dark:bg-zinc-700 text-xs font-semibold">Undo</button>
-          <button id="clearCanvasBtn" type="button" class="px-3 py-1.5 rounded-lg bg-iosRed/15 text-iosRed text-xs font-semibold">Clear</button>
+          <button type="button" id="undoStrokeBtn"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
+            Undo
+          </button>
+          <button type="button" id="clearCanvasBtn"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
+            Clear Page
+          </button>
         </div>
       </div>
 
-      <div class="flex-1 p-3 sm:p-4 bg-slate-200/60 dark:bg-black/60 overflow-hidden flex">
-        <div class="w-full h-full rounded-2xl overflow-hidden shadow-inner border border-slate-300/80 dark:border-zinc-700 bg-[#FFFDF9] relative">
-          <canvas id="annotationCanvas" class="w-full h-full block touch-none cursor-crosshair"></canvas>
+      <!-- Large Writing Canvas -->
+      <div class="flex-1 min-h-0 rounded-2xl overflow-hidden border border-slate-300 dark:border-zinc-700 bg-[#FFFDF9] relative shadow-inner">
+        <canvas id="annotationCanvas" class="w-full h-full block touch-none cursor-crosshair"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-3">
+        <button type="button" id="removeSavedAnnotationBtn"
+          class="hidden px-3.5 py-2.5 rounded-xl bg-iosRed/15 text-iosRed text-xs sm:text-sm font-semibold hover:bg-iosRed/25 transition">
+          Delete Notes
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" data-close-modal="annotationModal"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs sm:text-sm font-semibold">
+            Cancel
+          </button>
+          <button type="button" id="saveAnnotationBtn"
+            class="px-5 py-2.5 rounded-xl bg-iosBlue text-white text-xs sm:text-sm font-bold hover:bg-blue-600 transition">
+            Save Notes
+          </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Backup, Export, Annual Rollover & Storage Modal -->
-  <div id="toolsModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4">
-    <div class="bg-white dark:bg-iosDarkCard w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-zinc-800 shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
-      <div class="px-5 pt-4 pb-3 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-between shrink-0">
+  <!-- Backup, Annual Rollover & Data Tools Modal -->
+  <div id="toolsModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-white dark:bg-iosDarkCard rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200/70 dark:border-zinc-800 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-bold">Backup, Year Rollover & Export</h2>
+          <h2 class="text-lg font-bold">Backup & Year Archive</h2>
           <p id="dbStatusSummary" class="text-[11px] font-medium text-slate-500 dark:text-zinc-400">IndexedDB Active</p>
         </div>
-        <button type="button" data-close-modal="toolsModal" class="p-1.5 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <button type="button" data-close-modal="toolsModal" aria-label="Close"
+          class="p-1.5 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
 
-      <div class="p-5 space-y-3 overflow-y-auto">
-        <div class="p-3.5 rounded-2xl bg-iosPurple/10 border border-iosPurple/25 space-y-2">
-          <div class="text-xs font-bold uppercase tracking-wider text-iosPurple">Monthly Attendance & Fee Report</div>
-          <p id="monthlyExportMonthLabel" class="text-xs text-slate-600 dark:text-zinc-300"></p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            <button id="exportMonthlyAttendanceFeesBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-iosGreen text-white text-xs sm:text-sm font-bold hover:opacity-95 active:scale-[0.99] transition">
-              <span id="exportMonthBtnText">Export Month CSV</span>
-            </button>
-            <button id="copyMonthlyFeesSummaryBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-iosPurple text-white text-xs sm:text-sm font-bold hover:opacity-95 active:scale-[0.99] transition">
-              Copy Month Summary
-            </button>
+      <!-- Annual Rollover & Year Archive Manager -->
+      <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-iosOrange">Annual Rollover & Year View</div>
+            <p class="text-[11px] text-slate-600 dark:text-zinc-300 mt-0.5">
+              Keep all students, grades & fees, export a full backup, and start a fresh year with zeroed attendance & payments.
+            </p>
           </div>
         </div>
 
-        <div class="p-3.5 rounded-2xl bg-iosBlue/10 border border-iosBlue/25 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-iosBlue dark:text-blue-400">Yearly Records & New Year Reset</span>
-            <select id="yearSwitchSelect" aria-label="Switch active or archived year" class="px-2.5 py-1 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-bold"></select>
-          </div>
-          <button id="startNewYearBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-iosBlue text-white text-xs sm:text-sm font-bold hover:bg-blue-600 active:scale-[0.99] transition">
-            <span id="startNewYearBtnLabel">Backup & Start New Year</span>
+        <div>
+          <label for="yearSwitchSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1">Viewing Year</label>
+          <select id="yearSwitchSelect"
+            class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkElevated border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-iosBlue"></select>
+        </div>
+
+        <button type="button" id="startNewYearBtn"
+          class="w-full py-2.5 px-3 rounded-xl bg-iosOrange text-white text-xs font-bold hover:opacity-95 active:scale-[0.99] transition">
+          <span id="startNewYearBtnLabel">Backup & Start Fresh New Year</span>
+        </button>
+
+        <div id="archivedYearsList" class="space-y-1.5 pt-1"></div>
+      </div>
+
+      <!-- Monthly Attendance & Fees Export -->
+      <div class="p-3.5 rounded-2xl bg-iosPurple/10 border border-iosPurple/25 space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-iosPurple">Monthly Attendance & Fees Report</div>
+        <p id="monthlyExportMonthLabel" class="text-[11px] text-slate-600 dark:text-zinc-300"></p>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" id="exportMonthlyAttendanceFeesBtn"
+            class="py-2 px-3 rounded-xl bg-iosPurple text-white text-xs font-bold hover:opacity-95 transition">
+            <span id="exportMonthBtnText">Export Month CSV</span>
           </button>
-          <div id="archivedYearsList" class="space-y-1.5 pt-1"></div>
+          <button type="button" id="copyMonthlyFeesSummaryBtn"
+            class="py-2 px-3 rounded-xl bg-white dark:bg-iosDarkElevated border border-iosPurple/30 text-iosPurple text-xs font-bold hover:bg-iosPurple/10 transition">
+            Copy Month Summary
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <button type="button" id="copyWhatsappBtn"
+          class="w-full py-3 px-4 rounded-2xl bg-iosGreen/15 text-emerald-700 dark:text-iosGreen font-semibold text-sm flex items-center justify-center gap-2 hover:bg-iosGreen/25 transition">
+          <span>Copy Day Summary for WhatsApp</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="exportCsvBtn"
+            class="py-3 px-3 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated font-semibold text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
+            Export Year CSV
+          </button>
+          <button type="button" id="exportJsonBtn"
+            class="py-3 px-3 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated font-semibold text-xs sm:text-sm hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
+            Export JSON Backup
+          </button>
         </div>
 
-        <button id="copyWhatsappBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-iosGreen/15 text-emerald-700 dark:text-iosGreen font-semibold text-sm flex items-center justify-center gap-2 hover:bg-iosGreen/25 transition">
-          <span>Copy Daily WhatsApp Summary</span>
-        </button>
-
-        <button id="exportCsvBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated font-semibold text-sm flex items-center justify-center gap-2 hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
-          <span>Export Full Year CSV (Spreadsheet)</span>
-        </button>
-
-        <button id="exportJsonBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated font-semibold text-sm flex items-center justify-center gap-2 hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
-          <span>Export JSON Backup (Transfer / Archive)</span>
-        </button>
-
-        <label class="w-full py-3 px-4 rounded-2xl bg-slate-100 dark:bg-iosDarkElevated font-semibold text-sm flex items-center justify-center gap-2 hover:bg-slate-200 dark:hover:bg-zinc-700 transition cursor-pointer">
-          <span>Import JSON Backup</span>
+        <label class="w-full py-3 px-4 rounded-2xl bg-iosBlue/15 text-iosBlue dark:text-blue-400 font-semibold text-sm flex items-center justify-center gap-2 hover:bg-iosBlue/25 transition cursor-pointer">
+          <span>Restore JSON Backup</span>
           <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
         </label>
 
-        <div class="pt-2 border-t border-slate-100 dark:border-zinc-800">
-          <button id="clearAllDataBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-iosRed/15 text-iosRed font-semibold text-sm hover:bg-iosRed/25 transition">
+        <div class="pt-2 border-t border-slate-200/70 dark:border-zinc-800">
+          <button type="button" id="clearAllDataBtn"
+            class="w-full py-2.5 px-4 rounded-2xl bg-iosRed/15 text-iosRed font-semibold text-xs sm:text-sm hover:bg-iosRed/25 transition">
             Clear All Data
           </button>
         </div>
@@ -546,27 +666,25 @@
   </div>
 
   <!-- Confirmation Dialog -->
-  <div id="confirmDialog" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-    <div class="bg-white dark:bg-iosDarkCard w-full max-w-sm rounded-3xl p-5 border border-slate-200 dark:border-zinc-800 shadow-2xl space-y-4">
-      <div class="space-y-1.5 text-center">
+  <div id="confirmDialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-iosDarkCard rounded-3xl p-5 shadow-2xl border border-slate-200/70 dark:border-zinc-800 space-y-4">
+      <div class="space-y-1.5">
         <h3 id="confirmTitle" class="text-base font-bold">Confirm Action</h3>
-        <p id="confirmMessage" class="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed"></p>
+        <p id="confirmMessage" class="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 leading-relaxed"></p>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
-        <button id="confirmCancelBtn" type="button" class="py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated font-semibold text-sm">Cancel</button>
-        <button id="confirmAcceptBtn" type="button" class="py-2.5 rounded-xl bg-iosRed text-white font-semibold text-sm">Confirm</button>
+        <button type="button" id="confirmCancelBtn"
+          class="py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated font-semibold text-sm">
+          Cancel
+        </button>
+        <button type="button" id="confirmAcceptBtn"
+          class="py-2.5 rounded-xl bg-iosRed text-white font-semibold text-sm">
+          Confirm
+        </button>
       </div>
-    </div>
-  </div>
-
-  <!-- Toast Banner -->
-  <div id="toastBanner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-opacity duration-200">
-    <div class="px-4 py-2.5 rounded-full bg-slate-900/95 dark:bg-zinc-100 text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-lg whitespace-nowrap">
-      <span id="toastText">Saved</span>
     </div>
   </div>
 
   <script src="app.js"></script>
 </body>
 </html>
-
