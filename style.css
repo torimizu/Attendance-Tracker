@@ -1,5 +1,5 @@
 /* =========================================================================
-   Music Attendance — iOS-Inspired Stylesheet (style.css)
+   Fortissimo Music Attendance — iOS-Inspired Stylesheet (style.css)
    ========================================================================= */
 
 :root {
@@ -23,6 +23,11 @@
     padding-right: var(--safe-area-right);
     overscroll-behavior-y: contain;
   }
+}
+
+/* Isolate individual lesson cards for fast incremental updates */
+#studentListContainer > div article[data-student-id] {
+  contain: layout style;
 }
 
 /* Month Range Sliders (Header for Schedule & Fees + Roster) */
