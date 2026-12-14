@@ -1133,6 +1133,7 @@
                       <span class="px-2 py-0.5 rounded-lg bg-iosBlue/12 text-iosBlue dark:text-blue-400 text-xs font-semibold">${App.escapeHTML(stu.subject || 'Lesson')}</span>
                       ${stu.grade ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-xs font-bold">${App.escapeHTML(stu.grade)}</span>` : ''}
                       <span class="px-2 py-0.5 rounded-lg bg-iosPurple/15 text-iosPurple text-xs font-extrabold">${App.escapeHTML(App.formatRM(fee))}/mo</span>${gradeAutoHint}
+                      ${Number(stu.lessonFee) > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-iosOrange/15 text-iosOrange text-xs font-bold">${App.escapeHTML(App.formatRM(Number(stu.lessonFee)))}/lesson</span>` : ''}
                     </div>
                     <div class="text-xs ${info.paid ? 'text-emerald-600 dark:text-iosGreen font-semibold' : 'text-slate-500 dark:text-zinc-400'}">
                       ${info.paid ? `Paid for ${App.escapeHTML(monthTitle)}${info.paidDate ? ` on ${App.escapeHTML(App.formatDateWithDay(info.paidDate))}` : ''}` : `Not yet paid for ${App.escapeHTML(monthTitle)}`}
@@ -1140,6 +1141,13 @@
                   </div>
 
                   <div class="flex items-center gap-2 flex-wrap sm:justify-end">
+                    <button type="button" data-fees-edit-student="${App.escapeHTML(stu.id)}"
+                      title="Edit Student Grade, Fee & Details"
+                      class="p-2 rounded-xl text-slate-400 hover:text-iosBlue hover:bg-slate-100 dark:hover:bg-iosDarkElevated transition">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
                     <button type="button" data-pay-toggle="${App.escapeHTML(stu.id)}"
                       class="px-3.5 py-2 rounded-xl text-xs font-bold transition active:scale-95 ${
                         info.paid
@@ -1235,18 +1243,36 @@
     });
 
     container.querySelectorAll('[data-grade-id]').forEach((input) => {
+      input.addEventListener('focus', (e) => {
+        const gId = e.target.getAttribute('data-grade-id');
+        const entry = state.gradeFees.find((g) => g.id === gId);
+        if (entry) e.target.dataset.prevName = entry.name || '';
+      });
       input.addEventListener('input', (e) => {
         const gId = e.target.getAttribute('data-grade-id');
         const field = e.target.getAttribute('data-grade-field');
         const entry = state.gradeFees.find((g) => g.id === gId);
         if (!entry) return;
         if (field === 'name') {
-          entry.name = e.target.value;
+          const prevName = (e.target.dataset.prevName || '').trim();
+          const nextName = e.target.value;
+          entry.name = nextName;
+          if (prevName && nextName.trim() && prevName !== nextName.trim()) {
+            state.students.forEach((stu) => {
+              if ((stu.grade || '').trim() === prevName) {
+                stu.grade = nextName.trim();
+              }
+            });
+            e.target.dataset.prevName = nextName.trim();
+          }
         } else if (field === 'amount') {
           entry.amount = Math.max(0, parseFloat(e.target.value) || 0);
         }
         App.scheduleSave();
         updateStatsOnly();
+      });
+      input.addEventListener('change', () => {
+        renderPaymentView();
       });
     });
 
@@ -1280,6 +1306,12 @@
     container.querySelectorAll('[data-pay-date]').forEach((input) => {
       input.addEventListener('change', (e) => {
         App.setPaymentDate(e.target.getAttribute('data-pay-date'), activeYM, e.target.value);
+      });
+    });
+
+    container.querySelectorAll('[data-fees-edit-student]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        App.openStudentModal(btn.getAttribute('data-fees-edit-student'), null);
       });
     });
 
