@@ -1,10 +1,19 @@
-const CACHE_NAME = 'fortissimo-attendance-v2';
+const CACHE_NAME = 'fortissimo-attendance-v3';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './tailwind.css',
   './style.css',
+  './state-db.js',
+  './schedule.js',
+  './render.js',
+  './modals.js',
   './app.js',
-  './manifest.json'
+  './manifest.json',
+  './apple-touch-icon.png',
+  './apple-touch-icon-167x167.png',
+  './icon-192x192.png',
+  './icon-512x512.png'
 ];
 
 self.addEventListener('install', (event) => {

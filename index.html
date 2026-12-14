@@ -8,40 +8,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fortissimo Music Attendance" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="167x167" href="./apple-touch-icon-167x167.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192x192.png" />
   <title>Fortissimo Music Attendance</title>
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            iosBlue: '#007AFF',
-            iosGreen: '#34C759',
-            iosRed: '#FF3B30',
-            iosOrange: '#FF9500',
-            iosPurple: '#AF52DE',
-            iosDarkBg: '#000000',
-            iosDarkCard: '#1C1C1E',
-            iosDarkElevated: '#2C2C2E'
-          },
-          fontFamily: {
-            sans: [
-              '-apple-system',
-              'BlinkMacSystemFont',
-              '"SF Pro Text"',
-              '"SF Pro Display"',
-              'Inter',
-              'system-ui',
-              'sans-serif'
-            ]
-          }
-        }
-      }
-    };
-  </script>
-
+  <link rel="stylesheet" href="./tailwind.css" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body class="bg-[#F2F2F7] dark:bg-iosDarkBg text-slate-900 dark:text-white min-h-screen antialiased selection:bg-iosBlue/20">
@@ -190,7 +162,7 @@
       </div>
     </section>
 
-    <!-- Search, Subject Filter & Roster Month Slider -->
+    <!-- Search, Subject Filter, Status Pills & Roster Month Slider -->
     <section id="filterControlsSection" class="space-y-2.5">
       <div class="flex flex-col sm:flex-row gap-2">
         <div class="relative flex-1">
@@ -205,6 +177,18 @@
           class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-iosDarkCard border border-slate-200/80 dark:border-zinc-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue">
           <option value="ALL">All Subjects</option>
         </select>
+      </div>
+
+      <!-- Quick Attendance Filter Pills -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button" id="rosterStatusAllBtn"
+          class="px-3 py-1 rounded-full text-xs font-bold transition bg-iosBlue text-white">
+          All Lessons
+        </button>
+        <button type="button" id="rosterStatusUnmarkedBtn"
+          class="px-3 py-1 rounded-full text-xs font-bold transition bg-white dark:bg-iosDarkCard text-slate-600 dark:text-zinc-300 border border-slate-200/80 dark:border-zinc-800">
+          Unmarked Only
+        </button>
       </div>
 
       <!-- Roster Month Slider Bar -->
@@ -241,6 +225,32 @@
     <!-- Interactive Schedule Calendar Grid (Shown in Schedule Tab) -->
     <section id="scheduleCalendarCard" class="hidden bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 space-y-3"></section>
 
+    <!-- Holiday / Studio Closed Date-Range Skip Card (Shown in Schedule Tab) -->
+    <section id="holidaySkipCard" class="hidden bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Holiday / Studio Closed</h2>
+          <p class="text-[11px] text-slate-500 dark:text-zinc-400">Skip all lessons across a date range (Undoable)</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+        <div>
+          <label for="holidaySkipFromInput" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">From Date</label>
+          <input type="date" id="holidaySkipFromInput"
+            class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+        </div>
+        <div>
+          <label for="holidaySkipToInput" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">To Date</label>
+          <input type="date" id="holidaySkipToInput"
+            class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+        </div>
+        <button type="button" id="skipDateRangeBtn"
+          class="py-2 px-3 rounded-xl bg-iosRed/15 text-iosRed text-xs font-bold hover:bg-iosRed/25 transition">
+          Skip All Lessons From This Date to Date
+        </button>
+      </div>
+    </section>
+
     <!-- Roster Timeline Container (Month -> Week 1..N -> Mon..Sun) -->
     <section id="studentListContainer" class="space-y-5"></section>
 
@@ -276,6 +286,26 @@
       <form id="studentForm" class="space-y-3.5">
         <input type="hidden" id="editStudentId" />
         <input type="hidden" id="editInstanceDate" />
+        <input type="hidden" id="editInstanceSeriesId" />
+
+        <!-- Recurring Lesson Scope Selector (Shown only when editing a recurring series lesson) -->
+        <div id="editLessonScopeGroup" class="hidden space-y-1.5 p-3 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/80 dark:border-zinc-700">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Apply Edit / Delete To</div>
+          <div class="space-y-1.5 text-xs font-semibold">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="editLessonScope" value="single" checked class="accent-iosBlue" />
+              <span>This lesson/event only <span class="text-[11px] font-normal text-slate-500 dark:text-zinc-400">(disconnects from series)</span></span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="editLessonScope" value="following" class="accent-iosBlue" />
+              <span>This and following lessons/events</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="editLessonScope" value="all" class="accent-iosBlue" />
+              <span>All lessons/events in this series</span>
+            </label>
+          </div>
+        </div>
 
         <!-- Single-Event Edit Banner (Shown when editing a single lesson instance) -->
         <div id="singleEventEditNotice" class="hidden p-3 rounded-2xl bg-iosBlue/10 border border-iosBlue/25 text-xs text-iosBlue dark:text-blue-300 font-semibold">
@@ -627,6 +657,15 @@
           </div>
         </div>
 
+        <!-- Live Overlap Warning Box inside Replacement Modal -->
+        <div id="replacementOverlapWarning" class="hidden p-3 rounded-2xl bg-iosOrange/15 border border-iosOrange/40 text-xs space-y-1">
+          <div class="font-extrabold text-iosOrange flex items-center gap-1.5">
+            <span>⚠️ Schedule Overlap Detected</span>
+          </div>
+          <p id="replacementOverlapDetails" class="text-slate-700 dark:text-zinc-200 leading-relaxed"></p>
+          <p class="text-[11px] text-slate-500 dark:text-zinc-400">You can still book — an Overlap badge will be shown on conflicting slots.</p>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label for="replacementFeeInput" class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">Replacement Fee (RM, Optional)</label>
@@ -835,6 +874,10 @@
     </div>
   </div>
 
+  <script src="./state-db.js"></script>
+  <script src="./schedule.js"></script>
+  <script src="./render.js"></script>
+  <script src="./modals.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
