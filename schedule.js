@@ -366,6 +366,100 @@
     return 0;
   }
 
+  function getGradeRequiredMinutes(gradeName) {
+    const entry = getGradeFeeEntry(gradeName);
+    return entry ? Math.max(0, Math.round(Number(entry.requiredMinutes) || 0)) : 0;
+  }
+
+  function getStudentMonthlyDurationStats(stu, yearMonth) {
+    const requiredMins = getGradeRequiredMinutes(stu?.grade);
+    if (!stu || !yearMonth) {
+      return {
+        requiredMins,
+        scheduledMins: 0,
+        plannedMins: 0,
+        completedMins: 0,
+        remainingMins: requiredMins,
+        extraMins: 0,
+        hasTarget: requiredMins > 0
+      };
+    }
+
+    const [yStr, mStr] = yearMonth.split('-');
+    const y = Number(yStr);
+    const m = Number(mStr);
+    const lastDay = new Date(y, m, 0).getDate();
+    const monthStart = `${yearMonth}-01`;
+    const monthEnd = `${yearMonth}-${pad2(lastDay)}`;
+
+    const occs = getOccurrencesInRange(stu, monthStart, monthEnd);
+    let scheduledMins = 0;
+    let attendedMins = 0;
+
+    occs.forEach((occ) => {
+      const dur = computeDurationMinutesFromRange(occ.time, occ.endTime, occ.duration);
+      scheduledMins += dur;
+      const rec = getRecord(stu.id, occ.date);
+      if (rec.status === 'present') {
+        attendedMins += dur;
+      }
+    });
+
+    // Option A: Replacements linked to a missedDate count toward the missed lesson's month;
+    // unlinked replacements count toward their own taught date's month.
+    const reps = getStudentReplacements(stu.id);
+    let repPlannedMins = 0;
+    let repCompletedMins = 0;
+
+    reps.forEach((rep) => {
+      const targetDate = rep.missedDate || rep.date || '';
+      const targetYM = targetDate ? targetDate.slice(0, 7) : '';
+      if (targetYM !== yearMonth) return;
+      const repDur = computeDurationMinutesFromRange(rep.time, rep.endTime, rep.duration || stu.lessonDuration || '45m');
+      repPlannedMins += repDur;
+      if (rep.status === 'completed') {
+        repCompletedMins += repDur;
+      }
+    });
+
+    const plannedMins = scheduledMins + repPlannedMins;
+    const completedMins = attendedMins + repCompletedMins;
+    const remainingMins = requiredMins > 0 ? Math.max(0, requiredMins - completedMins) : 0;
+    const extraMins = requiredMins > 0 ? Math.max(0, completedMins - requiredMins) : 0;
+
+    return {
+      requiredMins,
+      scheduledMins,
+      plannedMins,
+      completedMins,
+      remainingMins,
+      extraMins,
+      hasTarget: requiredMins > 0
+    };
+  }
+
+  function getStudentYearlyDurationCredit(stu, year = state.viewingYear) {
+    const requiredMins = getGradeRequiredMinutes(stu?.grade);
+    if (!stu || requiredMins <= 0) {
+      return { earnedCreditMins: 0, usedCreditMins: 0, availableCreditMins: 0 };
+    }
+    let earnedCreditMins = 0;
+    let usedCreditMins = 0;
+    for (let m = 1; m <= 12; m++) {
+      const ym = `${year}-${pad2(m)}`;
+      const stats = getStudentMonthlyDurationStats(stu, ym);
+      earnedCreditMins += stats.extraMins;
+      if (stats.plannedMins > 0 || stats.completedMins > 0) {
+        usedCreditMins += stats.remainingMins;
+      }
+    }
+    return {
+      earnedCreditMins,
+      usedCreditMins,
+      availableCreditMins: Math.max(0, earnedCreditMins - usedCreditMins)
+    };
+  }
+
   // Always evaluates BOTH recurring series AND specific monthly dates additively
   // so adding either type never wipes out existing scheduled lessons.
   function computeOccurrencesInRangeRaw(stu, rangeStartISO, rangeEndISO) {
@@ -1253,6 +1347,9 @@
     finishEditingAppTitle,
     getGradeFeeEntry,
     getEffectiveMonthlyFee,
+    getGradeRequiredMinutes,
+    getStudentMonthlyDurationStats,
+    getStudentYearlyDurationCredit,
     computeOccurrencesInRangeRaw,
     getOccurrencesInRange,
     getOccurrenceOnDate,

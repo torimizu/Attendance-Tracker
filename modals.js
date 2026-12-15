@@ -855,14 +855,24 @@
 
     const stats = App.getReplacementStats(stu);
     const missedList = App.getMissedDatesForStudent(stu);
+    const targetYM = defaultDateISO ? defaultDateISO.slice(0, 7) : App.getActiveMonthYearMonth();
+    const durStats = App.getStudentMonthlyDurationStats(stu, targetYM);
+    const yearCredit = App.getStudentYearlyDurationCredit(stu, state.viewingYear);
+    const durSummaryHtml = durStats.hasTarget
+      ? `<div class="mt-1.5 pt-1.5 border-t border-amber-500/25 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-700 dark:text-zinc-200">
+          <span>${App.escapeHTML(App.formatMonthReadable(targetYM))}: Planned ${durStats.plannedMins}m • Completed ${durStats.completedMins}m • Remaining ${durStats.remainingMins}m (Min ${durStats.requiredMins}m)</span>
+          ${yearCredit.availableCreditMins > 0 ? `<span class="text-emerald-700 dark:text-iosGreen font-bold">Year Credit: +${yearCredit.availableCreditMins}m</span>` : ''}
+        </div>`
+      : '';
 
     document.getElementById('replacementPoolSummary').innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 font-bold text-amber-800 dark:text-amber-300">
         <span>Total Absent Lessons (${state.viewingYear}): ${stats.missedCount}</span>
         <span>Booked: ${stats.bookedCount} • Remaining: ${stats.remainingToBook}</span>
       </div>
+      ${durSummaryHtml}
       <p class="text-[11px] text-slate-600 dark:text-zinc-300 mt-0.5">
-        Only lessons marked Absent appear in the missed lesson list below.
+        You can link a missed lesson below or choose "Extra / General Replacement Lesson" anytime to meet monthly duration.
       </p>
     `;
 

@@ -356,7 +356,15 @@ img, svg, canvas {
 .gap-x-2 { column-gap: 0.5rem; }
 .gap-y-0\.5 { row-gap: 0.125rem; }
 
+.col-span-1 { grid-column: span 1 / span 1; }
+.pr-9 { padding-right: 2.25rem; }
+.right-2\.5 { right: 0.625rem; }
+
 @media (min-width: 640px) {
+  .sm\:col-span-2 { grid-column: span 2 / span 2; }
+  .sm\:col-span-3 { grid-column: span 3 / span 3; }
+  .sm\:col-span-5 { grid-column: span 5 / span 5; }
+  .sm\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .sm\:flex-row { flex-direction: row; }
   .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

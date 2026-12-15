@@ -379,7 +379,8 @@
     return list.map((g) => ({
       id: g.id || App.generateId(),
       name: String(g.name ?? ''),
-      amount: g.amount !== undefined && g.amount !== '' ? Math.max(0, Number(g.amount) || 0) : 0
+      amount: g.amount !== undefined && g.amount !== '' ? Math.max(0, Number(g.amount) || 0) : 0,
+      requiredMinutes: g.requiredMinutes !== undefined && g.requiredMinutes !== '' ? Math.max(0, Math.round(Number(g.requiredMinutes) || 0)) : 0
     }));
   }
 

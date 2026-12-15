@@ -108,8 +108,10 @@
 #addLessonDateInputs input[type="time"],
 #addLessonDateInputs input[type="date"],
 #replacementForm input[type="time"],
-#replacementForm input[type="date"] {
+#replacementForm input[type="date"],
+#holidaySkipCard input[type="date"] {
   min-width: 0;
+  max-width: 100%;
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator,

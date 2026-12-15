@@ -476,6 +476,19 @@
     const computedDur = App.formatComputedDurationLabel(startT, endT, durStr);
     const overlapMatches = App.getCardOverlapDescriptions(stu.id, lessonDateISO, startT, endT, durStr);
     const hasOverlap = overlapMatches.length > 0;
+    const cardYM = App.getYearMonth(lessonDateISO);
+    const durStats = App.getStudentMonthlyDurationStats(stu, cardYM);
+    const yearCredit = durStats.hasTarget ? App.getStudentYearlyDurationCredit(stu, state.viewingYear) : null;
+    const durProgressHtml = durStats.hasTarget
+      ? `<div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100/80 dark:bg-iosDarkElevated/70 text-[11px] font-semibold">
+          <span class="${durStats.remainingMins === 0 ? 'text-emerald-700 dark:text-iosGreen' : 'text-slate-700 dark:text-zinc-200'}">
+            ${App.escapeHTML(App.formatMonthReadable(cardYM))}: Planned ${durStats.plannedMins}m • Completed ${durStats.completedMins}m • Remaining ${durStats.remainingMins}m
+          </span>
+          <span class="text-slate-500 dark:text-zinc-400">
+            Min ${durStats.requiredMins}m${yearCredit && yearCredit.availableCreditMins > 0 ? ` • <span class="text-emerald-700 dark:text-iosGreen font-bold">Year Credit +${yearCredit.availableCreditMins}m</span>` : ''}
+          </span>
+        </div>`
+      : '';
 
     const borderClass = hasOverlap
       ? 'border-iosOrange/70 dark:border-iosOrange/60'
@@ -551,6 +564,8 @@
             </button>
           </div>
         </div>
+
+        ${durProgressHtml}
 
         <div class="grid grid-cols-4 gap-1.5">
           <button type="button" data-action="present" data-id="${App.escapeHTML(stu.id)}" data-date="${App.escapeHTML(lessonDateISO)}"
@@ -1089,20 +1104,27 @@
       : state.students;
 
     const gradeRowsHtml = state.gradeFees.length === 0
-      ? `<p class="text-xs text-slate-500 dark:text-zinc-400">No grades added yet. Tap "+ Add Grade" to set grade names and monthly RM fees.</p>`
+      ? `<p class="text-xs text-slate-500 dark:text-zinc-400">No grades added yet. Tap "+ Add Grade" to set grade names, monthly RM fees, and required monthly minutes.</p>`
       : state.gradeFees.map((g) => `
-          <div class="grid grid-cols-12 gap-2 items-center">
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
             <input type="text" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="name"
               value="${App.escapeHTML(g.name)}" placeholder="Grade (e.g., Grade 5)"
-              class="col-span-6 px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-            <div class="col-span-4 relative">
+              class="col-span-2 sm:col-span-5 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            <div class="col-span-1 sm:col-span-3 relative min-w-0">
               <span class="text-[11px] font-bold text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">RM</span>
               <input type="number" min="0" step="0.5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="amount"
                 value="${g.amount > 0 ? App.escapeHTML(String(g.amount)) : ''}" placeholder="0"
                 class="w-full pl-8 pr-2.5 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
             </div>
+            <div class="col-span-1 sm:col-span-2 relative min-w-0">
+              <input type="number" min="0" step="5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="requiredMinutes"
+                value="${g.requiredMinutes > 0 ? App.escapeHTML(String(g.requiredMinutes)) : ''}" placeholder="0"
+                title="Required minutes per month"
+                class="w-full pl-2.5 pr-9 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              <span class="text-[10px] font-bold text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">min</span>
+            </div>
             <button type="button" data-delete-grade="${App.escapeHTML(g.id)}"
-              class="col-span-2 py-2 rounded-xl bg-iosRed/12 text-iosRed text-xs font-bold hover:bg-iosRed/20 transition">
+              class="col-span-2 sm:col-span-2 py-2 rounded-xl bg-iosRed/12 text-iosRed text-xs font-bold hover:bg-iosRed/20 transition">
               Del
             </button>
           </div>
@@ -1120,8 +1142,19 @@
         : displayedStudents.map((stu) => {
             const fee = App.getEffectiveMonthlyFee(stu);
             const info = App.getPaymentInfo(stu.id, activeYM);
+            const durStats = App.getStudentMonthlyDurationStats(stu, activeYM);
+            const yearCredit = durStats.hasTarget ? App.getStudentYearlyDurationCredit(stu, state.viewingYear) : null;
             const gradeAutoHint = (!stu.monthlyFee || Number(stu.monthlyFee) <= 0) && App.getGradeFeeEntry(stu.grade)
               ? ` <span class="text-[11px] text-slate-400">(Grade rate)</span>`
+              : '';
+            const feeDurHtml = durStats.hasTarget
+              ? `<div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold mt-1">
+                  <span class="px-2 py-0.5 rounded-md ${durStats.remainingMins === 0 ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-iosOrange/15 text-iosOrange'}">
+                    Planned: ${durStats.plannedMins}m • Completed: ${durStats.completedMins}m • Remaining: ${durStats.remainingMins}m (Min ${durStats.requiredMins}m)
+                  </span>
+                  ${durStats.extraMins > 0 ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/12 text-iosBlue dark:text-blue-400">+${durStats.extraMins}m this month</span>` : ''}
+                  ${yearCredit && yearCredit.availableCreditMins > 0 ? `<span class="px-2 py-0.5 rounded-md bg-iosGreen/15 text-emerald-700 dark:text-iosGreen">Year Credit: +${yearCredit.availableCreditMins}m</span>` : ''}
+                </div>`
               : '';
 
             return `
@@ -1138,6 +1171,7 @@
                     <div class="text-xs ${info.paid ? 'text-emerald-600 dark:text-iosGreen font-semibold' : 'text-slate-500 dark:text-zinc-400'}">
                       ${info.paid ? `Paid for ${App.escapeHTML(monthTitle)}${info.paidDate ? ` on ${App.escapeHTML(App.formatDateWithDay(info.paidDate))}` : ''}` : `Not yet paid for ${App.escapeHTML(monthTitle)}`}
                     </div>
+                    ${feeDurHtml}
                   </div>
 
                   <div class="flex items-center gap-2 flex-wrap sm:justify-end">
@@ -1165,7 +1199,11 @@
                   </div>
                 </div>
 
-                <div class="pt-2 border-t border-slate-200/60 dark:border-zinc-800/80 flex justify-end">
+                <div class="pt-2 border-t border-slate-200/60 dark:border-zinc-800/80 flex flex-wrap items-center justify-end gap-2">
+                  <button type="button" data-fees-replace-student="${App.escapeHTML(stu.id)}"
+                    class="px-3 py-1.5 rounded-xl bg-iosOrange/15 text-iosOrange text-xs font-bold hover:bg-iosOrange/25 transition">
+                    Replace / Add Makeup
+                  </button>
                   <button type="button" data-copy-parent-summary="${App.escapeHTML(stu.id)}"
                     class="px-3 py-1.5 rounded-xl bg-iosBlue/12 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/20 transition">
                     Copy Monthly Lesson Summary for Parents
@@ -1180,7 +1218,7 @@
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold">Grade Fee Amounts (Custom)</h2>
-            <p class="text-xs text-slate-500 dark:text-zinc-400">Write your grades and monthly RM fees — selectable inside the student menu</p>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Set grade names, monthly RM fees, and required monthly minutes (0 = no target)</p>
           </div>
           <button type="button" id="addGradeFeeBtn"
             class="px-3 py-1.5 rounded-xl bg-iosBlue text-white text-xs font-bold hover:bg-blue-600 transition shrink-0">
@@ -1237,7 +1275,7 @@
     `;
 
     document.getElementById('addGradeFeeBtn')?.addEventListener('click', () => {
-      state.gradeFees.push({ id: App.generateId(), name: '', amount: 0 });
+      state.gradeFees.push({ id: App.generateId(), name: '', amount: 0, requiredMinutes: 0 });
       App.scheduleSave();
       renderPaymentView();
     });
@@ -1267,6 +1305,8 @@
           }
         } else if (field === 'amount') {
           entry.amount = Math.max(0, parseFloat(e.target.value) || 0);
+        } else if (field === 'requiredMinutes') {
+          entry.requiredMinutes = Math.max(0, Math.round(parseFloat(e.target.value) || 0));
         }
         App.scheduleSave();
         updateStatsOnly();
@@ -1312,6 +1352,12 @@
     container.querySelectorAll('[data-fees-edit-student]').forEach((btn) => {
       btn.addEventListener('click', () => {
         App.openStudentModal(btn.getAttribute('data-fees-edit-student'), null);
+      });
+    });
+
+    container.querySelectorAll('[data-fees-replace-student]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        App.openReplacementModal(btn.getAttribute('data-fees-replace-student'), null);
       });
     });
 
