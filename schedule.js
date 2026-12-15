@@ -400,7 +400,7 @@
     const m = Number(mStr);
     const lastDay = new Date(y, m, 0).getDate();
     const monthStart = `${yearMonth}-01`;
-    const monthEnd = `${yearMonth}-${pad2(lastDay)}`;
+    const monthEnd = `${yearMonth}-${String(lastDay).padStart(2, '0')}`;
 
     const occs = getOccurrencesInRange(stu, monthStart, monthEnd);
     let scheduledMins = 0;
@@ -456,7 +456,7 @@
     let earnedCreditMins = 0;
     let usedCreditMins = 0;
     for (let m = 1; m <= 12; m++) {
-      const ym = `${year}-${pad2(m)}`;
+      const ym = `${year}-${String(m).padStart(2, '0')}`;
       const stats = getStudentMonthlyDurationStats(stu, ym);
       earnedCreditMins += stats.extraMins;
       if (stats.plannedMins > 0 || stats.completedMins > 0) {
