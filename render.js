@@ -1103,14 +1103,58 @@
       ? state.students.filter((stu) => !App.getPaymentInfo(stu.id, activeYM).paid)
       : state.students;
 
+    const instrumentNames = Array.from(new Set([
+      ...state.gradeFees.map((g) => (g.instrument || '').trim()).filter(Boolean),
+      ...state.students.map((stu) => (stu.subject || '').trim()).filter(Boolean)
+    ])).sort((a, b) => a.localeCompare(b));
+
+    const activeInstFilter = state.feesInstrumentFilter || 'ALL';
+    const hasUnassignedGrades = state.gradeFees.some((g) => !(g.instrument || '').trim());
+
+    const filteredGradeFees = activeInstFilter === 'ALL'
+      ? state.gradeFees
+      : activeInstFilter === '__NONE__'
+        ? state.gradeFees.filter((g) => !(g.instrument || '').trim())
+        : state.gradeFees.filter((g) => (g.instrument || '').trim().toLowerCase() === activeInstFilter.toLowerCase());
+
+    const instFilterPillsHtml = `
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-grade-inst-filter="ALL"
+          class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${activeInstFilter === 'ALL' ? 'bg-iosBlue text-white' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300'}">
+          All (${state.gradeFees.length})
+        </button>
+        ${instrumentNames.map((inst) => {
+          const count = state.gradeFees.filter((g) => (g.instrument || '').trim().toLowerCase() === inst.toLowerCase()).length;
+          const isActive = activeInstFilter.toLowerCase() === inst.toLowerCase();
+          return `
+            <button type="button" data-grade-inst-filter="${App.escapeHTML(inst)}"
+              class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${isActive ? 'bg-iosBlue text-white' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300'}">
+              ${App.escapeHTML(inst)} (${count})
+            </button>
+          `;
+        }).join('')}
+        ${hasUnassignedGrades ? `
+          <button type="button" data-grade-inst-filter="__NONE__"
+            class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${activeInstFilter === '__NONE__' ? 'bg-iosBlue text-white' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300'}">
+            General (${state.gradeFees.filter((g) => !(g.instrument || '').trim()).length})
+          </button>
+        ` : ''}
+      </div>
+    `;
+
     const gradeRowsHtml = state.gradeFees.length === 0
-      ? `<p class="text-xs text-slate-500 dark:text-zinc-400">No grades added yet. Tap "+ Add Grade" to set grade names, monthly RM fees, and required monthly minutes.</p>`
-      : state.gradeFees.map((g) => `
+      ? `<p class="text-xs text-slate-500 dark:text-zinc-400">No grades added yet. Tap "+ Add Grade" to set instrument, grade name, monthly RM fee, and required monthly minutes.</p>`
+      : filteredGradeFees.length === 0
+        ? `<p class="text-xs text-slate-500 dark:text-zinc-400">No grades for ${App.escapeHTML(activeInstFilter)} yet. Tap "+ Add Grade" to add one.</p>`
+        : filteredGradeFees.map((g) => `
           <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
+            <input type="text" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="instrument"
+              value="${App.escapeHTML(g.instrument || '')}" placeholder="Instrument (e.g., Piano)"
+              class="col-span-1 sm:col-span-3 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
             <input type="text" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="name"
               value="${App.escapeHTML(g.name)}" placeholder="Grade (e.g., Grade 5)"
-              class="col-span-2 sm:col-span-5 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-            <div class="col-span-1 sm:col-span-3 relative min-w-0">
+              class="col-span-1 sm:col-span-3 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            <div class="col-span-1 sm:col-span-2 relative min-w-0">
               <span class="text-[11px] font-bold text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">RM</span>
               <input type="number" min="0" step="0.5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="amount"
                 value="${g.amount > 0 ? App.escapeHTML(String(g.amount)) : ''}" placeholder="0"
@@ -1144,7 +1188,7 @@
             const info = App.getPaymentInfo(stu.id, activeYM);
             const durStats = App.getStudentMonthlyDurationStats(stu, activeYM);
             const yearCredit = durStats.hasTarget ? App.getStudentYearlyDurationCredit(stu, state.viewingYear) : null;
-            const gradeAutoHint = (!stu.monthlyFee || Number(stu.monthlyFee) <= 0) && App.getGradeFeeEntry(stu.grade)
+            const gradeAutoHint = (!stu.monthlyFee || Number(stu.monthlyFee) <= 0) && App.getGradeFeeEntry(stu.grade, stu.subject)
               ? ` <span class="text-[11px] text-slate-400">(Grade rate)</span>`
               : '';
             const feeDurHtml = durStats.hasTarget
@@ -1225,6 +1269,7 @@
             + Add Grade
           </button>
         </div>
+        ${instFilterPillsHtml}
         <div id="gradeFeeRowsList" class="space-y-2">
           ${gradeRowsHtml}
         </div>
@@ -1275,9 +1320,19 @@
     `;
 
     document.getElementById('addGradeFeeBtn')?.addEventListener('click', () => {
-      state.gradeFees.push({ id: App.generateId(), name: '', amount: 0, requiredMinutes: 0 });
+      const presetInst = (state.feesInstrumentFilter && state.feesInstrumentFilter !== 'ALL' && state.feesInstrumentFilter !== '__NONE__')
+        ? state.feesInstrumentFilter
+        : '';
+      state.gradeFees.push({ id: App.generateId(), instrument: presetInst, name: '', amount: 0, requiredMinutes: 0 });
       App.scheduleSave();
       renderPaymentView();
+    });
+
+    container.querySelectorAll('[data-grade-inst-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.feesInstrumentFilter = btn.getAttribute('data-grade-inst-filter') || 'ALL';
+        renderPaymentView();
+      });
     });
 
     container.querySelectorAll('[data-grade-id]').forEach((input) => {
@@ -1291,13 +1346,17 @@
         const field = e.target.getAttribute('data-grade-field');
         const entry = state.gradeFees.find((g) => g.id === gId);
         if (!entry) return;
-        if (field === 'name') {
+        if (field === 'instrument') {
+          entry.instrument = e.target.value;
+        } else if (field === 'name') {
           const prevName = (e.target.dataset.prevName || '').trim();
           const nextName = e.target.value;
           entry.name = nextName;
           if (prevName && nextName.trim() && prevName !== nextName.trim()) {
+            const entryInst = (entry.instrument || '').trim().toLowerCase();
             state.students.forEach((stu) => {
-              if ((stu.grade || '').trim() === prevName) {
+              const stuInst = (stu.subject || '').trim().toLowerCase();
+              if ((stu.grade || '').trim() === prevName && (!entryInst || stuInst === entryInst)) {
                 stu.grade = nextName.trim();
               }
             });

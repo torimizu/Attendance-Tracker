@@ -12,12 +12,16 @@
   function populateGradeSelect(selectedGrade) {
     const select = document.getElementById('studentGradeSelect');
     const gradeInput = document.getElementById('studentGradeInput');
-    const options = state.gradeFees
-      .map((g) => (g.name || '').trim())
-      .filter(Boolean);
+    const entries = state.gradeFees.filter((g) => (g.name || '').trim());
+    const options = entries.map((g) => (g.name || '').trim());
 
     select.innerHTML = `<option value="">-- Select Grade --</option>` +
-      options.map((gName) => `<option value="${App.escapeHTML(gName)}">${App.escapeHTML(gName)}</option>`).join('');
+      entries.map((g) => {
+        const gName = (g.name || '').trim();
+        const inst = (g.instrument || '').trim();
+        const label = inst ? `${inst} — ${gName}` : gName;
+        return `<option value="${App.escapeHTML(gName)}">${App.escapeHTML(label)}</option>`;
+      }).join('');
 
     const matched = options.find((o) => o.toLowerCase() === String(selectedGrade || '').trim().toLowerCase());
     if (matched) {

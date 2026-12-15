@@ -346,18 +346,28 @@
   // =========================================================================
   // Additive Schedule Engine (Recurring Series + Specific Dates + Overlaps)
   // =========================================================================
-  function getGradeFeeEntry(gradeName) {
+  function getGradeFeeEntry(gradeName, instrumentName = '') {
     if (!gradeName) return null;
     const target = String(gradeName).trim().toLowerCase();
     if (!target) return null;
-    return state.gradeFees.find((g) => String(g.name || '').trim().toLowerCase() === target) || null;
+    const inst = String(instrumentName || '').trim().toLowerCase();
+    if (inst) {
+      const exact = state.gradeFees.find(
+        (g) => String(g.name || '').trim().toLowerCase() === target &&
+               String(g.instrument || '').trim().toLowerCase() === inst
+      );
+      if (exact) return exact;
+    }
+    return state.gradeFees.find(
+      (g) => String(g.name || '').trim().toLowerCase() === target && !String(g.instrument || '').trim()
+    ) || state.gradeFees.find((g) => String(g.name || '').trim().toLowerCase() === target) || null;
   }
 
   function getEffectiveMonthlyFee(stu) {
     if (!stu) return 0;
     const monthly = parseFloat(stu.monthlyFee);
     if (isFinite(monthly) && monthly > 0) return monthly;
-    const gradeEntry = getGradeFeeEntry(stu.grade);
+    const gradeEntry = getGradeFeeEntry(stu.grade, stu.subject);
     if (gradeEntry && isFinite(Number(gradeEntry.amount)) && Number(gradeEntry.amount) > 0) {
       return Number(gradeEntry.amount);
     }
@@ -366,13 +376,13 @@
     return 0;
   }
 
-  function getGradeRequiredMinutes(gradeName) {
-    const entry = getGradeFeeEntry(gradeName);
+  function getGradeRequiredMinutes(gradeName, instrumentName = '') {
+    const entry = getGradeFeeEntry(gradeName, instrumentName);
     return entry ? Math.max(0, Math.round(Number(entry.requiredMinutes) || 0)) : 0;
   }
 
   function getStudentMonthlyDurationStats(stu, yearMonth) {
-    const requiredMins = getGradeRequiredMinutes(stu?.grade);
+    const requiredMins = getGradeRequiredMinutes(stu?.grade, stu?.subject);
     if (!stu || !yearMonth) {
       return {
         requiredMins,
@@ -439,7 +449,7 @@
   }
 
   function getStudentYearlyDurationCredit(stu, year = state.viewingYear) {
-    const requiredMins = getGradeRequiredMinutes(stu?.grade);
+    const requiredMins = getGradeRequiredMinutes(stu?.grade, stu?.subject);
     if (!stu || requiredMins <= 0) {
       return { earnedCreditMins: 0, usedCreditMins: 0, availableCreditMins: 0 };
     }

@@ -67,6 +67,7 @@
     rosterAllMonths: false,
     rosterStatusFilter: 'ALL',
     feesStatusFilter: 'ALL',
+    feesInstrumentFilter: 'ALL',
     selectedSubjectFilter: 'ALL',
     searchQuery: '',
     viewMode: localStorage.getItem(VIEW_MODE_KEY) || 'roster',
@@ -378,6 +379,7 @@
     if (!Array.isArray(list)) return [];
     return list.map((g) => ({
       id: g.id || App.generateId(),
+      instrument: String(g.instrument ?? '').trim(),
       name: String(g.name ?? ''),
       amount: g.amount !== undefined && g.amount !== '' ? Math.max(0, Number(g.amount) || 0) : 0,
       requiredMinutes: g.requiredMinutes !== undefined && g.requiredMinutes !== '' ? Math.max(0, Math.round(Number(g.requiredMinutes) || 0)) : 0
