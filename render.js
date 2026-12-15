@@ -477,8 +477,19 @@
     const overlapMatches = App.getCardOverlapDescriptions(stu.id, lessonDateISO, startT, endT, durStr);
     const hasOverlap = overlapMatches.length > 0;
     const cardYM = App.getYearMonth(lessonDateISO);
-    const durStats = App.getStudentMonthlyDurationStats(stu, cardYM);
-    const yearCredit = durStats.hasTarget ? App.getStudentYearlyDurationCredit(stu, state.viewingYear) : null;
+    let durStats = { hasTarget: false };
+    let yearCredit = null;
+    try {
+      if (typeof App.getStudentMonthlyDurationStats === 'function') {
+        durStats = App.getStudentMonthlyDurationStats(stu, cardYM);
+      }
+      if (durStats.hasTarget && typeof App.getStudentYearlyDurationCredit === 'function') {
+        yearCredit = App.getStudentYearlyDurationCredit(stu, state.viewingYear);
+      }
+    } catch (e) {
+      console.warn('Duration stats fallback:', e);
+      durStats = { hasTarget: false };
+    }
     const durProgressHtml = durStats.hasTarget
       ? `<div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100/80 dark:bg-iosDarkElevated/70 text-[11px] font-semibold">
           <span class="${durStats.remainingMins === 0 ? 'text-emerald-700 dark:text-iosGreen' : 'text-slate-700 dark:text-zinc-200'}">

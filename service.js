@@ -1,14 +1,14 @@
-const CACHE_NAME = 'fortissimo-attendance-v8';
+const CACHE_NAME = 'fortissimo-attendance-v9';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './tailwind.css',
-  './style.css',
-  './state-db.js',
-  './schedule.js',
-  './render.js',
-  './modals.js',
-  './app.js',
+  './tailwind.css?v=9',
+  './style.css?v=9',
+  './state-db.js?v=9',
+  './schedule.js?v=9',
+  './render.js?v=9',
+  './modals.js?v=9',
+  './app.js?v=9',
   './manifest.json',
   './apple-touch-icon.png',
   './apple-touch-icon-167x167.png',
@@ -39,32 +39,15 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  const url = new URL(event.request.url);
-
-  // Network-first with cache fallback so updates apply immediately on refresh while staying 100% offline-ready
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request))
-    );
-  } else {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request))
-    );
-  }
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
 });
