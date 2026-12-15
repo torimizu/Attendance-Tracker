@@ -13,8 +13,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192x192.png" />
   <title>Fortissimo Music Attendance</title>
 
-  <link rel="stylesheet" href="./tailwind.css?v=9" />
-  <link rel="stylesheet" href="./style.css?v=9" />
+  <link rel="stylesheet" href="./tailwind.css" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body class="bg-[#F2F2F7] dark:bg-iosDarkBg text-slate-900 dark:text-white min-h-screen antialiased selection:bg-iosBlue/20">
   <!-- Top Sticky iOS Navigation Header -->
@@ -426,7 +426,7 @@
                 class="px-2.5 py-1 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
             </div>
             <p class="text-[11px] text-slate-500 dark:text-zinc-400">
-              Pick exact lesson dates and start/end times. Existing scheduled lessons are preserved.
+              Pick dates in any month/year, times, and optionally which month to count minutes toward.
             </p>
             <div id="monthlyLessonDateInputs" class="space-y-2"></div>
             <div class="flex items-center justify-between gap-2 pt-1">
@@ -563,7 +563,7 @@
               class="px-2.5 py-1 rounded-lg bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
           <p class="text-[11px] text-slate-500 dark:text-zinc-400">
-            Pick specific dates and start/end times. Existing scheduled lessons will not be removed.
+            Pick dates in any month/year and times. Existing scheduled lessons will not be removed.
           </p>
           <div id="addLessonDateInputs" class="space-y-2"></div>
           <div class="flex items-center justify-between gap-2 pt-1">
@@ -590,6 +590,14 @@
           </div>
           <p id="addLessonOverlapDetails" class="text-slate-700 dark:text-zinc-200 leading-relaxed"></p>
           <p class="text-[11px] text-slate-500 dark:text-zinc-400">You can still save — an Overlap badge will be displayed on conflicting lessons.</p>
+        </div>
+
+        <div>
+          <label for="addLessonCountMonthInput" class="block text-xs font-semibold text-slate-500 dark:text-zinc-400 mb-1">
+            Count Minutes Toward Month <span class="font-normal text-slate-400">(Optional — blank = lesson's own month)</span>
+          </label>
+          <input type="month" id="addLessonCountMonthInput"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue" />
         </div>
 
         <div>
@@ -874,10 +882,10 @@
     </div>
   </div>
 
-  <script src="./state-db.js?v=9"></script>
-  <script src="./schedule.js?v=9"></script>
-  <script src="./render.js?v=9"></script>
-  <script src="./modals.js?v=9"></script>
-  <script src="./app.js?v=9"></script>
+  <script src="./state-db.js"></script>
+  <script src="./schedule.js"></script>
+  <script src="./render.js"></script>
+  <script src="./modals.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

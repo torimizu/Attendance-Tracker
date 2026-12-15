@@ -354,7 +354,11 @@
   function registerServiceWorker() {
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./service.js').catch(() => {});
+        navigator.serviceWorker.register('./service.js', { updateViaCache: 'none' })
+          .then((reg) => {
+            reg.update().catch(() => {});
+          })
+          .catch(() => {});
       });
     }
   }

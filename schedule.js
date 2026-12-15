@@ -405,14 +405,38 @@
     const occs = getOccurrencesInRange(stu, monthStart, monthEnd);
     let scheduledMins = 0;
     let attendedMins = 0;
+    const countedMonthlyDates = new Set();
 
     occs.forEach((occ) => {
+      if (occ.countMonth && occ.countMonth !== yearMonth) return;
       const dur = computeDurationMinutesFromRange(occ.time, occ.endTime, occ.duration);
       scheduledMins += dur;
+      if (occ.isMonthlyDate) countedMonthlyDates.add(occ.date);
       const rec = getRecord(stu.id, occ.date);
       if (rec.status === 'present') {
         attendedMins += dur;
       }
+    });
+
+    // Include cross-month / cross-year Specific Date slots assigned to count toward yearMonth
+    const deletedSet = new Set(Array.isArray(stu.deletedMonthlyDates) ? stu.deletedMonthlyDates : []);
+    Object.values(stu.monthlySchedules || {}).forEach((arr) => {
+      (Array.isArray(arr) ? arr : []).forEach((rawSlot) => {
+        const slot = App.normalizeMonthSlotItem(rawSlot);
+        if (!slot.date || deletedSet.has(slot.date)) return;
+        if (slot.countMonth !== yearMonth) return;
+        if (countedMonthlyDates.has(slot.date)) return;
+        countedMonthlyDates.add(slot.date);
+        const startT = slot.startTime || stu.lessonTime || '';
+        const durStr = slot.duration || stu.lessonDuration || '45m';
+        const endT = slot.endTime || (startT && durStr ? minutesToTime24(timeToMinutes(startT) + computeDurationMinutesFromRange(startT, '', durStr)) : '');
+        const dur = computeDurationMinutesFromRange(startT, endT, durStr);
+        scheduledMins += dur;
+        const rec = getRecord(stu.id, slot.date);
+        if (rec.status === 'present') {
+          attendedMins += dur;
+        }
+      });
     });
 
     // Option A: Replacements linked to a missedDate count toward the missed lesson's month;
@@ -498,7 +522,8 @@
             notes: norm.notes || stu.notes || '',
             isException: false,
             isMonthlyDate: true,
-            seriesId: null
+            seriesId: null,
+            countMonth: norm.countMonth || ''
           });
         }
       });
@@ -1103,6 +1128,10 @@
   // Attendance, Replacement & Payment Helpers (Incremental Updates)
   // =========================================================================
   function getRecord(studentId, dateISO) {
+    const yr = dateISO ? Number(String(dateISO).slice(0, 4)) : Number(state.viewingYear);
+    if (yr && Number(yr) !== Number(state.viewingYear)) {
+      return state.crossYearRecords?.[yr]?.[studentId]?.[dateISO] || { status: 'unmarked', note: '', annotation: '' };
+    }
     return state.records?.[studentId]?.[dateISO] || { status: 'unmarked', note: '', annotation: '' };
   }
 

@@ -39,10 +39,6 @@
     const titleEl = document.getElementById(titleId);
 
     const safeYM = yearMonth || App.getActiveMonthYearMonth();
-    const [y, m] = safeYM.split('-').map(Number);
-    const lastDay = new Date(y, m, 0).getDate();
-    const minDate = `${safeYM}-01`;
-    const maxDate = `${safeYM}-${String(lastDay).padStart(2, '0')}`;
 
     if (titleEl) {
       titleEl.textContent = `Specific Lesson Dates & Times (${App.formatMonthReadable(safeYM).toUpperCase()})`;
@@ -50,7 +46,7 @@
 
     const existing = Array.isArray(slotsArray) && slotsArray.length > 0
       ? slotsArray.map(App.normalizeMonthSlotItem)
-      : [{ date: '', startTime: '', endTime: '', duration: '', time: '' }];
+      : [{ date: '', startTime: '', endTime: '', duration: '', time: '', countMonth: '' }];
 
     if (countEl) {
       countEl.textContent = String(existing.length);
@@ -60,8 +56,12 @@
       <div class="p-2.5 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200/80 dark:border-zinc-700 space-y-2" data-${attrPrefix}-slot-card>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-extrabold text-iosBlue dark:text-blue-400">#${idx + 1}</span>
-          <input type="date" data-${attrPrefix}-date min="${minDate}" max="${maxDate}" value="${App.escapeHTML(slot.date || '')}"
-            class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          <input type="date" data-${attrPrefix}-date value="${App.escapeHTML(slot.date || '')}"
+            class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          <button type="button" data-${attrPrefix}-remove-slot="${idx}" title="Delete this date"
+            class="px-2 py-1 rounded-lg bg-iosRed/12 text-iosRed text-[11px] font-bold hover:bg-iosRed/20 transition shrink-0">
+            Del
+          </button>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -75,8 +75,30 @@
               class="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-xs font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
           </div>
         </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Count Toward Month (Optional)</label>
+          <input type="month" data-${attrPrefix}-count-month value="${App.escapeHTML(slot.countMonth || '')}"
+            class="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-xs font-medium focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+        </div>
       </div>
     `).join('');
+
+    container.querySelectorAll(`[data-${attrPrefix}-remove-slot]`).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const removeIdx = Number(btn.getAttribute(`data-${attrPrefix}-remove-slot`));
+        const allCards = Array.from(container.querySelectorAll(`[data-${attrPrefix}-slot-card]`));
+        const currentSlots = allCards.map((card) => ({
+          date: (card.querySelector(`[data-${attrPrefix}-date]`)?.value || '').trim(),
+          startTime: (card.querySelector(`[data-${attrPrefix}-start]`)?.value || '').trim(),
+          endTime: (card.querySelector(`[data-${attrPrefix}-end]`)?.value || '').trim(),
+          countMonth: (card.querySelector(`[data-${attrPrefix}-count-month]`)?.value || '').trim()
+        }));
+        currentSlots.splice(removeIdx, 1);
+        buildSlotRowsHTML(containerId, countId, titleId, safeYM, currentSlots, attrPrefix);
+        if (attrPrefix === 'monthly') refreshStudentModalOverlapWarning();
+        else refreshAddLessonOverlapWarning();
+      });
+    });
 
     container.querySelectorAll('input').forEach((inp) => {
       inp.addEventListener('input', () => {
@@ -101,6 +123,7 @@
       const dateVal = (card.querySelector(`[data-${attrPrefix}-date]`)?.value || '').trim();
       const startVal = (card.querySelector(`[data-${attrPrefix}-start]`)?.value || '').trim();
       const endVal = (card.querySelector(`[data-${attrPrefix}-end]`)?.value || '').trim();
+      const countMonthVal = (card.querySelector(`[data-${attrPrefix}-count-month]`)?.value || '').trim();
       if (dateVal || startVal || endVal) {
         const computedDur = (startVal && endVal)
           ? `${App.computeDurationMinutesFromRange(startVal, endVal, '45m')}m`
@@ -110,7 +133,8 @@
           startTime: startVal,
           endTime: endVal,
           duration: computedDur,
-          time: startVal
+          time: startVal,
+          countMonth: countMonthVal
         });
       }
     });
@@ -563,21 +587,20 @@
 
       if (isMonthly) {
         if (!stu.monthlySchedules) stu.monthlySchedules = {};
-        const existingArr = Array.isArray(stu.monthlySchedules[editorYM]) ? [...stu.monthlySchedules[editorYM]] : [];
-        const existingDates = new Set(existingArr.map((item) => App.normalizeMonthSlotItem(item).date));
         collectedMonthSlots.forEach((slot) => {
-          if (slot.date && !existingDates.has(slot.date)) {
-            existingArr.push(slot);
-            existingDates.add(slot.date);
-          } else if (slot.date) {
-            const idx = existingArr.findIndex((item) => App.normalizeMonthSlotItem(item).date === slot.date);
-            if (idx >= 0) existingArr[idx] = slot;
+          if (!slot.date) return;
+          const slotYM = slot.date.slice(0, 7) || editorYM;
+          if (!Array.isArray(stu.monthlySchedules[slotYM])) stu.monthlySchedules[slotYM] = [];
+          const existingIdx = stu.monthlySchedules[slotYM].findIndex((item) => App.normalizeMonthSlotItem(item).date === slot.date);
+          if (existingIdx >= 0) {
+            stu.monthlySchedules[slotYM][existingIdx] = slot;
+          } else {
+            stu.monthlySchedules[slotYM].push(slot);
           }
-          if (slot.date && slot.startTime) {
-            if (App.findSameDayOverlaps(slot.date, slot.startTime, slot.endTime, stu.id).length > 0) hadOverlap = true;
+          if (slot.startTime && App.findSameDayOverlaps(slot.date, slot.startTime, slot.endTime, stu.id).length > 0) {
+            hadOverlap = true;
           }
         });
-        stu.monthlySchedules[editorYM] = existingArr;
         stu.deletedMonthlyDates = (stu.deletedMonthlyDates || []).filter(
           (d) => !collectedMonthSlots.some((s) => s.date === d)
         );
@@ -615,9 +638,12 @@
       const yr = Number(state.viewingYear || new Date().getFullYear());
       const monthlySchedules = {};
       if (isMonthly && collectedMonthSlots.length > 0) {
-        monthlySchedules[editorYM] = collectedMonthSlots;
         collectedMonthSlots.forEach((slot) => {
-          if (slot.date && slot.startTime && App.findSameDayOverlaps(slot.date, slot.startTime, slot.endTime, null).length > 0) {
+          if (!slot.date) return;
+          const slotYM = slot.date.slice(0, 7) || editorYM;
+          if (!Array.isArray(monthlySchedules[slotYM])) monthlySchedules[slotYM] = [];
+          monthlySchedules[slotYM].push(slot);
+          if (slot.startTime && App.findSameDayOverlaps(slot.date, slot.startTime, slot.endTime, null).length > 0) {
             hadOverlap = true;
           }
         });
@@ -728,6 +754,8 @@
     document.getElementById('addLessonEndTimeInput').value = firstStu.lessonEndTime || '';
     document.getElementById('addLessonMonthInput').value = carriedYM;
     document.getElementById('addLessonNotesInput').value = '';
+    const addCM = document.getElementById('addLessonCountMonthInput');
+    if (addCM) addCM.value = '';
 
     buildSlotRowsHTML(
       'addLessonDateInputs',
@@ -787,24 +815,29 @@
       ? `${App.computeDurationMinutesFromRange(startTime, endTime, '45m')}m`
       : (stu.lessonDuration || '45m');
 
+    const defaultCountMonth = (document.getElementById('addLessonCountMonthInput')?.value || '').trim();
     if (isSelectDates) {
       if (!stu.monthlySchedules) stu.monthlySchedules = {};
-      const existingArr = Array.isArray(stu.monthlySchedules[editorYM]) ? [...stu.monthlySchedules[editorYM]] : [];
-      const existingByDate = new Map(existingArr.map((item) => [App.normalizeMonthSlotItem(item).date, App.normalizeMonthSlotItem(item)]));
-
       collectedSlots.forEach((slot) => {
         if (!slot.date) return;
+        const slotYM = slot.date.slice(0, 7) || editorYM;
+        if (!Array.isArray(stu.monthlySchedules[slotYM])) stu.monthlySchedules[slotYM] = [];
+        const existingIdx = stu.monthlySchedules[slotYM].findIndex((item) => App.normalizeMonthSlotItem(item).date === slot.date);
+        const prevSlot = existingIdx >= 0 ? App.normalizeMonthSlotItem(stu.monthlySchedules[slotYM][existingIdx]) : null;
         const mergedSlot = {
           ...slot,
-          notes: notes || existingByDate.get(slot.date)?.notes || ''
+          countMonth: slot.countMonth || defaultCountMonth || prevSlot?.countMonth || '',
+          notes: notes || prevSlot?.notes || ''
         };
-        existingByDate.set(slot.date, mergedSlot);
+        if (existingIdx >= 0) {
+          stu.monthlySchedules[slotYM][existingIdx] = mergedSlot;
+        } else {
+          stu.monthlySchedules[slotYM].push(mergedSlot);
+        }
         if (slot.startTime && App.findSameDayOverlaps(slot.date, slot.startTime, slot.endTime, null).length > 0) {
           hadOverlap = true;
         }
       });
-
-      stu.monthlySchedules[editorYM] = Array.from(existingByDate.values());
       stu.deletedMonthlyDates = (stu.deletedMonthlyDates || []).filter(
         (d) => !collectedSlots.some((slot) => slot.date === d)
       );

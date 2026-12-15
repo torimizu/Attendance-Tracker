@@ -60,6 +60,7 @@
     gradeFees: [],
     students: [],
     records: {},
+    crossYearRecords: {},
     replacements: {},
     payments: {},
     selectedDate: _todayInitISO,
@@ -251,6 +252,8 @@
         payments: state.payments,
         updatedAt: new Date().toISOString()
       });
+      if (!state.crossYearRecords) state.crossYearRecords = {};
+      state.crossYearRecords[Number(state.viewingYear)] = state.records;
       updateStorageBadge();
     } catch (err) {
       console.error('IndexedDB save failed:', err);
@@ -305,7 +308,8 @@
         endTime,
         duration,
         time: startTime,
-        notes: String(item.notes || '').trim()
+        notes: String(item.notes || '').trim(),
+        countMonth: String(item.countMonth || '').trim()
       };
     }
     return {
@@ -314,7 +318,8 @@
       endTime: '',
       duration: '',
       time: '',
-      notes: ''
+      notes: '',
+      countMonth: ''
     };
   }
 
@@ -480,8 +485,14 @@
         state.gradeFees = normalizeGradeFees(meta.gradeFees);
         state.students = normalizeStudents(dbStudents);
 
-        const yearDoc = await idbGet(STORE_YEARS, state.viewingYear);
+        const allYearDocs = await idbGetAll(STORE_YEARS);
+        state.crossYearRecords = {};
+        (allYearDocs || []).forEach((yd) => {
+          if (yd && yd.year) state.crossYearRecords[Number(yd.year)] = yd.records || {};
+        });
+        const yearDoc = (allYearDocs || []).find((yd) => Number(yd.year) === Number(state.viewingYear));
         state.records = yearDoc?.records || {};
+        state.crossYearRecords[Number(state.viewingYear)] = state.records;
         state.replacements = normalizeReplacements(yearDoc?.replacements);
         state.payments = normalizePayments(yearDoc?.payments);
       } else {
@@ -678,8 +689,14 @@
     updateUndoButtonUI();
     state.viewingYear = yr;
 
-    const yearDoc = await idbGet(STORE_YEARS, yr);
+    const allYearDocs = await idbGetAll(STORE_YEARS);
+    state.crossYearRecords = {};
+    (allYearDocs || []).forEach((yd) => {
+      if (yd && yd.year) state.crossYearRecords[Number(yd.year)] = yd.records || {};
+    });
+    const yearDoc = (allYearDocs || []).find((yd) => Number(yd.year) === yr);
     state.records = yearDoc?.records && typeof yearDoc.records === 'object' ? yearDoc.records : {};
+    state.crossYearRecords[yr] = state.records;
     state.replacements = normalizeReplacements(yearDoc?.replacements);
     state.payments = normalizePayments(yearDoc?.payments);
 
