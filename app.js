@@ -786,6 +786,15 @@
 
     document.getElementById('confirmCancelBtn').addEventListener('click', App.closeConfirm);
     document.getElementById('confirmAcceptBtn').addEventListener('click', App.acceptConfirm);
+
+    window.addEventListener('pagehide', () => {
+      App.scheduleSave(true);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        App.scheduleSave(true);
+      }
+    });
   }
 
   // =========================================================================

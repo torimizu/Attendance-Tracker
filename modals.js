@@ -488,7 +488,7 @@
         overlaps = lessonTime ? App.findSameDayOverlaps(parsedDateISO, lessonTime, lessonEndTime, stu.id) : [];
       }
 
-      App.scheduleSave();
+      App.scheduleSave(true);
       closeModal('studentModal');
       App.renderAll();
 
@@ -664,7 +664,7 @@
       App.showToast(hadOverlap ? `Added ${name} (⚠️ Overlap detected)` : `Added ${name}`);
     }
 
-    App.scheduleSave();
+    App.scheduleSave(true);
     closeModal('studentModal');
     App.renderAll();
   }
@@ -841,7 +841,7 @@
       );
     }
 
-    App.scheduleSave();
+    App.scheduleSave(true);
     closeModal('addLessonModal');
     App.renderAll();
   }
@@ -962,7 +962,7 @@
         const target = App.getStudentReplacements(studentId).find((r) => r.id === repId);
         if (target) {
           target.status = target.status === 'completed' ? 'scheduled' : 'completed';
-          App.scheduleSave();
+          App.scheduleSave(true);
           renderStudentReplacementsInModal(studentId);
           App.renderAll();
         }
@@ -973,7 +973,7 @@
       btn.addEventListener('click', () => {
         const repId = btn.getAttribute('data-modal-rep-del');
         state.replacements[studentId] = App.getStudentReplacements(studentId).filter((r) => r.id !== repId);
-        App.scheduleSave();
+        App.scheduleSave(true);
         openReplacementModal(studentId);
         App.renderAll();
         App.showToast('Replacement removed');
@@ -1026,7 +1026,7 @@
       annotation: ''
     });
 
-    App.scheduleSave();
+    App.scheduleSave(true);
     openReplacementModal(studentId, missedDate || date);
     App.renderAll();
     App.showToast(
@@ -1221,7 +1221,7 @@
         state.records[studentId][dateISO] = { ...existing, annotation: dataURL };
       }
 
-      App.scheduleSave();
+      App.scheduleSave(true);
       closeModal('annotationModal');
       App.renderAll();
       App.showToast('Lesson notes saved');
@@ -1236,7 +1236,7 @@
       } else if (state.records[studentId]?.[dateISO]) {
         state.records[studentId][dateISO].annotation = '';
       }
-      App.scheduleSave();
+      App.scheduleSave(true);
       closeModal('annotationModal');
       App.renderAll();
       App.showToast('Saved lesson notes deleted');

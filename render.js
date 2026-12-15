@@ -1371,6 +1371,7 @@
         updateStatsOnly();
       });
       input.addEventListener('change', () => {
+        App.scheduleSave(true);
         renderPaymentView();
       });
     });
