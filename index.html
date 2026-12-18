@@ -91,8 +91,8 @@
         </button>
       </div>
 
-      <!-- Shared Month Range Slider Bar (Shown in Schedule & Fees Tabs) -->
-      <div id="monthSliderHeaderBar" class="hidden pt-0.5 flex-col gap-1.5">
+      <!-- Shared Persistent Month Range Slider Bar (Always Visible Across Roster, Schedule & Fees) -->
+      <div id="monthSliderHeaderBar" class="flex pt-0.5 flex-col gap-1.5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
             <button type="button" id="headerPrevMonthBtn"
@@ -104,9 +104,13 @@
             </span>
           </div>
 
-          <span id="headerMonthSliderLabel" class="text-xs font-extrabold text-iosBlue dark:text-blue-400"></span>
+          <span id="headerMonthSliderLabel" class="px-2.5 py-0.5 rounded-full bg-iosBlue/12 text-iosBlue dark:text-blue-400 border border-iosBlue/35 text-xs font-extrabold"></span>
 
           <div class="flex items-center gap-1.5">
+            <button type="button" id="headerAllMonthsBtn"
+              class="hidden px-2 py-1 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
+              All
+            </button>
             <button type="button" id="headerTodayBtn"
               class="px-2 py-1 rounded-lg bg-iosBlue/15 text-iosBlue dark:text-blue-400 text-xs font-bold hover:bg-iosBlue/25 transition">
               Today
@@ -195,8 +199,8 @@
         </button>
       </div>
 
-      <!-- Roster Month Slider Bar -->
-      <div class="bg-white dark:bg-iosDarkCard rounded-2xl px-3.5 py-2.5 border border-slate-200/80 dark:border-zinc-800 space-y-1.5">
+      <!-- Roster Month Slider Bar (Synced; hidden since sticky header bar is always visible) -->
+      <div class="hidden bg-white dark:bg-iosDarkCard rounded-2xl px-3.5 py-2.5 border border-slate-200/80 dark:border-zinc-800 space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
             <button type="button" id="rosterPrevMonthBtn"

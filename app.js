@@ -400,6 +400,14 @@
     });
     document.getElementById('headerPrevMonthBtn').addEventListener('click', () => App.shiftActiveMonth(-1));
     document.getElementById('headerNextMonthBtn').addEventListener('click', () => App.shiftActiveMonth(1));
+    const headerAllMonthsBtn = document.getElementById('headerAllMonthsBtn');
+    if (headerAllMonthsBtn) {
+      headerAllMonthsBtn.addEventListener('click', () => {
+        state.rosterAllMonths = !state.rosterAllMonths;
+        App.syncMonthSlidersUI();
+        App.renderAll();
+      });
+    }
     document.getElementById('headerTodayBtn').addEventListener('click', () => {
       const today = App.getTodayISO();
       state.selectedDate = today;

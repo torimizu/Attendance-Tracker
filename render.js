@@ -60,14 +60,12 @@
     const headerPrevBtn = document.getElementById('headerPrevMonthBtn');
     const headerNextBtn = document.getElementById('headerNextMonthBtn');
 
+    const headerAllBtn = document.getElementById('headerAllMonthsBtn');
+    const isRosterView = state.viewMode === 'roster';
+
     if (headerBar) {
-      if (state.viewMode === 'schedule' || state.viewMode === 'payment') {
-        headerBar.classList.remove('hidden');
-        headerBar.classList.add('flex');
-      } else {
-        headerBar.classList.add('hidden');
-        headerBar.classList.remove('flex');
-      }
+      headerBar.classList.remove('hidden');
+      headerBar.classList.add('flex');
     }
 
     if (headerSlider) {
@@ -76,13 +74,30 @@
       headerSlider.value = String(monthIdx);
     }
     if (headerLabel) {
-      headerLabel.textContent = readable;
+      headerLabel.textContent = (isRosterView && state.rosterAllMonths)
+        ? `All Months • ${yr}`
+        : `${readable} (${monthIdx + 1}/12)`;
+      headerLabel.className = (isRosterView && state.rosterAllMonths)
+        ? 'px-2.5 py-0.5 rounded-full bg-iosPurple/15 text-iosPurple border border-iosBlue/25 text-xs font-extrabold'
+        : 'px-2.5 py-0.5 rounded-full bg-iosBlue/12 text-iosBlue dark:text-blue-400 border border-iosBlue/35 text-xs font-extrabold';
     }
     if (headerCaption) {
-      headerCaption.textContent = state.viewMode === 'payment' ? 'Fees Month' : 'Calendar Month';
+      headerCaption.textContent = state.viewMode === 'payment'
+        ? 'Fees Month'
+        : state.viewMode === 'schedule'
+          ? 'Schedule Month'
+          : 'Roster Month';
     }
-    if (headerPrevBtn) headerPrevBtn.disabled = monthIdx <= 0;
-    if (headerNextBtn) headerNextBtn.disabled = monthIdx >= 11;
+    if (headerAllBtn) {
+      headerAllBtn.classList.toggle('hidden', !isRosterView);
+      headerAllBtn.className = isRosterView
+        ? (state.rosterAllMonths
+            ? 'px-2 py-1 rounded-lg bg-iosBlue text-white text-xs font-bold transition'
+            : 'px-2 py-1 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition')
+        : 'hidden';
+    }
+    if (headerPrevBtn) headerPrevBtn.disabled = !(isRosterView && state.rosterAllMonths) && monthIdx <= 0;
+    if (headerNextBtn) headerNextBtn.disabled = !(isRosterView && state.rosterAllMonths) && monthIdx >= 11;
 
     const rosterSlider = document.getElementById('rosterMonthRangeSlider');
     const rosterLabel = document.getElementById('rosterMonthSliderLabel');
@@ -457,6 +472,47 @@
   // =========================================================================
   // Rendering: Roster Timeline (Month -> Week 1..N -> Mon..Sun) + Overlap Chips
   // =========================================================================
+  function renderDurationPillsHTML(stu, yearMonth) {
+    let durStats = { hasTarget: false };
+    let yearCredit = null;
+    try {
+      if (typeof App.getStudentMonthlyDurationStats === 'function') {
+        durStats = App.getStudentMonthlyDurationStats(stu, yearMonth);
+      }
+      if (durStats.hasTarget && typeof App.getStudentYearlyDurationCredit === 'function') {
+        yearCredit = App.getStudentYearlyDurationCredit(stu, state.viewingYear);
+      }
+    } catch (e) {
+      console.warn('Duration stats fallback:', e);
+      return '';
+    }
+    if (!durStats.hasTarget) return '';
+
+    const fmt = (m) => App.formatMinutesSpan(m);
+    const shortMonth = App.formatMonthReadable(yearMonth);
+    const isMet = durStats.remainingMins === 0;
+
+    return `
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+        <span class="text-slate-500 dark:text-zinc-400 font-semibold mr-0.5">${App.escapeHTML(shortMonth)}:</span>
+        <span class="px-2 py-0.5 rounded-full bg-iosBlue/10 text-iosBlue dark:text-blue-400 border border-iosBlue/35">
+          Planned ${App.escapeHTML(fmt(durStats.plannedMins))}
+        </span>
+        <span class="px-2 py-0.5 rounded-full bg-iosGreen/15 text-emerald-700 dark:text-iosGreen border border-iosGreen/50 dark:border-iosGreen/40">
+          Completed ${App.escapeHTML(fmt(durStats.completedMins))}
+        </span>
+        <span class="px-2 py-0.5 rounded-full ${isMet ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen border border-iosGreen/50 dark:border-iosGreen/40' : 'bg-iosOrange/15 text-iosOrange border border-iosOrange/40'}">
+          ${isMet ? 'Remaining 0m' : `Remaining ${App.escapeHTML(fmt(durStats.remainingMins))}`}
+        </span>
+        <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700">
+          Min ${App.escapeHTML(fmt(durStats.requiredMins))}
+        </span>
+        ${durStats.extraMins > 0 ? `<span class="px-2 py-0.5 rounded-full bg-iosBlue/12 text-iosBlue dark:text-blue-400 border border-iosBlue/25">+${App.escapeHTML(fmt(durStats.extraMins))} extra</span>` : ''}
+        ${yearCredit && yearCredit.availableCreditMins > 0 ? `<span class="px-2 py-0.5 rounded-full bg-iosGreen/10 text-emerald-700 dark:text-iosGreen border border-iosGreen/25">Year Credit +${App.escapeHTML(fmt(yearCredit.availableCreditMins))}</span>` : ''}
+      </div>
+    `;
+  }
+
   function renderStudentCard(stu, lessonDateISO, occOverride = null) {
     const rec = App.getRecord(stu.id, lessonDateISO);
     const status = rec.status;
@@ -477,29 +533,7 @@
     const overlapMatches = App.getCardOverlapDescriptions(stu.id, lessonDateISO, startT, endT, durStr);
     const hasOverlap = overlapMatches.length > 0;
     const cardYM = App.getYearMonth(lessonDateISO);
-    let durStats = { hasTarget: false };
-    let yearCredit = null;
-    try {
-      if (typeof App.getStudentMonthlyDurationStats === 'function') {
-        durStats = App.getStudentMonthlyDurationStats(stu, cardYM);
-      }
-      if (durStats.hasTarget && typeof App.getStudentYearlyDurationCredit === 'function') {
-        yearCredit = App.getStudentYearlyDurationCredit(stu, state.viewingYear);
-      }
-    } catch (e) {
-      console.warn('Duration stats fallback:', e);
-      durStats = { hasTarget: false };
-    }
-    const durProgressHtml = durStats.hasTarget
-      ? `<div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100/80 dark:bg-iosDarkElevated/70 text-[11px] font-semibold">
-          <span class="${durStats.remainingMins === 0 ? 'text-emerald-700 dark:text-iosGreen' : 'text-slate-700 dark:text-zinc-200'}">
-            ${App.escapeHTML(App.formatMonthReadable(cardYM))}: Planned ${durStats.plannedMins}m • Completed ${durStats.completedMins}m • Remaining ${durStats.remainingMins}m
-          </span>
-          <span class="text-slate-500 dark:text-zinc-400">
-            Min ${durStats.requiredMins}m${yearCredit && yearCredit.availableCreditMins > 0 ? ` • <span class="text-emerald-700 dark:text-iosGreen font-bold">Year Credit +${yearCredit.availableCreditMins}m</span>` : ''}
-          </span>
-        </div>`
-      : '';
+    const durProgressHtml = renderDurationPillsHTML(stu, cardYM);
 
     const borderClass = hasOverlap
       ? 'border-iosOrange/70 dark:border-iosOrange/60'
@@ -1049,6 +1083,7 @@
                         </div>
                         <div class="text-base font-bold text-slate-900 dark:text-white truncate">${App.escapeHTML(stu.name)}</div>
                         <div class="text-xs text-slate-500 dark:text-zinc-400">${App.escapeHTML(stu.subject || 'Lesson')}${stu.grade ? ` • ${App.escapeHTML(stu.grade)}` : ''}${overlaps.length > 0 ? ` • Overlaps ${App.escapeHTML(overlaps.join(', '))}` : ''}</div>
+                        ${renderDurationPillsHTML(stu, activeYM)}
                       </div>
                     </div>
 
@@ -1223,19 +1258,19 @@
       : filteredGradeFees.length === 0
         ? `<p class="text-xs text-slate-500 dark:text-zinc-400">No grades for ${App.escapeHTML(activeInstFilter)} yet. Tap "+ Add Grade" to add one.</p>`
         : filteredGradeFees.map((g) => `
-          <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/50 border border-slate-200/70 dark:border-zinc-700/70 space-y-2">
+          <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-700/70 space-y-2">
             <div class="grid grid-cols-2 gap-2">
               <div class="min-w-0">
                 <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Instrument</label>
                 <input type="text" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="instrument"
                   value="${App.escapeHTML(g.instrument || '')}" placeholder="e.g., Piano"
-                  class="w-full min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+                  class="w-full min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
               </div>
               <div class="min-w-0">
                 <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Grade</label>
                 <input type="text" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="name"
                   value="${App.escapeHTML(g.name)}" placeholder="e.g., Grade 5"
-                  class="w-full min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+                  class="w-full min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
@@ -1245,7 +1280,7 @@
                   <span class="text-[11px] font-bold text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">RM</span>
                   <input type="number" min="0" step="0.5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="amount"
                     value="${g.amount > 0 ? App.escapeHTML(String(g.amount)) : ''}" placeholder="0"
-                    class="w-full pl-8 pr-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkElevated text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+                    class="w-full pl-8 pr-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkCard text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
                 </div>
               </div>
               <div class="col-span-1 sm:col-span-3 min-w-0">
@@ -1254,7 +1289,7 @@
                   <input type="number" min="0" step="5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="lessonMinutes"
                     value="${g.lessonMinutes > 0 ? App.escapeHTML(String(g.lessonMinutes)) : ''}" placeholder="0"
                     title="Default duration per lesson in minutes"
-                    class="w-full pl-2.5 pr-9 py-2 rounded-xl bg-white dark:bg-iosDarkElevated text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+                    class="w-full pl-2.5 pr-9 py-2 rounded-xl bg-white dark:bg-iosDarkCard text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
                   <span class="text-[10px] font-bold text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">min</span>
                 </div>
               </div>
@@ -1264,7 +1299,7 @@
                   <input type="number" min="0" step="5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="requiredMinutes"
                     value="${g.requiredMinutes > 0 ? App.escapeHTML(String(g.requiredMinutes)) : ''}" placeholder="0"
                     title="Required minutes per month"
-                    class="w-full pl-2.5 pr-9 py-2 rounded-xl bg-white dark:bg-iosDarkElevated text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+                    class="w-full pl-2.5 pr-9 py-2 rounded-xl bg-white dark:bg-iosDarkCard text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
                   <span class="text-[10px] font-bold text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">min</span>
                 </div>
               </div>
@@ -1293,15 +1328,7 @@
             const gradeAutoHint = (!stu.monthlyFee || Number(stu.monthlyFee) <= 0) && App.getGradeFeeEntry(stu.grade, stu.subject)
               ? ` <span class="text-[11px] text-slate-400">(Grade rate)</span>`
               : '';
-            const feeDurHtml = durStats.hasTarget
-              ? `<div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold mt-1">
-                  <span class="px-2 py-0.5 rounded-md ${durStats.remainingMins === 0 ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-iosOrange/15 text-iosOrange'}">
-                    Planned: ${durStats.plannedMins}m • Completed: ${durStats.completedMins}m • Remaining: ${durStats.remainingMins}m (Min ${durStats.requiredMins}m)
-                  </span>
-                  ${durStats.extraMins > 0 ? `<span class="px-2 py-0.5 rounded-md bg-iosBlue/12 text-iosBlue dark:text-blue-400">+${durStats.extraMins}m this month</span>` : ''}
-                  ${yearCredit && yearCredit.availableCreditMins > 0 ? `<span class="px-2 py-0.5 rounded-md bg-iosGreen/15 text-emerald-700 dark:text-iosGreen">Year Credit: +${yearCredit.availableCreditMins}m</span>` : ''}
-                </div>`
-              : '';
+            const feeDurHtml = durStats.hasTarget ? `<div class="pt-1">${renderDurationPillsHTML(stu, activeYM)}</div>` : '';
 
             return `
               <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${info.paid ? 'border-iosGreen/45' : 'border-slate-200/80 dark:border-zinc-800'} space-y-3">

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fortissimo-attendance-v12';
+const CACHE_NAME = 'fortissimo-attendance-v14';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
