@@ -153,14 +153,14 @@
 
     const allPill = document.getElementById('rosterStatusAllBtn');
     const unmarkedPill = document.getElementById('rosterStatusUnmarkedBtn');
+    const shortPill = document.getElementById('rosterStatusShortBtn');
     if (allPill && unmarkedPill) {
-      const isUnmarkedOnly = state.rosterStatusFilter === 'unmarked';
-      allPill.className = !isUnmarkedOnly
-        ? 'px-3 py-1 rounded-full text-xs font-bold transition bg-iosBlue text-white'
-        : 'px-3 py-1 rounded-full text-xs font-bold transition bg-white dark:bg-iosDarkCard text-slate-600 dark:text-zinc-300 border border-slate-200/80 dark:border-zinc-800';
-      unmarkedPill.className = isUnmarkedOnly
-        ? 'px-3 py-1 rounded-full text-xs font-bold transition bg-iosBlue text-white'
-        : 'px-3 py-1 rounded-full text-xs font-bold transition bg-white dark:bg-iosDarkCard text-slate-600 dark:text-zinc-300 border border-slate-200/80 dark:border-zinc-800';
+      const activeClass = 'px-3 py-1 rounded-full text-xs font-bold transition bg-iosBlue text-white';
+      const inactiveClass = 'px-3 py-1 rounded-full text-xs font-bold transition bg-white dark:bg-iosDarkCard text-slate-600 dark:text-zinc-300 border border-slate-200/80 dark:border-zinc-800';
+      const f = state.rosterStatusFilter || 'ALL';
+      allPill.className = f === 'ALL' ? activeClass : inactiveClass;
+      unmarkedPill.className = f === 'unmarked' ? activeClass : inactiveClass;
+      if (shortPill) shortPill.className = f === 'short' ? activeClass : inactiveClass;
     }
 
     const activeTabClasses = ['bg-white', 'dark:bg-iosDarkCard', 'text-slate-900', 'dark:text-white', 'shadow-2xs'];
@@ -693,6 +693,10 @@
           if (state.rosterStatusFilter === 'unmarked' && App.getRecord(stu.id, occ.date).status !== 'unmarked') {
             return;
           }
+          if (state.rosterStatusFilter === 'short') {
+            const ds = App.getStudentMonthlyDurationStats(stu, ym);
+            if (!ds.hasTarget || ds.remainingMins <= 0) return;
+          }
           monthOccurrences.push({
             student: stu,
             date: occ.date,
@@ -785,10 +789,14 @@
       const activeYM = App.getActiveMonthYearMonth();
       const emptyMsg = state.rosterStatusFilter === 'unmarked'
         ? `No unmarked lessons in ${App.escapeHTML(App.formatMonthReadable(activeYM))}`
-        : `No lessons scheduled in ${App.escapeHTML(App.formatMonthReadable(activeYM))}`;
+        : state.rosterStatusFilter === 'short'
+          ? `No students short on minutes in ${App.escapeHTML(App.formatMonthReadable(activeYM))}`
+          : `No lessons scheduled in ${App.escapeHTML(App.formatMonthReadable(activeYM))}`;
       const emptySub = state.rosterStatusFilter === 'unmarked'
         ? 'All lessons in this period have been marked Present or Absent.'
-        : `Slide the Month bar above to another month or tap "All Months" for ${yr}.`;
+        : state.rosterStatusFilter === 'short'
+          ? 'Every student with a minute target has met their quota for this period.'
+          : `Slide the Month bar above to another month or tap "All Months" for ${yr}.`;
       container.innerHTML = `
         <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-8 text-center border border-slate-200/70 dark:border-zinc-800 space-y-2">
           <div class="text-base font-bold">${emptyMsg}</div>
@@ -910,10 +918,20 @@
                         <div class="text-sm font-bold text-slate-900 dark:text-white truncate">${App.escapeHTML(stu.name)}</div>
                         <div class="text-xs text-slate-500 dark:text-zinc-400 truncate">${App.escapeHTML(stu.subject || 'Lesson')}${stu.grade ? ` • ${App.escapeHTML(stu.grade)}` : ''}${overlaps.length > 0 ? ` • Overlaps ${App.escapeHTML(overlaps.join(', '))}` : ''}</div>
                       </div>
-                      <button type="button" data-jump-date="${App.escapeHTML(entry.date)}"
-                        class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition shrink-0">
-                        View Day
-                      </button>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${entry.isReplacement && entry.replacementId ? (() => {
+                          const repObj = App.getStudentReplacements(stu.id).find((x) => x.id === entry.replacementId);
+                          const isRepDone = repObj && repObj.status === 'completed';
+                          return `<button type="button" data-sched-rep-toggle="${App.escapeHTML(stu.id)}" data-rep-id="${App.escapeHTML(entry.replacementId)}"
+                            class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${isRepDone ? 'bg-iosGreen text-white' : 'bg-iosOrange/15 text-iosOrange hover:bg-iosOrange/25'}">
+                            ${isRepDone ? 'Completed' : 'Mark Done'}
+                          </button>`;
+                        })() : ''}
+                        <button type="button" data-jump-date="${App.escapeHTML(entry.date)}"
+                          class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition shrink-0">
+                          View Day
+                        </button>
+                      </div>
                     </div>
                   `;
                 }).join('')}
@@ -925,6 +943,20 @@
         btn.addEventListener('click', () => {
           state.scheduleScope = btn.getAttribute('data-schedule-scope') || 'day';
           renderAll();
+        });
+      });
+
+      container.querySelectorAll('[data-sched-rep-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stuId = btn.getAttribute('data-sched-rep-toggle');
+          const repId = btn.getAttribute('data-rep-id');
+          const target = App.getStudentReplacements(stuId).find((x) => x.id === repId);
+          if (target) {
+            target.status = target.status === 'completed' ? 'scheduled' : 'completed';
+            App.scheduleSave(true);
+            renderAll();
+            App.showToast(target.status === 'completed' ? 'Replacement marked completed' : 'Replacement reopened');
+          }
         });
       });
 
@@ -1021,6 +1053,14 @@
                     </div>
 
                     <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0 flex-wrap">
+                      ${slot.isReplacement && slot.replacementId ? (() => {
+                        const repObj = App.getStudentReplacements(stu.id).find((x) => x.id === slot.replacementId);
+                        const isRepDone = repObj && repObj.status === 'completed';
+                        return `<button type="button" data-sched-rep-toggle="${App.escapeHTML(stu.id)}" data-rep-id="${App.escapeHTML(slot.replacementId)}"
+                          class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${isRepDone ? 'bg-iosGreen text-white' : 'bg-iosOrange text-white hover:opacity-90'}">
+                          ${isRepDone ? 'Completed' : 'Mark Completed'}
+                        </button>`;
+                      })() : ''}
                       <button type="button" data-sched-status="present" data-id="${App.escapeHTML(stu.id)}" data-date="${App.escapeHTML(slot.date)}"
                         class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${status === 'present' ? 'bg-iosGreen text-white' : 'bg-slate-100 dark:bg-iosDarkElevated'}">
                         Present
@@ -1055,6 +1095,20 @@
       btn.addEventListener('click', () => {
         state.scheduleScope = btn.getAttribute('data-schedule-scope') || 'day';
         renderAll();
+      });
+    });
+
+    container.querySelectorAll('[data-sched-rep-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const stuId = btn.getAttribute('data-sched-rep-toggle');
+        const repId = btn.getAttribute('data-rep-id');
+        const target = App.getStudentReplacements(stuId).find((x) => x.id === repId);
+        if (target) {
+          target.status = target.status === 'completed' ? 'scheduled' : 'completed';
+          App.scheduleSave(true);
+          renderAll();
+          App.showToast(target.status === 'completed' ? 'Replacement marked completed' : 'Replacement reopened');
+        }
       });
     });
 
@@ -1109,10 +1163,21 @@
     });
 
     const unpaidStudentsCount = Math.max(0, state.students.length - paidStudentsCount);
-    const isUnpaidOnly = state.feesStatusFilter === 'unpaid';
+    const shortStudentsCount = state.students.filter((stu) => {
+      const ds = App.getStudentMonthlyDurationStats(stu, activeYM);
+      return ds.hasTarget && ds.remainingMins > 0;
+    }).length;
+    const activeFeesFilter = state.feesStatusFilter || 'ALL';
+    const isUnpaidOnly = activeFeesFilter === 'unpaid';
+    const isShortOnly = activeFeesFilter === 'short';
     const displayedStudents = isUnpaidOnly
       ? state.students.filter((stu) => !App.getPaymentInfo(stu.id, activeYM).paid)
-      : state.students;
+      : isShortOnly
+        ? state.students.filter((stu) => {
+            const ds = App.getStudentMonthlyDurationStats(stu, activeYM);
+            return ds.hasTarget && ds.remainingMins > 0;
+          })
+        : state.students;
 
     const instrumentNames = Array.from(new Set([
       ...state.gradeFees.map((g) => (g.instrument || '').trim()).filter(Boolean),
@@ -1158,30 +1223,56 @@
       : filteredGradeFees.length === 0
         ? `<p class="text-xs text-slate-500 dark:text-zinc-400">No grades for ${App.escapeHTML(activeInstFilter)} yet. Tap "+ Add Grade" to add one.</p>`
         : filteredGradeFees.map((g) => `
-          <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
-            <input type="text" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="instrument"
-              value="${App.escapeHTML(g.instrument || '')}" placeholder="Instrument (e.g., Piano)"
-              class="col-span-1 sm:col-span-3 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-            <input type="text" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="name"
-              value="${App.escapeHTML(g.name)}" placeholder="Grade (e.g., Grade 5)"
-              class="col-span-1 sm:col-span-3 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-            <div class="col-span-1 sm:col-span-2 relative min-w-0">
-              <span class="text-[11px] font-bold text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">RM</span>
-              <input type="number" min="0" step="0.5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="amount"
-                value="${g.amount > 0 ? App.escapeHTML(String(g.amount)) : ''}" placeholder="0"
-                class="w-full pl-8 pr-2.5 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/50 border border-slate-200/70 dark:border-zinc-700/70 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <div class="min-w-0">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Instrument</label>
+                <input type="text" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="instrument"
+                  value="${App.escapeHTML(g.instrument || '')}" placeholder="e.g., Piano"
+                  class="w-full min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              </div>
+              <div class="min-w-0">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Grade</label>
+                <input type="text" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="name"
+                  value="${App.escapeHTML(g.name)}" placeholder="e.g., Grade 5"
+                  class="w-full min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-iosDarkElevated text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+              </div>
             </div>
-            <div class="col-span-1 sm:col-span-2 relative min-w-0">
-              <input type="number" min="0" step="5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="requiredMinutes"
-                value="${g.requiredMinutes > 0 ? App.escapeHTML(String(g.requiredMinutes)) : ''}" placeholder="0"
-                title="Required minutes per month"
-                class="w-full pl-2.5 pr-9 py-2 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
-              <span class="text-[10px] font-bold text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">min</span>
+            <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+              <div class="col-span-1 sm:col-span-4 min-w-0">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Fee (RM / mo)</label>
+                <div class="relative">
+                  <span class="text-[11px] font-bold text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">RM</span>
+                  <input type="number" min="0" step="0.5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="amount"
+                    value="${g.amount > 0 ? App.escapeHTML(String(g.amount)) : ''}" placeholder="0"
+                    class="w-full pl-8 pr-2.5 py-2 rounded-xl bg-white dark:bg-iosDarkElevated text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+                </div>
+              </div>
+              <div class="col-span-1 sm:col-span-3 min-w-0">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Time / Lesson</label>
+                <div class="relative">
+                  <input type="number" min="0" step="5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="lessonMinutes"
+                    value="${g.lessonMinutes > 0 ? App.escapeHTML(String(g.lessonMinutes)) : ''}" placeholder="0"
+                    title="Default duration per lesson in minutes"
+                    class="w-full pl-2.5 pr-9 py-2 rounded-xl bg-white dark:bg-iosDarkElevated text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+                  <span class="text-[10px] font-bold text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">min</span>
+                </div>
+              </div>
+              <div class="col-span-1 sm:col-span-3 min-w-0">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Req / Month</label>
+                <div class="relative">
+                  <input type="number" min="0" step="5" data-grade-id="${App.escapeHTML(g.id)}" data-grade-field="requiredMinutes"
+                    value="${g.requiredMinutes > 0 ? App.escapeHTML(String(g.requiredMinutes)) : ''}" placeholder="0"
+                    title="Required minutes per month"
+                    class="w-full pl-2.5 pr-9 py-2 rounded-xl bg-white dark:bg-iosDarkElevated text-xs font-bold focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+                  <span class="text-[10px] font-bold text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">min</span>
+                </div>
+              </div>
+              <button type="button" data-delete-grade="${App.escapeHTML(g.id)}"
+                class="col-span-1 sm:col-span-2 py-2 rounded-xl bg-iosRed/12 text-iosRed text-xs font-bold hover:bg-iosRed/20 transition">
+                Del
+              </button>
             </div>
-            <button type="button" data-delete-grade="${App.escapeHTML(g.id)}"
-              class="col-span-2 sm:col-span-2 py-2 rounded-xl bg-iosRed/12 text-iosRed text-xs font-bold hover:bg-iosRed/20 transition">
-              Del
-            </button>
           </div>
         `).join('');
 
@@ -1191,7 +1282,7 @@
         </div>`
       : displayedStudents.length === 0
         ? `<div class="bg-white dark:bg-iosDarkCard rounded-3xl p-8 text-center border border-slate-200/80 dark:border-zinc-800 space-y-1">
-            <div class="text-sm font-bold">All students are paid for ${App.escapeHTML(monthTitle)}</div>
+            <div class="text-sm font-bold">${isShortOnly ? `No students short on minutes for ${App.escapeHTML(monthTitle)}` : `All students are paid for ${App.escapeHTML(monthTitle)}`}</div>
             <p class="text-xs text-slate-500 dark:text-zinc-400">Switch back to "All Students" to view everyone.</p>
           </div>`
         : displayedStudents.map((stu) => {
@@ -1313,14 +1404,18 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 pt-0.5">
+        <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
           <button type="button" data-fees-filter="ALL"
-            class="px-3 py-1 rounded-full text-xs font-bold transition ${!isUnpaidOnly ? 'bg-iosBlue text-white' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300'}">
+            class="px-3 py-1 rounded-full text-xs font-bold transition ${activeFeesFilter === 'ALL' ? 'bg-iosBlue text-white' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300'}">
             All Students
           </button>
           <button type="button" data-fees-filter="unpaid"
             class="px-3 py-1 rounded-full text-xs font-bold transition ${isUnpaidOnly ? 'bg-iosBlue text-white' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300'}">
             Unpaid Only (${unpaidStudentsCount})
+          </button>
+          <button type="button" data-fees-filter="short"
+            class="px-3 py-1 rounded-full text-xs font-bold transition ${isShortOnly ? 'bg-iosBlue text-white' : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300'}">
+            Short on Minutes (${shortStudentsCount})
           </button>
         </div>
       </div>
@@ -1334,7 +1429,7 @@
       const presetInst = (state.feesInstrumentFilter && state.feesInstrumentFilter !== 'ALL' && state.feesInstrumentFilter !== '__NONE__')
         ? state.feesInstrumentFilter
         : '';
-      state.gradeFees.push({ id: App.generateId(), instrument: presetInst, name: '', amount: 0, requiredMinutes: 0 });
+      state.gradeFees.push({ id: App.generateId(), instrument: presetInst, name: '', amount: 0, requiredMinutes: 0, lessonMinutes: 0 });
       App.scheduleSave();
       renderPaymentView();
     });
@@ -1377,6 +1472,8 @@
           entry.amount = Math.max(0, parseFloat(e.target.value) || 0);
         } else if (field === 'requiredMinutes') {
           entry.requiredMinutes = Math.max(0, Math.round(parseFloat(e.target.value) || 0));
+        } else if (field === 'lessonMinutes') {
+          entry.lessonMinutes = Math.max(0, Math.round(parseFloat(e.target.value) || 0));
         }
         App.scheduleSave();
         updateStatsOnly();

@@ -381,6 +381,36 @@
     return entry ? Math.max(0, Math.round(Number(entry.requiredMinutes) || 0)) : 0;
   }
 
+  function getGradeLessonMinutes(gradeName, instrumentName = '') {
+    const entry = getGradeFeeEntry(gradeName, instrumentName);
+    return entry ? Math.max(0, Math.round(Number(entry.lessonMinutes) || 0)) : 0;
+  }
+
+  function getLocalDeviceDateISO(now = new Date()) {
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function getRoundedDeviceStartTime10(now = new Date()) {
+    const totalMins = now.getHours() * 60 + now.getMinutes();
+    const rounded = Math.ceil(totalMins / 10) * 10;
+    const wrapped = ((rounded % 1440) + 1440) % 1440;
+    const hh = String(Math.floor(wrapped / 60)).padStart(2, '0');
+    const mm = String(wrapped % 60).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  function computeEndTimeForMinutes(start24, durationMins) {
+    const mins = Math.round(Number(durationMins) || 0);
+    if (!start24 || mins <= 0) return '';
+    const startMins = timeToMinutes(start24);
+    if (startMins === null) return '';
+    const endMins = ((startMins + mins) % 1440 + 1440) % 1440;
+    return minutesToTime24(endMins);
+  }
+
   function getStudentMonthlyDurationStats(stu, yearMonth) {
     const requiredMins = getGradeRequiredMinutes(stu?.grade, stu?.subject);
     if (!stu || !yearMonth) {
@@ -1387,6 +1417,10 @@
     getGradeFeeEntry,
     getEffectiveMonthlyFee,
     getGradeRequiredMinutes,
+    getGradeLessonMinutes,
+    getLocalDeviceDateISO,
+    getRoundedDeviceStartTime10,
+    computeEndTimeForMinutes,
     getStudentMonthlyDurationStats,
     getStudentYearlyDurationCredit,
     computeOccurrencesInRangeRaw,

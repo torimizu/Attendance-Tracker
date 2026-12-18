@@ -100,6 +100,25 @@
       });
     });
 
+    if (attrPrefix === 'addlesson') {
+      container.querySelectorAll('[data-addlesson-start]').forEach((startInp) => {
+        const autoShiftEnd = () => {
+          const stuId = document.getElementById('addLessonStudentSelect')?.value;
+          const stu = state.students.find((s) => s.id === stuId);
+          const durMins = stu ? App.getGradeLessonMinutes(stu.grade, stu.subject) : 0;
+          if (durMins > 0 && startInp.value) {
+            const card = startInp.closest('[data-addlesson-slot-card]');
+            const endInp = card ? card.querySelector('[data-addlesson-end]') : null;
+            if (endInp) {
+              endInp.value = App.computeEndTimeForMinutes(startInp.value, durMins);
+            }
+          }
+        };
+        startInp.addEventListener('input', autoShiftEnd);
+        startInp.addEventListener('change', autoShiftEnd);
+      });
+    }
+
     container.querySelectorAll('input').forEach((inp) => {
       inp.addEventListener('input', () => {
         if (attrPrefix === 'monthly') refreshStudentModalOverlapWarning();
@@ -698,6 +717,34 @@
   // =========================================================================
   // Add Lesson Modal (+ Lesson Button with Calendar Date Carry-Forward)
   // =========================================================================
+  function buildDefaultAddLessonSlot(stu) {
+    const deviceDate = App.getLocalDeviceDateISO();
+    const roundedStart = App.getRoundedDeviceStartTime10();
+    const lessonMins = stu ? App.getGradeLessonMinutes(stu.grade, stu.subject) : 0;
+    const autoEnd = lessonMins > 0 ? App.computeEndTimeForMinutes(roundedStart, lessonMins) : '';
+    return {
+      date: deviceDate,
+      startTime: roundedStart,
+      endTime: autoEnd,
+      duration: lessonMins > 0 ? `${lessonMins}m` : '',
+      time: roundedStart,
+      countMonth: ''
+    };
+  }
+
+  function applyAddLessonAutoEndTime() {
+    const stuId = document.getElementById('addLessonStudentSelect')?.value;
+    const stu = state.students.find((s) => s.id === stuId);
+    const startVal = document.getElementById('addLessonStartTimeInput')?.value || '';
+    const endInp = document.getElementById('addLessonEndTimeInput');
+    if (!endInp) return;
+    const lessonMins = stu ? App.getGradeLessonMinutes(stu.grade, stu.subject) : 0;
+    if (lessonMins > 0 && startVal) {
+      endInp.value = App.computeEndTimeForMinutes(startVal, lessonMins);
+    }
+    refreshAddLessonOverlapWarning();
+  }
+
   function syncAddLessonStudentInfo() {
     const stuId = document.getElementById('addLessonStudentSelect').value;
     const stu = state.students.find((s) => s.id === stuId);
@@ -710,8 +757,33 @@
       return;
     }
 
+    const lessonMins = App.getGradeLessonMinutes(stu.grade, stu.subject);
     subjEl.textContent = stu.subject || 'Lesson';
-    gradeEl.textContent = stu.grade || 'Not set';
+    gradeEl.textContent = stu.grade
+      ? `${stu.grade}${lessonMins > 0 ? ` (${lessonMins}m)` : ''}`
+      : 'Not set';
+
+    // Update recurring end time based on the newly selected student's grade duration
+    const recStart = document.getElementById('addLessonStartTimeInput');
+    const recEnd = document.getElementById('addLessonEndTimeInput');
+    if (recStart && recEnd) {
+      recEnd.value = (lessonMins > 0 && recStart.value)
+        ? App.computeEndTimeForMinutes(recStart.value, lessonMins)
+        : '';
+    }
+
+    // Update existing date slot rows' end times to match the selected student's grade duration
+    document.querySelectorAll('#addLessonDateInputs [data-addlesson-slot-card]').forEach((card) => {
+      const sInp = card.querySelector('[data-addlesson-start]');
+      const eInp = card.querySelector('[data-addlesson-end]');
+      if (sInp && eInp) {
+        eInp.value = (lessonMins > 0 && sInp.value)
+          ? App.computeEndTimeForMinutes(sInp.value, lessonMins)
+          : '';
+      }
+    });
+
+    refreshAddLessonOverlapWarning();
   }
 
   function syncAddLessonScheduleUI() {
@@ -720,6 +792,17 @@
     document.getElementById('addLessonDayFieldWrapper').classList.toggle('hidden', isSelectDates);
     document.getElementById('addLessonRecurringTimingRow').classList.toggle('hidden', isSelectDates);
     document.getElementById('addLessonDatesEditorBox').classList.toggle('hidden', !isSelectDates);
+    if (isSelectDates) {
+      const existingCards = document.querySelectorAll('#addLessonDateInputs [data-addlesson-slot-card]');
+      if (existingCards.length === 0) {
+        const stuId = document.getElementById('addLessonStudentSelect').value;
+        const stu = state.students.find((s) => s.id === stuId);
+        const slot = buildDefaultAddLessonSlot(stu);
+        const ym = slot.date.slice(0, 7);
+        document.getElementById('addLessonMonthInput').value = ym;
+        buildSlotRowsHTML('addLessonDateInputs', 'addLessonSlotCountDisplay', 'addLessonDatesTitle', ym, [slot], 'addlesson');
+      }
+    }
     refreshAddLessonOverlapWarning();
   }
 
@@ -736,23 +819,17 @@
 
     const firstStu = state.students[0];
     select.value = firstStu.id;
-    syncAddLessonStudentInfo();
 
-    // Carry forward selected date from Schedule tab if on Schedule view; otherwise active month
-    const carriedDateISO = state.selectedDate || App.getTodayISO();
-    const carriedYM = state.viewMode === 'schedule'
-      ? App.getYearMonth(carriedDateISO)
-      : App.getActiveMonthYearMonth();
-
-    const prefilledSlot = state.viewMode === 'schedule'
-      ? [{ date: carriedDateISO, startTime: firstStu.lessonTime || '', endTime: firstStu.lessonEndTime || '', duration: '', time: firstStu.lessonTime || '' }]
-      : (firstStu.monthlySchedules?.[carriedYM] || [{ date: '', startTime: '', endTime: '', duration: '', time: '' }]);
+    // Default to a single ready slot using current device date, rounded-to-10 start time,
+    // and end time derived from the student's grade lessonMinutes (or blank if 0 / no grade).
+    const defaultSlot = buildDefaultAddLessonSlot(firstStu);
+    const defaultYM = defaultSlot.date.slice(0, 7);
 
     document.getElementById('addLessonScheduleModeSelect').value = state.viewMode === 'schedule' ? 'monthly_dates' : 'recurring';
-    document.getElementById('addLessonDaySelect').value = App.getShortWeekday(carriedDateISO) || firstStu.lessonDay || 'Sat';
-    document.getElementById('addLessonStartTimeInput').value = firstStu.lessonTime || '';
-    document.getElementById('addLessonEndTimeInput').value = firstStu.lessonEndTime || '';
-    document.getElementById('addLessonMonthInput').value = carriedYM;
+    document.getElementById('addLessonDaySelect').value = App.getShortWeekday(defaultSlot.date) || firstStu.lessonDay || 'Sat';
+    document.getElementById('addLessonStartTimeInput').value = defaultSlot.startTime;
+    document.getElementById('addLessonEndTimeInput').value = defaultSlot.endTime;
+    document.getElementById('addLessonMonthInput').value = defaultYM;
     document.getElementById('addLessonNotesInput').value = '';
     const addCM = document.getElementById('addLessonCountMonthInput');
     if (addCM) addCM.value = '';
@@ -761,11 +838,12 @@
       'addLessonDateInputs',
       'addLessonSlotCountDisplay',
       'addLessonDatesTitle',
-      carriedYM,
-      prefilledSlot,
+      defaultYM,
+      [defaultSlot],
       'addlesson'
     );
 
+    syncAddLessonStudentInfo();
     syncAddLessonScheduleUI();
     const modal = document.getElementById('addLessonModal');
     modal.classList.remove('hidden');
@@ -1346,6 +1424,8 @@
     openStudentModal,
     closeModal,
     saveStudentFromModal,
+    buildDefaultAddLessonSlot,
+    applyAddLessonAutoEndTime,
     syncAddLessonStudentInfo,
     syncAddLessonScheduleUI,
     openAddLessonModal,

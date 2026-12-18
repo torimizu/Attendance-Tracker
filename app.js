@@ -356,6 +356,15 @@
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./service.js', { updateViaCache: 'none' })
           .then((reg) => {
+            reg.addEventListener('updatefound', () => {
+              const installing = reg.installing;
+              if (!installing) return;
+              installing.addEventListener('statechange', () => {
+                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                  App.showToast('New version ready — refresh to update');
+                }
+              });
+            });
             reg.update().catch(() => {});
           })
           .catch(() => {});
@@ -428,6 +437,13 @@
       state.rosterStatusFilter = 'unmarked';
       App.renderAll();
     });
+    const shortBtn = document.getElementById('rosterStatusShortBtn');
+    if (shortBtn) {
+      shortBtn.addEventListener('click', () => {
+        state.rosterStatusFilter = 'short';
+        App.renderAll();
+      });
+    }
 
     // Holiday / Studio Closed Date-Range Skip Button
     document.getElementById('skipDateRangeBtn').addEventListener('click', () => {
@@ -503,7 +519,8 @@
     document.getElementById('addLessonStudentSelect').addEventListener('change', App.syncAddLessonStudentInfo);
     document.getElementById('addLessonScheduleModeSelect').addEventListener('change', App.syncAddLessonScheduleUI);
     document.getElementById('addLessonDaySelect').addEventListener('change', App.refreshAddLessonOverlapWarning);
-    document.getElementById('addLessonStartTimeInput').addEventListener('input', App.refreshAddLessonOverlapWarning);
+    document.getElementById('addLessonStartTimeInput').addEventListener('input', App.applyAddLessonAutoEndTime);
+    document.getElementById('addLessonStartTimeInput').addEventListener('change', App.applyAddLessonAutoEndTime);
     document.getElementById('addLessonEndTimeInput').addEventListener('input', App.refreshAddLessonOverlapWarning);
 
     document.getElementById('addLessonMonthInput').addEventListener('change', (e) => {
@@ -521,7 +538,9 @@
       allCards.forEach((card, i) => {
         expanded.push(currentSlots[i] || { date: '', startTime: '', endTime: '', duration: '', time: '' });
       });
-      expanded.push({ date: '', startTime: '', endTime: '', duration: '', time: '' });
+      const stuId = document.getElementById('addLessonStudentSelect')?.value;
+      const stu = state.students.find((s) => s.id === stuId);
+      expanded.push(App.buildDefaultAddLessonSlot(stu));
       App.buildSlotRowsHTML('addLessonDateInputs', 'addLessonSlotCountDisplay', 'addLessonDatesTitle', ym, expanded, 'addlesson');
       App.refreshAddLessonOverlapWarning();
     });
