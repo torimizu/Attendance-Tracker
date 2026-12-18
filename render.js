@@ -1386,22 +1386,30 @@
             `;
           }).join('');
 
+    const isGradeCardHidden = localStorage.getItem('fortissimo_hide_grade_fees') === '1';
+
     container.innerHTML = `
       <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold">Grade Fee Amounts (Custom)</h2>
-            <p class="text-xs text-slate-500 dark:text-zinc-400">Set grade names, monthly RM fees, and required monthly minutes (0 = no target)</p>
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold">Grade Fee Amounts (${state.gradeFees.length})</h2>
+            ${isGradeCardHidden ? '' : `<p class="text-xs text-slate-500 dark:text-zinc-400">Set grade names, monthly RM fees, and required monthly minutes (0 = no target)</p>`}
           </div>
-          <button type="button" id="addGradeFeeBtn"
-            class="px-3 py-1.5 rounded-xl bg-iosBlue text-white text-xs font-bold hover:bg-blue-600 transition shrink-0">
-            + Add Grade
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="toggleGradeFeesCardBtn"
+              class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
+              ${isGradeCardHidden ? 'Show' : 'Hide'}
+            </button>
+            ${isGradeCardHidden ? '' : `<button type="button" id="addGradeFeeBtn"
+              class="px-3 py-1.5 rounded-xl bg-iosBlue text-white text-xs font-bold hover:bg-blue-600 transition">
+              + Add Grade
+            </button>`}
+          </div>
         </div>
-        ${instFilterPillsHtml}
+        ${isGradeCardHidden ? '' : `${instFilterPillsHtml}
         <div id="gradeFeeRowsList" class="space-y-2">
           ${gradeRowsHtml}
-        </div>
+        </div>`}
       </div>
 
       <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border border-slate-200/80 dark:border-zinc-800 space-y-3">
@@ -1451,6 +1459,12 @@
         ${studentRowsHtml}
       </div>
     `;
+
+    document.getElementById('toggleGradeFeesCardBtn')?.addEventListener('click', () => {
+      const nextHidden = localStorage.getItem('fortissimo_hide_grade_fees') !== '1';
+      localStorage.setItem('fortissimo_hide_grade_fees', nextHidden ? '1' : '0');
+      renderPaymentView();
+    });
 
     document.getElementById('addGradeFeeBtn')?.addEventListener('click', () => {
       const presetInst = (state.feesInstrumentFilter && state.feesInstrumentFilter !== 'ALL' && state.feesInstrumentFilter !== '__NONE__')
