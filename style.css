@@ -150,3 +150,50 @@ select:focus-visible {
   outline: 2px solid #007AFF;
   outline-offset: 2px;
 }
+
+/* =========================================================================
+   iOS / iPadOS Safari Touch & Zoom Polish
+   ========================================================================= */
+button,
+a,
+input,
+select,
+textarea,
+label,
+[role="tab"],
+[data-calendar-date] {
+  touch-action: manipulation;
+}
+
+button,
+[role="tab"] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: coarse) {
+  /* Prevent iOS Safari auto-zoom when focusing inputs smaller than 16px */
+  input[type="text"],
+  input[type="search"],
+  input[type="number"],
+  input[type="date"],
+  input[type="time"],
+  input[type="month"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Comfortable tap targets on key action buttons */
+  [data-action],
+  [data-sched-status],
+  [data-sched-rep-toggle],
+  [data-sched-replace],
+  [data-sched-annotate],
+  [data-pay-toggle],
+  [data-rep-toggle],
+  [role="tab"] {
+    min-height: 40px;
+  }
+}
