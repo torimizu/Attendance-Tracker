@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "updatedAt": "",
+  "theme": {
+    "accentBlue": "#007AFF",
+    "accentGreen": "#34C759",
+    "accentOrange": "#FF9500",
+    "accentRed": "#FF3B30",
+    "radiusScale": 1,
+    "fontScale": 1,
+    "paddingScale": 1
+  },
+  "elements": {},
+  "slots": {}
+}

@@ -1,14 +1,17 @@
-const CACHE_NAME = 'fortissimo-attendance-v17';
+const CACHE_NAME = 'fortissimo-attendance-v18';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './tailwind.css',
   './style.css',
+  './ui-config.json',
   './state-db.js',
   './schedule.js',
   './render.js',
   './modals.js',
   './sync-engine.js',
+  './ui-config.js',
+  './design-mode.js',
   './app.js',
   './manifest.json',
   './apple-touch-icon.png',
