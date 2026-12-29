@@ -146,7 +146,8 @@
         }
       });
     });
-
+   }
+  
   function loadStoredConfig() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
