@@ -565,8 +565,8 @@
         : '';
 
     return `
-      <article data-student-id="${App.escapeHTML(stu.id)}" data-lesson-date="${App.escapeHTML(lessonDateISO)}"
-        class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${borderClass} shadow-2xs transition space-y-3">
+      <article data-ui-id="student-card" data-ui-role="card" data-student-id="${App.escapeHTML(stu.id)}" data-lesson-date="${App.escapeHTML(lessonDateISO)}"
+       class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${borderClass} shadow-2xs transition space-y-3">
         <div class="flex items-start justify-between gap-2">
           <div class="space-y-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
@@ -938,7 +938,7 @@
                         : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400">Unmarked</span>`;
 
                   return `
-                    <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${overlaps.length > 0 ? 'border-iosOrange/70' : 'border-slate-200/80 dark:border-zinc-800'} flex items-center justify-between gap-3">
+                    <div data-ui-id="student-card" data-ui-role="card" class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${overlaps.length > 0 ? 'border-iosOrange/70' : 'border-slate-200/80 dark:border-zinc-800'} flex items-center justify-between gap-3">
                       <div class="space-y-0.5 min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
                           <span class="text-xs font-extrabold text-iosBlue dark:text-blue-400">${App.escapeHTML(App.formatDateWithDay(entry.date))}</span>
@@ -1060,7 +1060,7 @@
                 const overlaps = App.getCardOverlapDescriptions(stu.id, slot.date, slot.time, slot.endTime, slot.duration);
 
                 return `
-                  <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${overlaps.length > 0 ? 'border-iosOrange/70' : 'border-slate-200/80 dark:border-zinc-800'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div data-ui-id="student-card" data-ui-role="card" class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${overlaps.length > 0 ? 'border-iosOrange/70' : 'border-slate-200/80 dark:border-zinc-800'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="flex items-start gap-3 min-w-0">
                       <div class="w-20 shrink-0 text-right pt-0.5">
                         <div class="text-sm font-extrabold text-iosBlue dark:text-blue-400">${App.escapeHTML(startFormatted || 'Time TBD')}</div>
@@ -1331,7 +1331,7 @@
             const feeDurHtml = durStats.hasTarget ? `<div class="pt-1">${renderDurationPillsHTML(stu, activeYM)}</div>` : '';
 
             return `
-              <div class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${info.paid ? 'border-iosGreen/45' : 'border-slate-200/80 dark:border-zinc-800'} space-y-3">
+              <div data-ui-id="student-card" data-ui-role="card" class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${info.paid ? 'border-iosGreen/45' : 'border-slate-200/80 dark:border-zinc-800'} space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div class="space-y-0.5 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
