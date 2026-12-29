@@ -887,6 +887,8 @@
     App.renderAll();
     registerServiceWorker();
     if (typeof App.initCloudSync === 'function') App.initCloudSync();
+    if (typeof App.initUiConfig === 'function') await App.initUiConfig();
+    if (typeof App.initDesignMode === 'function') App.initDesignMode();
   }
 
   Object.assign(App, {
