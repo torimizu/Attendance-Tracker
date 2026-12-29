@@ -118,33 +118,34 @@
     // Apply per-element overrides safely (ignore missing IDs)
     Object.entries(c.elements || {}).forEach(([uiId, ov]) => {
       if (!ov || typeof ov !== 'object') return;
-      const el = document.querySelector(`[data-ui-id="${CSS.escape ? CSS.escape(uiId) : uiId}"]`);
-      if (!el) return;
-      el.setAttribute('data-dm-styled', '1');
+      const selector = `[data-ui-id="${CSS.escape ? CSS.escape(uiId) : uiId}"]`;
+      const els = document.querySelectorAll(selector);
+      els.forEach((el) => {
+        el.setAttribute('data-dm-styled', '1');
 
-      if (ov.hidden) {
-        el.setAttribute('data-dm-hidden', 'true');
-      } else {
-        el.removeAttribute('data-dm-hidden');
-      }
-      if (ov.order !== undefined && ov.order !== '') el.style.order = String(ov.order);
-      if (ov.fontSize) el.style.fontSize = `${Number(ov.fontSize)}px`;
-      if (ov.padding !== undefined && ov.padding !== '') el.style.padding = `${Number(ov.padding)}px`;
-      if (ov.radius !== undefined && ov.radius !== '') el.style.borderRadius = `${Number(ov.radius)}px`;
-      if (ov.minWidth) el.style.minWidth = `${Number(ov.minWidth)}px`;
-      if (ov.minHeight) el.style.minHeight = `${Number(ov.minHeight)}px`;
-      if (ov.bg) el.style.backgroundColor = String(ov.bg);
-      if (ov.color) el.style.color = String(ov.color);
-      if (ov.borderColor) {
-        el.style.borderColor = String(ov.borderColor);
-        if (!el.style.borderStyle) el.style.borderStyle = 'solid';
-        if (!el.style.borderWidth) el.style.borderWidth = '1px';
-      }
-      if (ov.label && el.children.length === 0) {
-        el.textContent = String(ov.label);
-      }
+        if (ov.hidden) {
+          el.setAttribute('data-dm-hidden', 'true');
+        } else {
+          el.removeAttribute('data-dm-hidden');
+        }
+        if (ov.order !== undefined && ov.order !== '') el.style.order = String(ov.order);
+        if (ov.fontSize) el.style.fontSize = `${Number(ov.fontSize)}px`;
+        if (ov.padding !== undefined && ov.padding !== '') el.style.padding = `${Number(ov.padding)}px`;
+        if (ov.radius !== undefined && ov.radius !== '') el.style.borderRadius = `${Number(ov.radius)}px`;
+        if (ov.minWidth) el.style.minWidth = `${Number(ov.minWidth)}px`;
+        if (ov.minHeight) el.style.minHeight = `${Number(ov.minHeight)}px`;
+        if (ov.bg) el.style.backgroundColor = String(ov.bg);
+        if (ov.color) el.style.color = String(ov.color);
+        if (ov.borderColor) {
+          el.style.borderColor = String(ov.borderColor);
+          if (!el.style.borderStyle) el.style.borderStyle = 'solid';
+          if (!el.style.borderWidth) el.style.borderWidth = '1px';
+        }
+        if (ov.label && el.children.length === 0) {
+          el.textContent = String(ov.label);
+        }
+      });
     });
-  }
 
   function loadStoredConfig() {
     try {
