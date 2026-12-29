@@ -800,6 +800,43 @@
         </button>
       </div>
 
+            <!-- Supabase Cloud Sync (Email + Password) -->
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-700 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold">Cloud Sync (Supabase)</div>
+          <span id="syncStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200/80 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300">Not signed in</span>
+        </div>
+        <p id="syncLastMeta" class="text-[11px] text-slate-500 dark:text-zinc-400">Rev 0 • Clean • Last sync: Never</p>
+        <div class="grid grid-cols-1 gap-2">
+          <input type="url" id="supabaseUrlInput" placeholder="Supabase Project URL (https://xxxx.supabase.co)"
+            class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          <input type="password" id="supabaseAnonKeyInput" autocomplete="off" placeholder="Supabase anon (publishable) key"
+            class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+        </div>
+        <div id="supabaseSignedOutBox" class="space-y-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="email" id="supabaseEmailInput" autocomplete="username" placeholder="Account email"
+              class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+            <input type="password" id="supabasePasswordInput" autocomplete="current-password" placeholder="Password"
+              class="w-full px-3 py-2 rounded-xl bg-white dark:bg-iosDarkCard border border-slate-200 dark:border-zinc-700 text-xs focus:outline-none focus:ring-2 focus:ring-iosBlue" />
+          </div>
+          <button type="button" id="supabaseSignInBtn"
+            class="w-full py-2 px-3 rounded-xl bg-iosBlue text-white text-xs font-bold hover:bg-blue-600 transition">
+            Sign In &amp; Sync
+          </button>
+        </div>
+        <div id="supabaseSignedInBox" class="hidden space-y-2">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span id="supabaseSignedInEmail" class="font-semibold truncate">Signed in</span>
+            <button type="button" id="supabaseSignOutBtn" class="text-iosRed font-bold hover:underline shrink-0">Sign Out</button>
+          </div>
+          <button type="button" id="supabaseSyncNowBtn"
+            class="w-full py-2 px-3 rounded-xl bg-iosGreen text-white text-xs font-bold hover:opacity-95 transition">
+            Sync Now
+          </button>
+        </div>
+      </div>
+
       <!-- Academic / Calendar Year Switcher & New Year Rollover -->
       <div class="p-3.5 rounded-2xl bg-iosBlue/10 border border-iosBlue/25 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
@@ -890,10 +927,35 @@
     </div>
   </div>
 
+    <!-- Cloud Sync Conflict Modal -->
+  <div id="syncConflictModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md bg-white dark:bg-iosDarkCard rounded-3xl p-5 border border-slate-200/80 dark:border-zinc-800 space-y-4">
+      <div class="space-y-1.5">
+        <h3 class="text-base font-bold text-iosOrange">Sync Conflict Detected</h3>
+        <p id="syncConflictSummary" class="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed"></p>
+      </div>
+      <div class="space-y-2">
+        <button type="button" id="conflictUseLocalBtn"
+          class="w-full py-2.5 px-3 rounded-xl bg-iosBlue text-white text-xs font-bold hover:bg-blue-600 transition">
+          Keep This Device (Push to Cloud)
+        </button>
+        <button type="button" id="conflictUseCloudBtn"
+          class="w-full py-2.5 px-3 rounded-xl bg-iosGreen text-white text-xs font-bold hover:opacity-95 transition">
+          Use Cloud Version (Overwrite Local)
+        </button>
+        <button type="button" id="conflictBackupLocalBtn"
+          class="w-full py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-iosDarkElevated text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition">
+          Download Local JSON Backup First
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script src="./state-db.js"></script>
   <script src="./schedule.js"></script>
   <script src="./render.js"></script>
   <script src="./modals.js"></script>
+  <script src="./sync-engine.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

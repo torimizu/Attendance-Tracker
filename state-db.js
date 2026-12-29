@@ -16,6 +16,7 @@
   const THEME_KEY = 'ios_student_attendance_theme';
   const VIEW_MODE_KEY = 'attendance_tracker_view_mode';
   const APP_TITLE_KEY = 'attendance_tracker_app_title';
+  const SYNC_META_KEY = 'fortissimo_sync_meta_v1';
   const JS_DAY_TO_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const SHORT_TO_FULL_DAY = {
     Mon: 'MONDAY',
@@ -52,6 +53,31 @@
   const _nowInit = new Date();
   const _todayInitISO = `${_nowInit.getFullYear()}-${String(_nowInit.getMonth() + 1).padStart(2, '0')}-${String(_nowInit.getDate()).padStart(2, '0')}`;
 
+  function loadSyncMetaFromStorage() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SYNC_META_KEY) || '{}');
+      return {
+        revision: Number(raw.revision || 0),
+        updatedAt: String(raw.updatedAt || ''),
+        lastSyncedAt: String(raw.lastSyncedAt || ''),
+        lastRemoteUpdatedAt: String(raw.lastRemoteUpdatedAt || ''),
+        isDirty: Boolean(raw.isDirty),
+        deviceId: String(raw.deviceId || ''),
+        email: String(raw.email || '')
+      };
+    } catch (e) {
+      return {
+        revision: 0,
+        updatedAt: '',
+        lastSyncedAt: '',
+        lastRemoteUpdatedAt: '',
+        isDirty: false,
+        deviceId: '',
+        email: ''
+      };
+    }
+  }
+
   let state = {
     appTitle: localStorage.getItem(APP_TITLE_KEY) || 'Fortissimo Music Attendance',
     activeYear: new Date().getFullYear(),
@@ -63,6 +89,7 @@
     crossYearRecords: {},
     replacements: {},
     payments: {},
+    syncMeta: loadSyncMetaFromStorage(),
     selectedDate: _todayInitISO,
     rosterMonth: _todayInitISO.slice(0, 7),
     rosterAllMonths: false,
@@ -74,6 +101,19 @@
     viewMode: localStorage.getItem(VIEW_MODE_KEY) || 'roster',
     scheduleScope: 'day'
   };
+
+  function getSyncMeta() {
+    if (!state.syncMeta) state.syncMeta = loadSyncMetaFromStorage();
+    return state.syncMeta;
+  }
+
+  function updateSyncMeta(patch) {
+    state.syncMeta = { ...getSyncMeta(), ...(patch || {}) };
+    try {
+      localStorage.setItem(SYNC_META_KEY, JSON.stringify(state.syncMeta));
+    } catch (e) {}
+    return state.syncMeta;
+  }
 
   const annotationSession = {
     targetType: 'lesson',
@@ -91,9 +131,6 @@
     baseImage: null
   };
 
-  // =========================================================================
-  // Undo History Stack (+ Student, + Lesson, Edit Lesson, Holiday Skip)
-  // =========================================================================
   function deepClone(obj) {
     return JSON.parse(JSON.stringify(obj));
   }
@@ -147,9 +184,6 @@
     updateUndoButtonUI();
   }
 
-  // =========================================================================
-  // IndexedDB Layer
-  // =========================================================================
   function openDatabase() {
     return new Promise((resolve, reject) => {
       if (!window.indexedDB) {
@@ -234,14 +268,23 @@
     });
   }
 
-  async function persistAllToDB() {
+  async function persistAllToDB(opts = {}) {
     try {
+      const markDirty = opts.markDirty !== false;
+      if (markDirty) {
+        updateSyncMeta({
+          updatedAt: new Date().toISOString(),
+          isDirty: true,
+          deviceId: App.getDeviceId ? App.getDeviceId() : getSyncMeta().deviceId
+        });
+      }
       await idbPut(STORE_META, {
         key: 'app_config',
         appTitle: state.appTitle,
         activeYear: state.activeYear,
         archivedYears: state.archivedYears,
         gradeFees: state.gradeFees,
+        syncMeta: getSyncMeta(),
         updatedAt: new Date().toISOString()
       });
       await idbReplaceStudents(state.students);
@@ -255,6 +298,9 @@
       if (!state.crossYearRecords) state.crossYearRecords = {};
       state.crossYearRecords[Number(state.viewingYear)] = state.records;
       updateStorageBadge();
+      if (markDirty && typeof App.scheduleCloudSync === 'function') {
+        App.scheduleCloudSync();
+      }
     } catch (err) {
       console.error('IndexedDB save failed:', err);
       App.showToast('Database write warning');
@@ -264,11 +310,11 @@
   function scheduleSave(immediate = false) {
     clearTimeout(saveDebounceTimer);
     if (immediate) {
-      persistAllToDB();
+      persistAllToDB({ markDirty: true });
       return;
     }
     saveDebounceTimer = setTimeout(() => {
-      persistAllToDB();
+      persistAllToDB({ markDirty: true });
     }, 300);
   }
 
@@ -288,9 +334,6 @@
     el.textContent = `IndexedDB Active • Year ${state.viewingYear}${state.viewingYear !== state.activeYear ? ' (Archived)' : ' (Current)'}${estText}`;
   }
 
-  // =========================================================================
-  // Data Normalizers
-  // =========================================================================
   function normalizeMonthSlotItem(item) {
     if (item && typeof item === 'object') {
       const startTime = String(item.startTime || item.time || '').trim();
@@ -466,9 +509,6 @@
     return out;
   }
 
-  // =========================================================================
-  // Initial Load & Seed Data
-  // =========================================================================
   async function initDatabaseAndLoad() {
     invalidateOccurrenceCache();
     const currentCalendarYear = new Date().getFullYear();
@@ -484,6 +524,7 @@
         state.viewingYear = state.activeYear;
         state.archivedYears = Array.isArray(meta.archivedYears) ? meta.archivedYears : [];
         state.gradeFees = normalizeGradeFees(meta.gradeFees);
+        if (meta.syncMeta) updateSyncMeta(meta.syncMeta);
         state.students = normalizeStudents(dbStudents);
 
         const allYearDocs = await idbGetAll(STORE_YEARS);
@@ -518,7 +559,7 @@
         if (!migrated) {
           seedInitialData();
         }
-        await persistAllToDB();
+        await persistAllToDB({ markDirty: false });
       }
     } catch (err) {
       console.error('Falling back to memory:', err);
@@ -531,10 +572,10 @@
 
   function defaultGradeFees() {
     return [
-      { id: App.generateId(), name: 'Grade 1', amount: 160 },
-      { id: App.generateId(), name: 'Grade 3', amount: 220 },
-      { id: App.generateId(), name: 'Grade 5', amount: 280 },
-      { id: App.generateId(), name: 'Grade 8', amount: 390 }
+      { id: App.generateId(), instrument: '', name: 'Grade 1', amount: 160, requiredMinutes: 0, lessonMinutes: 0 },
+      { id: App.generateId(), instrument: '', name: 'Grade 3', amount: 220, requiredMinutes: 0, lessonMinutes: 0 },
+      { id: App.generateId(), instrument: '', name: 'Grade 5', amount: 280, requiredMinutes: 0, lessonMinutes: 0 },
+      { id: App.generateId(), instrument: '', name: 'Grade 8', amount: 390, requiredMinutes: 0, lessonMinutes: 0 }
     ];
   }
 
@@ -657,9 +698,6 @@
     };
   }
 
-  // =========================================================================
-  // Annual Rollover & Year Archive Engine
-  // =========================================================================
   function checkNewYearRolloverPrompt() {
     const banner = document.getElementById('newYearBanner');
     const titleEl = document.getElementById('newYearBannerTitle');
@@ -684,7 +722,7 @@
     const yr = Number(targetYear);
     if (!yr || yr === Number(state.viewingYear)) return;
 
-    await persistAllToDB();
+    await persistAllToDB({ markDirty: false });
     invalidateOccurrenceCache();
     undoStack = [];
     updateUndoButtonUI();
@@ -743,7 +781,7 @@
     const oldYear = Number(state.activeYear);
     const nextYear = Math.max(new Date().getFullYear(), oldYear + 1);
 
-    await persistAllToDB();
+    await persistAllToDB({ markDirty: false });
     invalidateOccurrenceCache();
     undoStack = [];
     updateUndoButtonUI();
@@ -770,7 +808,7 @@
     state.rosterMonth = `${nextYear}-01`;
     state.rosterAllMonths = false;
 
-    await persistAllToDB();
+    await persistAllToDB({ markDirty: true });
     checkNewYearRolloverPrompt();
     App.renderAll();
     App.showToast(`Archived ${oldYear} & started ${nextYear}`);
@@ -786,6 +824,7 @@
     THEME_KEY,
     VIEW_MODE_KEY,
     APP_TITLE_KEY,
+    SYNC_META_KEY,
     JS_DAY_TO_SHORT,
     SHORT_TO_FULL_DAY,
     WEEKDAY_ORDER,
@@ -793,6 +832,8 @@
     rangeOccCache,
     state,
     annotationSession,
+    getSyncMeta,
+    updateSyncMeta,
     getFullDayName,
     invalidateOccurrenceCache,
     deepClone,

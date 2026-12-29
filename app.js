@@ -738,8 +738,55 @@
       );
     });
 
+    // Supabase Cloud Sync bindings
+    ['supabaseUrlInput', 'supabaseAnonKeyInput', 'supabaseEmailInput'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        el.dataset.dirty = '1';
+        const u = document.getElementById('supabaseUrlInput')?.value || '';
+        const k = document.getElementById('supabaseAnonKeyInput')?.value || '';
+        App.saveConfig(u, k);
+      });
+    });
+
+    document.getElementById('supabaseSignInBtn')?.addEventListener('click', async () => {
+      const u = document.getElementById('supabaseUrlInput')?.value || '';
+      const k = document.getElementById('supabaseAnonKeyInput')?.value || '';
+      const email = document.getElementById('supabaseEmailInput')?.value || '';
+      const password = document.getElementById('supabasePasswordInput')?.value || '';
+      App.saveConfig(u, k);
+      try {
+        await App.signInWithPassword(email, password);
+        const pwdEl = document.getElementById('supabasePasswordInput');
+        if (pwdEl) pwdEl.value = '';
+        App.showToast('Signed in & synced');
+      } catch (err) {
+        App.showToast(err.message || 'Sign-in failed');
+      }
+    });
+
+    document.getElementById('supabaseSignOutBtn')?.addEventListener('click', () => {
+      App.signOut();
+    });
+
+    document.getElementById('supabaseSyncNowBtn')?.addEventListener('click', () => {
+      App.syncNow({ reason: 'manual' });
+    });
+
+    document.getElementById('conflictUseLocalBtn')?.addEventListener('click', () => {
+      App.resolveConflict('local');
+    });
+    document.getElementById('conflictUseCloudBtn')?.addEventListener('click', () => {
+      App.resolveConflict('cloud');
+    });
+    document.getElementById('conflictBackupLocalBtn')?.addEventListener('click', () => {
+      App.resolveConflict('backup');
+    });
+
     document.getElementById('openToolsBtn').addEventListener('click', async () => {
       renderToolsYearControls();
+      App.syncToolsUI();
       await App.updateStorageBadge();
       const modal = document.getElementById('toolsModal');
       modal.classList.remove('hidden');
@@ -839,6 +886,7 @@
     await App.initDatabaseAndLoad();
     App.renderAll();
     registerServiceWorker();
+    if (typeof App.initCloudSync === 'function') App.initCloudSync();
   }
 
   Object.assign(App, {

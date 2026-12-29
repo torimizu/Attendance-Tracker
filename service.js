@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fortissimo-attendance-v16';
+const CACHE_NAME = 'fortissimo-attendance-v17';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const PRECACHE_ASSETS = [
   './schedule.js',
   './render.js',
   './modals.js',
+  './sync-engine.js',
   './app.js',
   './manifest.json',
   './apple-touch-icon.png',
@@ -48,6 +49,12 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+
+  // Never cache Supabase Auth or REST sync traffic
+  if (url.hostname.endsWith('.supabase.co')) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
 
   if (url.origin === self.location.origin) {
     event.respondWith(
