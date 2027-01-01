@@ -295,10 +295,32 @@
     App.showToast(`Exported ${state.viewingYear} CSV`);
   }
 
-  function exportBackupJSON() {
-    const payload = App.buildFullBackupPayload(state.viewingYear);
-    App.triggerJsonDownload(payload, `fortissimo-attendance-backup-${state.viewingYear}.json`);
-    App.showToast('Backup JSON downloaded');
+  async function exportBackupJSON() {
+    await App.persistAllToDB({ markDirty: false });
+    const allYearDocs = typeof App.idbGetAll === 'function' ? await App.idbGetAll(App.STORE_YEARS) : [];
+    const yearsMap = {};
+    (allYearDocs || []).forEach((yd) => {
+      if (!yd || yd.year === undefined) return;
+      yearsMap[Number(yd.year)] = {
+        records: yd.records || {},
+        replacements: yd.replacements || {},
+        payments: yd.payments || {}
+      };
+    });
+    const curYr = Number(state.viewingYear);
+    yearsMap[curYr] = {
+      records: state.records || {},
+      replacements: state.replacements || {},
+      payments: state.payments || {}
+    };
+    const payload = {
+      ...App.buildFullBackupPayload(curYr),
+      allYears: true,
+      crossYearRecords: { ...(state.crossYearRecords || {}), [curYr]: state.records || {} },
+      yearsMap
+    };
+    App.triggerJsonDownload(payload, `fortissimo-attendance-backup-all-years-${App.getTodayISO()}.json`);
+    App.showToast('All-years backup JSON downloaded');
   }
 
   function importBackupJSON(file) {
@@ -318,10 +340,30 @@
         if (Array.isArray(parsed.archivedYears)) state.archivedYears = parsed.archivedYears;
         state.gradeFees = App.normalizeGradeFees(parsed.gradeFees || state.gradeFees);
         state.students = App.normalizeStudents(parsed.students);
-        state.records = parsed.records && typeof parsed.records === 'object' ? parsed.records : {};
-        state.replacements = App.normalizeReplacements(parsed.replacements);
-        state.payments = App.normalizePayments(parsed.payments);
+        state.crossYearRecords = parsed.crossYearRecords && typeof parsed.crossYearRecords === 'object'
+          ? { ...parsed.crossYearRecords }
+          : {};
+        const yrKey = Number(state.viewingYear);
+        const mapEntry = parsed.yearsMap?.[yrKey];
+        state.records = mapEntry?.records || (parsed.records && typeof parsed.records === 'object' ? parsed.records : {});
+        state.crossYearRecords[yrKey] = state.records;
+        state.replacements = App.normalizeReplacements(mapEntry?.replacements ?? parsed.replacements);
+        state.payments = App.normalizePayments(mapEntry?.payments ?? parsed.payments);
         state.rosterMonth = `${state.viewingYear}-${App.getYearMonth(state.selectedDate).slice(5, 7)}`;
+
+        if (parsed.yearsMap && typeof App.idbPut === 'function') {
+          for (const [k, yd] of Object.entries(parsed.yearsMap)) {
+            const yNum = Number(k);
+            if (!Number.isFinite(yNum)) continue;
+            await App.idbPut(App.STORE_YEARS, {
+              year: yNum,
+              records: yd?.records || {},
+              replacements: App.normalizeReplacements(yd?.replacements),
+              payments: App.normalizePayments(yd?.payments),
+              updatedAt: new Date().toISOString()
+            });
+          }
+        }
 
         await App.persistAllToDB();
         renderToolsYearControls();
@@ -395,8 +437,8 @@
     // Shared Month Range Slider & Buttons (Schedule & Fees)
     document.getElementById('headerMonthRangeSlider').addEventListener('input', (e) => {
       const idx = parseInt(e.target.value, 10) || 0;
-      const months = App.getViewingYearMonths();
-      if (months[idx]) App.setActiveMonth(months[idx]);
+      const mm = String(Math.max(0, Math.min(11, idx)) + 1).padStart(2, '0');
+      App.setActiveMonth(`${state.viewingYear}-${mm}`);
     });
     document.getElementById('headerPrevMonthBtn').addEventListener('click', () => App.shiftActiveMonth(-1));
     document.getElementById('headerNextMonthBtn').addEventListener('click', () => App.shiftActiveMonth(1));
@@ -425,8 +467,8 @@
     // Roster Month Range Slider & Buttons
     document.getElementById('rosterMonthRangeSlider').addEventListener('input', (e) => {
       const idx = parseInt(e.target.value, 10) || 0;
-      const months = App.getViewingYearMonths();
-      if (months[idx]) App.setActiveMonth(months[idx]);
+      const mm = String(Math.max(0, Math.min(11, idx)) + 1).padStart(2, '0');
+      App.setActiveMonth(`${state.viewingYear}-${mm}`);
     });
     document.getElementById('rosterPrevMonthBtn').addEventListener('click', () => App.shiftActiveMonth(-1));
     document.getElementById('rosterNextMonthBtn').addEventListener('click', () => App.shiftActiveMonth(1));
@@ -798,18 +840,8 @@
     });
 
     const handleRolloverTrigger = () => {
-      const oldYear = Number(state.activeYear);
-      const nextYear = Math.max(new Date().getFullYear(), oldYear + 1);
-      App.openConfirm(
-        `Archive ${oldYear} & Start ${nextYear}?`,
-        `1. Downloads a full JSON backup of ${oldYear}.\n2. Archives ${oldYear} attendance, replacements & fees safely in IndexedDB.\n3. Starts a clean ${nextYear} log keeping all ${state.students.length} students & grade rates.`,
-        () => {
-          App.closeModal('toolsModal');
-          App.performAnnualRollover();
-        },
-        `Start ${nextYear}`,
-        false
-      );
+      App.closeModal('toolsModal');
+      exportBackupJSON();
     };
 
     document.getElementById('startNewYearBtn').addEventListener('click', handleRolloverTrigger);

@@ -38,12 +38,17 @@
     renderAll();
   }
 
-  function shiftActiveMonth(deltaMonths) {
-    const months = getViewingYearMonths();
+  async function shiftActiveMonth(deltaMonths) {
     const curYM = App.getActiveMonthYearMonth();
-    const idx = Math.max(0, months.indexOf(curYM));
-    const nextIdx = Math.max(0, Math.min(months.length - 1, idx + deltaMonths));
-    setActiveMonth(months[nextIdx]);
+    const [yStr, mStr] = curYM.split('-');
+    const dt = new Date(Number(yStr), Number(mStr) - 1 + Number(deltaMonths), 1);
+    const nextYear = dt.getFullYear();
+    const nextYM = `${nextYear}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+
+    if (nextYear !== Number(state.viewingYear) && typeof App.switchViewingYear === 'function') {
+      await App.switchViewingYear(nextYear);
+    }
+    setActiveMonth(nextYM);
   }
 
   function syncMonthSlidersUI() {
@@ -96,8 +101,8 @@
             : 'px-2 py-1 rounded-lg bg-slate-100 dark:bg-iosDarkElevated text-slate-600 dark:text-zinc-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-zinc-700 transition')
         : 'hidden';
     }
-    if (headerPrevBtn) headerPrevBtn.disabled = !(isRosterView && state.rosterAllMonths) && monthIdx <= 0;
-    if (headerNextBtn) headerNextBtn.disabled = !(isRosterView && state.rosterAllMonths) && monthIdx >= 11;
+    if (headerPrevBtn) headerPrevBtn.disabled = false;
+    if (headerNextBtn) headerNextBtn.disabled = false;
 
     const rosterSlider = document.getElementById('rosterMonthRangeSlider');
     const rosterLabel = document.getElementById('rosterMonthSliderLabel');
@@ -120,8 +125,8 @@
         ? 'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-iosBlue text-white shrink-0'
         : 'text-[11px] font-bold text-iosBlue dark:text-blue-400 hover:underline shrink-0';
     }
-    if (rosterPrevBtn) rosterPrevBtn.disabled = !state.rosterAllMonths && monthIdx <= 0;
-    if (rosterNextBtn) rosterNextBtn.disabled = !state.rosterAllMonths && monthIdx >= 11;
+    if (rosterPrevBtn) rosterPrevBtn.disabled = false;
+    if (rosterNextBtn) rosterNextBtn.disabled = false;
   }
 
   // =========================================================================
