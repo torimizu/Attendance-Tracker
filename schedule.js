@@ -451,6 +451,12 @@
     const monthStart = `${yearMonth}-01`;
     const monthEnd = `${yearMonth}-${String(lastDay).padStart(2, '0')}`;
 
+    // Replacements linked to a missedDate fulfill that lesson's minutes instead of double-counting the original slot.
+    const reps = getStudentReplacements(stu.id);
+    const replacedMissedDates = new Set(
+      reps.map((r) => (r.missedDate || '').trim()).filter(Boolean)
+    );
+
     const occs = getOccurrencesInRange(stu, monthStart, monthEnd);
     let scheduledMins = 0;
     let attendedMins = 0;
@@ -458,11 +464,12 @@
 
     occs.forEach((occ) => {
       if (occ.countMonth && occ.countMonth !== yearMonth) return;
+      if (replacedMissedDates.has(occ.date)) return;
       const dur = computeDurationMinutesFromRange(occ.time, occ.endTime, occ.duration);
       scheduledMins += dur;
       if (occ.isMonthlyDate) countedMonthlyDates.add(occ.date);
       const rec = getRecord(stu.id, occ.date);
-      if (rec.status === 'present') {
+      if (rec.status === 'present' || rec.status === 'absent') {
         attendedMins += dur;
       }
     });
@@ -475,6 +482,7 @@
         if (!slot.date || deletedSet.has(slot.date)) return;
         if (slot.countMonth !== yearMonth) return;
         if (countedMonthlyDates.has(slot.date)) return;
+        if (replacedMissedDates.has(slot.date)) return;
         countedMonthlyDates.add(slot.date);
         const startT = slot.startTime || stu.lessonTime || '';
         const durStr = slot.duration || stu.lessonDuration || '45m';
@@ -483,15 +491,15 @@
         const dur = computeDurationMinutesFromRange(startT, endT, durStr);
         scheduledMins += dur;
         const rec = getRecord(stu.id, slot.date);
-        if (rec.status === 'present') {
+        if (rec.status === 'present' || rec.status === 'absent') {
           attendedMins += dur;
         }
       });
     });
 
-    // Option A: Replacements linked to a missedDate count toward the missed lesson's month;
+    // Replacements linked to a missedDate count toward the missed lesson's month;
     // unlinked replacements count toward their own taught date's month.
-    const reps = getStudentReplacements(stu.id);
+    // Either Present, Absent, or Done marks the replacement's minutes as fulfilled.
     let repPlannedMins = 0;
     let repCompletedMins = 0;
 
@@ -501,7 +509,9 @@
       if (targetYM !== yearMonth) return;
       const repDur = computeDurationMinutesFromRange(rep.time, rep.endTime, rep.duration || stu.lessonDuration || '45m');
       repPlannedMins += repDur;
-      if (rep.status === 'completed') {
+      const repRec = rep.date ? getRecord(stu.id, rep.date) : null;
+      const fulfilledByAttendance = repRec && (repRec.status === 'present' || repRec.status === 'absent');
+      if (rep.status === 'completed' || fulfilledByAttendance) {
         repCompletedMins += repDur;
       }
     });
@@ -1247,11 +1257,23 @@
       status: finalStatus,
       note: nextNote
     };
+
+    // Keep any replacement event scheduled on this date in sync with Present/Absent
+    const repsOnDate = getStudentReplacements(studentId).filter((r) => r.date === dateISO);
+    repsOnDate.forEach((rep) => {
+      rep.status = (finalStatus === 'present' || finalStatus === 'absent') ? 'completed' : 'scheduled';
+    });
+
     App.scheduleSave();
 
     App.updateStatsOnly();
-    if (state.viewMode === 'roster' && state.rosterStatusFilter === 'ALL' && refreshSingleStudentCard(studentId, dateISO)) {
-      return;
+    if (state.viewMode === 'roster' && state.rosterStatusFilter === 'ALL') {
+      const stu = state.students.find((s) => s.id === studentId);
+      const hasDurationTarget = stu && getGradeRequiredMinutes(stu.grade, stu.subject) > 0;
+      const hasRepsOnDate = repsOnDate.length > 0;
+      if (!hasDurationTarget && !hasRepsOnDate && refreshSingleStudentCard(studentId, dateISO)) {
+        return;
+      }
     }
     App.renderAll();
   }
