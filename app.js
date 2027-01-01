@@ -21,9 +21,22 @@
 
     const sortedYears = Array.from(allYears).filter(Boolean).sort((a, b) => b - a);
     yearSelect.innerHTML = sortedYears
-      .map((yr) => `<option value="${yr}">${yr}${yr === Number(state.activeYear) ? ' (Current)' : ' (Archived)'}</option>`)
+      .map((yr) => {
+        const diff = yr - Number(state.activeYear);
+        const tag = diff === 0 ? ' (Current)' : (diff > 0 ? ' (Upcoming)' : ' (Past)');
+        return `<option value="${yr}">${yr}${tag}</option>`;
+      })
       .join('');
     yearSelect.value = String(state.viewingYear);
+
+    const setCurBtn = document.getElementById('setCurrentYearBtn');
+    if (setCurBtn) {
+      const isViewingCurrent = Number(state.viewingYear) === Number(state.activeYear);
+      setCurBtn.classList.toggle('hidden', isViewingCurrent);
+      if (!isViewingCurrent) {
+        setCurBtn.textContent = `Set ${state.viewingYear} as Current`;
+      }
+    }
 
     document.getElementById('startNewYearBtnLabel').textContent = 'Download Full Backup (All Years)';
 
@@ -840,6 +853,13 @@
 
     document.getElementById('yearSwitchSelect').addEventListener('change', (e) => {
       App.switchViewingYear(e.target.value);
+      renderToolsYearControls();
+    });
+
+    document.getElementById('setCurrentYearBtn')?.addEventListener('click', () => {
+      if (typeof App.setActiveYear === 'function') {
+        App.setActiveYear(state.viewingYear);
+      }
     });
 
     const handleRolloverTrigger = () => {

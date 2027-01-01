@@ -839,10 +839,16 @@
 
       <!-- Academic / Calendar Year Switcher & New Year Rollover -->
       <div class="p-3.5 rounded-2xl bg-iosBlue/10 border border-iosBlue/25 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="text-xs font-bold text-iosBlue dark:text-blue-300">Year Switcher &amp; Full Backup</span>
-          <select id="yearSwitchSelect" aria-label="Switch viewing year"
-            class="px-2.5 py-1 rounded-lg bg-white dark:bg-iosDarkElevated text-xs font-bold border border-slate-200 dark:border-zinc-700 focus:outline-none"></select>
+          <div class="flex items-center gap-1.5">
+            <select id="yearSwitchSelect" aria-label="Switch viewing year"
+              class="px-2.5 py-1 rounded-lg bg-white dark:bg-iosDarkElevated text-xs font-bold border border-slate-200 dark:border-zinc-700 focus:outline-none"></select>
+            <button type="button" id="setCurrentYearBtn"
+              class="hidden px-2.5 py-1 rounded-lg bg-iosGreen text-white text-[11px] font-bold hover:opacity-95 transition">
+              Set Current
+            </button>
+          </div>
         </div>
         <p class="text-[11px] text-slate-600 dark:text-zinc-300">
           All years stay editable. Download a full JSON backup covering all years, students, attendance, replacements, and fee records anytime.

@@ -368,7 +368,9 @@
         }
       } catch (e) {}
     }
-    el.textContent = `IndexedDB Active • Year ${state.viewingYear}${state.viewingYear !== state.activeYear ? ' (Archived)' : ' (Current)'}${estText}`;
+    const yDiff = Number(state.viewingYear) - Number(state.activeYear);
+    const yTag = yDiff === 0 ? ' (Current)' : (yDiff > 0 ? ' (Upcoming)' : ' (Past)');
+    el.textContent = `IndexedDB Active • Year ${state.viewingYear}${yTag}${estText}`;
   }
 
   function normalizeMonthSlotItem(item) {
@@ -557,7 +559,7 @@
 
       if (meta) {
         if (meta.appTitle) App.applyAppTitle(meta.appTitle);
-        state.activeYear = Number(meta.activeYear) || currentCalendarYear;
+        state.activeYear = Math.max(Number(meta.activeYear) || currentCalendarYear, currentCalendarYear);
         state.viewingYear = state.activeYear;
         state.archivedYears = Array.isArray(meta.archivedYears) ? meta.archivedYears : [];
         state.gradeFees = normalizeGradeFees(meta.gradeFees);
@@ -776,6 +778,17 @@
     }
   }
 
+  async function setActiveYear(targetYear) {
+    const yr = Number(targetYear);
+    if (!Number.isFinite(yr) || yr < 2000 || yr > 2100) return;
+    state.activeYear = yr;
+    await persistAllToDB({ markDirty: true });
+    await updateStorageBadge();
+    if (typeof App.renderToolsYearControls === 'function') App.renderToolsYearControls();
+    App.renderAll();
+    App.showToast(`Set ${yr} as current year`);
+  }
+
   function buildFullBackupPayload(overrideYear = null) {
     const yr = overrideYear || state.viewingYear;
     return {
@@ -883,6 +896,7 @@
     seedInitialData,
     checkNewYearRolloverPrompt,
     switchViewingYear,
+    setActiveYear,
     buildFullBackupPayload,
     triggerJsonDownload,
     performAnnualRollover
