@@ -381,3 +381,11 @@ img, svg, canvas {
   .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
   .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
 }
+
+/* Added missing utility classes */
+.border-iosGreen\/45 { border-color: rgba(52, 199, 89, 0.45); }
+.max-w-md { max-width: 28rem; }
+.mr-0\.5 { margin-right: 0.125rem; }
+.pl-2\.5 { padding-left: 0.625rem; }
+.pt-1\.5 { padding-top: 0.375rem; }
+.text-emerald-600 { color: rgb(5, 150, 105); }

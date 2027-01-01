@@ -583,6 +583,8 @@
 
     if (!editId) {
       App.pushUndoSnapshot(`Add student "${name}"`);
+    } else {
+      App.pushUndoSnapshot(`Edit student "${name}"`);
     }
 
     const computedDuration = (lessonTime && lessonEndTime)
@@ -1181,7 +1183,19 @@
     }
 
     if (annotationSession.baseImage) {
-      ctx.drawImage(annotationSession.baseImage, 0, 0, width, height);
+      const img = annotationSession.baseImage;
+      const imgW = img.naturalWidth || img.width || width;
+      const imgH = img.naturalHeight || img.height || height;
+      if (imgW > 0 && imgH > 0) {
+        const scale = Math.min(width / imgW, height / imgH);
+        const drawW = imgW * scale;
+        const drawH = imgH * scale;
+        const offsetX = (width - drawW) / 2;
+        const offsetY = (height - drawH) / 2;
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+      } else {
+        ctx.drawImage(img, 0, 0, width, height);
+      }
     }
 
     annotationSession.strokes.forEach((stroke) => {
@@ -1327,9 +1341,9 @@
         if (rep) rep.annotation = dataURL;
         renderStudentReplacementsInModal(studentId);
       } else {
-        if (!state.records[studentId]) state.records[studentId] = {};
-        const existing = state.records[studentId][dateISO] || { status: 'unmarked', note: '', annotation: '' };
-        state.records[studentId][dateISO] = { ...existing, annotation: dataURL };
+        const bucket = App.getRecordBucket(studentId, dateISO);
+        const existing = bucket[dateISO] || { status: 'unmarked', note: '', annotation: '' };
+        bucket[dateISO] = { ...existing, annotation: dataURL };
       }
 
       App.scheduleSave(true);
@@ -1344,8 +1358,11 @@
         const rep = App.getStudentReplacements(studentId).find((r) => r.id === replacementId);
         if (rep) rep.annotation = '';
         renderStudentReplacementsInModal(studentId);
-      } else if (state.records[studentId]?.[dateISO]) {
-        state.records[studentId][dateISO].annotation = '';
+      } else {
+        const bucket = App.getRecordBucket(studentId, dateISO);
+        if (bucket[dateISO]) {
+          bucket[dateISO].annotation = '';
+        }
       }
       App.scheduleSave(true);
       closeModal('annotationModal');

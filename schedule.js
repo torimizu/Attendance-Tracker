@@ -478,7 +478,8 @@
         countedMonthlyDates.add(slot.date);
         const startT = slot.startTime || stu.lessonTime || '';
         const durStr = slot.duration || stu.lessonDuration || '45m';
-        const endT = slot.endTime || (startT && durStr ? minutesToTime24(timeToMinutes(startT) + computeDurationMinutesFromRange(startT, '', durStr)) : '');
+        const _sMin = startT ? timeToMinutes(startT) : null;
+        const endT = slot.endTime || (_sMin !== null && durStr ? minutesToTime24(_sMin + computeDurationMinutesFromRange(startT, '', durStr)) : '');
         const dur = computeDurationMinutesFromRange(startT, endT, durStr);
         scheduledMins += dur;
         const rec = getRecord(stu.id, slot.date);
@@ -560,7 +561,8 @@
         if (norm.date >= rangeStartISO && norm.date <= rangeEndISO) {
           const startT = norm.startTime || stu.lessonTime || '';
           const durStr = norm.duration || '';
-          const endT = norm.endTime || (startT && durStr ? minutesToTime24(timeToMinutes(startT) + computeDurationMinutesFromRange(startT, '', durStr)) : '');
+          const _sMin = startT ? timeToMinutes(startT) : null;
+          const endT = norm.endTime || (_sMin !== null && durStr ? minutesToTime24(_sMin + computeDurationMinutesFromRange(startT, '', durStr)) : '');
           results.push({
             date: norm.date,
             originalDate: norm.date,
@@ -1053,11 +1055,15 @@
       stu.deletedMonthlyDates = (stu.deletedMonthlyDates || []).filter((d) => d !== newDateISO);
     }
 
-    if (newDateISO !== anchorDateISO && state.records?.[studentId]?.[anchorDateISO]) {
-      if (!state.records[studentId][newDateISO]) {
-        state.records[studentId][newDateISO] = { ...state.records[studentId][anchorDateISO] };
+    if (newDateISO !== anchorDateISO) {
+      const oldBucket = getRecordBucket(studentId, anchorDateISO);
+      if (oldBucket[anchorDateISO]) {
+        const newBucket = getRecordBucket(studentId, newDateISO);
+        if (!newBucket[newDateISO]) {
+          newBucket[newDateISO] = { ...oldBucket[anchorDateISO] };
+        }
+        delete oldBucket[anchorDateISO];
       }
-      delete state.records[studentId][anchorDateISO];
     }
 
     state.selectedDate = newDateISO;
@@ -1115,11 +1121,15 @@
     stu.lessonEndTime = newEndTime;
     stu.lessonDuration = newDuration;
 
-    if (newDateISO !== anchorDateISO && state.records?.[studentId]?.[anchorDateISO]) {
-      if (!state.records[studentId][newDateISO]) {
-        state.records[studentId][newDateISO] = { ...state.records[studentId][anchorDateISO] };
+    if (newDateISO !== anchorDateISO) {
+      const oldBucket = getRecordBucket(studentId, anchorDateISO);
+      if (oldBucket[anchorDateISO]) {
+        const newBucket = getRecordBucket(studentId, newDateISO);
+        if (!newBucket[newDateISO]) {
+          newBucket[newDateISO] = { ...oldBucket[anchorDateISO] };
+        }
+        delete oldBucket[anchorDateISO];
       }
-      delete state.records[studentId][anchorDateISO];
     }
 
     state.selectedDate = newDateISO;
@@ -1161,11 +1171,15 @@
     stu.lessonEndTime = newEndTime;
     stu.lessonDuration = newDuration;
 
-    if (newDateISO !== anchorDateISO && state.records?.[studentId]?.[anchorDateISO]) {
-      if (!state.records[studentId][newDateISO]) {
-        state.records[studentId][newDateISO] = { ...state.records[studentId][anchorDateISO] };
+    if (newDateISO !== anchorDateISO) {
+      const oldBucket = getRecordBucket(studentId, anchorDateISO);
+      if (oldBucket[anchorDateISO]) {
+        const newBucket = getRecordBucket(studentId, newDateISO);
+        if (!newBucket[newDateISO]) {
+          newBucket[newDateISO] = { ...oldBucket[anchorDateISO] };
+        }
+        delete oldBucket[anchorDateISO];
       }
-      delete state.records[studentId][anchorDateISO];
     }
 
     state.selectedDate = newDateISO;
@@ -1183,6 +1197,7 @@
       if (!state.crossYearRecords) state.crossYearRecords = {};
       if (!state.crossYearRecords[yr]) state.crossYearRecords[yr] = {};
       if (!state.crossYearRecords[yr][studentId]) state.crossYearRecords[yr][studentId] = {};
+      if (typeof App.markCrossYearDirty === 'function') App.markCrossYearDirty(yr);
       return state.crossYearRecords[yr][studentId];
     }
     if (!state.records[studentId]) state.records[studentId] = {};
@@ -1469,6 +1484,7 @@
     applySingleLessonEdit,
     applyFollowingLessonEdit,
     applyAllSeriesLessonEdit,
+    getRecordBucket,
     getRecord,
     refreshSingleStudentCard,
     setRecordStatus,

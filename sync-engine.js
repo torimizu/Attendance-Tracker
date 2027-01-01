@@ -106,7 +106,14 @@
       },
       body: JSON.stringify({ refresh_token: sess.refresh_token })
     });
-    if (!res.ok) return sess;
+    if (!res.ok) {
+      if (res.status === 400 || res.status === 401) {
+        saveSession(null);
+        syncToolsUI();
+        throw new Error('Session expired — please sign in again.');
+      }
+      return sess;
+    }
     const data = await res.json();
     saveSession(data);
     return getSession();
@@ -174,23 +181,42 @@
     return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
   }
 
-  function buildSyncPayload() {
-  const yr = Number(state.viewingYear);
-  const cross = { ...(state.crossYearRecords || {}) };
-  cross[yr] = state.records || {};
-  return {
-    version: 10,
-    appTitle: state.appTitle,
-    activeYear: Number(state.activeYear),
-    viewingYear: yr,
-    archivedYears: state.archivedYears,
-    gradeFees: state.gradeFees,
-    students: state.students,
-    records: state.records,
-    crossYearRecords: cross,
-    replacements: state.replacements,
-    payments: state.payments
-	};
+  async function buildSyncPayload() {
+    const yr = Number(state.viewingYear);
+    const cross = { ...(state.crossYearRecords || {}) };
+    cross[yr] = state.records || {};
+    const yearsMap = {};
+    if (typeof App.idbGetAll === 'function' && App.STORE_YEARS) {
+      const allYearDocs = await App.idbGetAll(App.STORE_YEARS);
+      (allYearDocs || []).forEach((yd) => {
+        if (!yd || yd.year === undefined) return;
+        const yNum = Number(yd.year);
+        yearsMap[yNum] = {
+          records: yd.records || {},
+          replacements: (yd.replacements && !Array.isArray(yd.replacements)) ? yd.replacements : {},
+          payments: (yd.payments && typeof yd.payments === 'object') ? yd.payments : {}
+        };
+      });
+    }
+    yearsMap[yr] = {
+      records: state.records || {},
+      replacements: state.replacements || {},
+      payments: state.payments || {}
+    };
+    return {
+      version: 11,
+      appTitle: state.appTitle,
+      activeYear: Number(state.activeYear),
+      viewingYear: yr,
+      archivedYears: state.archivedYears,
+      gradeFees: state.gradeFees,
+      students: state.students,
+      records: state.records,
+      crossYearRecords: cross,
+      yearsMap,
+      replacements: state.replacements,
+      payments: state.payments
+    };
   }
 
   async function pushRemoteRow(nextRevision) {
@@ -202,7 +228,7 @@
     const deviceId = getDeviceId();
     const row = {
       user_id: sess.user.id,
-      payload: buildSyncPayload(),
+      payload: await buildSyncPayload(),
       revision: Number(nextRevision),
       updated_at: nowISO,
       device_id: deviceId
@@ -214,7 +240,7 @@
         'Content-Type': 'application/json',
         apikey: cfg.anonKey,
         Authorization: `Bearer ${sess.access_token}`,
-        Prefer: 'resolution=merge-duplicates,return=representation'
+        Prefer: 'resolution=merge-duplicates,return=minimal'
       },
       body: JSON.stringify(row)
     });
@@ -258,8 +284,22 @@
     state.crossYearRecords[viewingKey] = state.records;
     }
 	
-    state.replacements = App.normalizeReplacements(p.replacements);
-    state.payments = App.normalizePayments(p.payments);
+    const mapEntry = p.yearsMap?.[viewingKey];
+    state.replacements = App.normalizeReplacements(mapEntry?.replacements ?? p.replacements);
+    state.payments = App.normalizePayments(mapEntry?.payments ?? p.payments);
+    if (p.yearsMap && typeof App.idbPut === 'function' && App.STORE_YEARS) {
+      for (const [k, yd] of Object.entries(p.yearsMap)) {
+        const yNum = Number(k);
+        if (!Number.isFinite(yNum)) continue;
+        await App.idbPut(App.STORE_YEARS, {
+          year: yNum,
+          records: yd?.records || {},
+          replacements: App.normalizeReplacements(yd?.replacements),
+          payments: App.normalizePayments(yd?.payments),
+          updatedAt: new Date().toISOString()
+        });
+      }
+    }
     state.rosterMonth = `${state.viewingYear}-${App.getYearMonth(state.selectedDate).slice(5, 7)}`;
 
     const nowISO = new Date().toISOString();

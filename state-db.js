@@ -45,6 +45,13 @@
   let saveDebounceTimer = null;
   let rangeOccCache = new Map();
   let undoStack = [];
+  let dirtyCrossYears = new Set();
+  let lastSavedStudentsJSON = '';
+
+  function markCrossYearDirty(yearNum) {
+    const yr = Number(yearNum);
+    if (Number.isFinite(yr)) dirtyCrossYears.add(yr);
+  }
 
   function invalidateOccurrenceCache() {
     rangeOccCache.clear();
@@ -153,6 +160,7 @@
       viewingYear: Number(state.viewingYear),
       students: deepClone(state.students),
       records: deepClone(state.records),
+      crossYearRecords: deepClone(state.crossYearRecords || {}),
       replacements: deepClone(state.replacements),
       payments: deepClone(state.payments)
     });
@@ -170,6 +178,10 @@
     const snapshot = undoStack.pop();
     state.students = normalizeStudents(snapshot.students);
     state.records = snapshot.records || {};
+    if (snapshot.crossYearRecords && typeof snapshot.crossYearRecords === 'object') {
+      state.crossYearRecords = snapshot.crossYearRecords;
+      Object.keys(state.crossYearRecords).forEach((y) => markCrossYearDirty(Number(y)));
+    }
     state.replacements = normalizeReplacements(snapshot.replacements);
     state.payments = normalizePayments(snapshot.payments);
     invalidateOccurrenceCache();
@@ -287,30 +299,39 @@
         syncMeta: getSyncMeta(),
         updatedAt: new Date().toISOString()
       });
-      await idbReplaceStudents(state.students);
+      const studentsJSON = JSON.stringify(state.students);
+      if (opts.forceStudents || studentsJSON !== lastSavedStudentsJSON) {
+        await idbReplaceStudents(state.students);
+        lastSavedStudentsJSON = studentsJSON;
+      }
+
       if (!state.crossYearRecords) state.crossYearRecords = {};
-      state.crossYearRecords[Number(state.viewingYear)] = state.records;
+      const curYr = Number(state.viewingYear);
+      state.crossYearRecords[curYr] = state.records;
 
       await idbPut(STORE_YEARS, {
-        year: Number(state.viewingYear),
+        year: curYr,
         records: state.records,
         replacements: state.replacements,
         payments: state.payments,
         updatedAt: new Date().toISOString()
       });
 
-      for (const [yrKey, yrRecords] of Object.entries(state.crossYearRecords)) {
-        const yrNum = Number(yrKey);
-        if (!Number.isFinite(yrNum) || yrNum === Number(state.viewingYear)) continue;
+      for (const yrNum of Array.from(dirtyCrossYears)) {
+        if (!Number.isFinite(yrNum) || yrNum === curYr) {
+          dirtyCrossYears.delete(yrNum);
+          continue;
+        }
         const existing = await idbGet(STORE_YEARS, yrNum);
         await idbPut(STORE_YEARS, {
           ...(existing || {}),
           year: yrNum,
-          records: yrRecords || {},
-          replacements: existing?.replacements || [],
-          payments: existing?.payments || {},
+          records: state.crossYearRecords[yrNum] || {},
+          replacements: (existing && existing.replacements && !Array.isArray(existing.replacements)) ? existing.replacements : {},
+          payments: (existing && existing.payments && typeof existing.payments === 'object') ? existing.payments : {},
           updatedAt: new Date().toISOString()
         });
+        dirtyCrossYears.delete(yrNum);
       }
 
       updateStorageBadge();
@@ -722,7 +743,7 @@
   }
 }
 
-  async function switchViewingYear(targetYear) {
+  async function switchViewingYear(targetYear, opts = {}) {
     const yr = Number(targetYear);
     if (!yr || yr === Number(state.viewingYear)) return;
 
@@ -749,8 +770,10 @@
     state.rosterAllMonths = false;
 
     await updateStorageBadge();
-    App.renderAll();
-    App.showToast(`Viewing Year ${yr}`);
+    if (!opts.skipRender) {
+      App.renderAll();
+      App.showToast(`Viewing Year ${yr}`);
+    }
   }
 
   function buildFullBackupPayload(overrideYear = null) {
@@ -783,11 +806,32 @@
 
   async function performAnnualRollover() {
     // Annual reset/archive gate retired — all years remain editable.
-    const payload = buildFullBackupPayload(state.viewingYear);
-    triggerJsonDownload(payload, `fortissimo-backup-all-years-${App.getTodayISO()}.json`);
     await persistAllToDB({ markDirty: false });
+    const allYearDocs = await idbGetAll(STORE_YEARS);
+    const yearsMap = {};
+    (allYearDocs || []).forEach((yd) => {
+      if (!yd || yd.year === undefined) return;
+      yearsMap[Number(yd.year)] = {
+        records: yd.records || {},
+        replacements: (yd.replacements && !Array.isArray(yd.replacements)) ? yd.replacements : {},
+        payments: (yd.payments && typeof yd.payments === 'object') ? yd.payments : {}
+      };
+    });
+    const curYr = Number(state.viewingYear);
+    yearsMap[curYr] = {
+      records: state.records || {},
+      replacements: state.replacements || {},
+      payments: state.payments || {}
+    };
+    const payload = {
+      ...buildFullBackupPayload(curYr),
+      allYears: true,
+      crossYearRecords: { ...(state.crossYearRecords || {}), [curYr]: state.records || {} },
+      yearsMap
+    };
+    triggerJsonDownload(payload, `fortissimo-backup-all-years-${App.getTodayISO()}.json`);
     App.renderAll();
-    App.showToast('Downloaded full backup — no years were reset');
+    App.showToast('Downloaded all-years backup — no years were reset');
   }
 
   Object.assign(App, {
@@ -817,6 +861,7 @@
     pushUndoSnapshot,
     performUndo,
     clearUndoStack,
+    markCrossYearDirty,
     openDatabase,
     idbGet,
     idbGetAll,

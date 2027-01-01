@@ -25,8 +25,7 @@
       .join('');
     yearSelect.value = String(state.viewingYear);
 
-    const nextYear = Math.max(new Date().getFullYear(), Number(state.activeYear) + 1);
-    document.getElementById('startNewYearBtnLabel').textContent = `Backup ${state.activeYear} & Start ${nextYear}`;
+    document.getElementById('startNewYearBtnLabel').textContent = 'Download Full Backup (All Years)';
 
     const archiveListEl = document.getElementById('archivedYearsList');
     if (state.archivedYears.length === 0) {
@@ -51,8 +50,6 @@
   }
 
   function exportMonthlyReportCSV(yearMonth) {
-    const [y, m] = yearMonth.split('-').map(Number);
-    const lastDay = new Date(y, m, 0).getDate();
     const prefix = `${yearMonth}-`;
     const rows = [
       ['Month', 'Student Name', 'Subject', 'Grade', 'Monthly Fee (RM)', 'Payment Status', 'Paid Date', 'Present Count', 'Absent Count', 'Booked Replacements', 'Completed Replacements']
@@ -128,7 +125,9 @@
     const text = lines.join('\n');
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => App.showToast(`Copied ${monthTitle} fee summary`));
+      navigator.clipboard.writeText(text)
+        .then(() => App.showToast(`Copied ${monthTitle} fee summary`))
+        .catch(() => App.showToast('Clipboard unavailable'));
     } else {
       App.showToast('Clipboard unavailable');
     }
@@ -189,7 +188,9 @@
 
     const summary = lines.join('\n');
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(summary).then(() => App.showToast(`Copied ${stu.name}'s ${monthTitle} summary`));
+      navigator.clipboard.writeText(summary)
+        .then(() => App.showToast(`Copied ${stu.name}'s ${monthTitle} summary`))
+        .catch(() => App.showToast('Clipboard unavailable'));
     } else {
       App.showToast('Clipboard unavailable');
     }
@@ -217,7 +218,9 @@
 
     const summary = lines.join('\n');
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(summary).then(() => App.showToast('Copied day summary'));
+      navigator.clipboard.writeText(summary)
+        .then(() => App.showToast('Copied day summary'))
+        .catch(() => App.showToast('Clipboard unavailable'));
     } else {
       App.showToast('Clipboard unavailable');
     }

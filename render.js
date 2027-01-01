@@ -46,7 +46,7 @@
     const nextYM = `${nextYear}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
 
     if (nextYear !== Number(state.viewingYear) && typeof App.switchViewingYear === 'function') {
-      await App.switchViewingYear(nextYear);
+      await App.switchViewingYear(nextYear, { skipRender: true });
     }
     setActiveMonth(nextYM);
   }
@@ -477,11 +477,11 @@
   // =========================================================================
   // Rendering: Roster Timeline (Month -> Week 1..N -> Mon..Sun) + Overlap Chips
   // =========================================================================
-  function renderDurationPillsHTML(stu, yearMonth) {
-    let durStats = { hasTarget: false };
+  function renderDurationPillsHTML(stu, yearMonth, precomputedDurStats = null) {
+    let durStats = precomputedDurStats || { hasTarget: false };
     let yearCredit = null;
     try {
-      if (typeof App.getStudentMonthlyDurationStats === 'function') {
+      if (!precomputedDurStats && typeof App.getStudentMonthlyDurationStats === 'function') {
         durStats = App.getStudentMonthlyDurationStats(stu, yearMonth);
       }
       if (durStats.hasTarget && typeof App.getStudentYearlyDurationCredit === 'function') {
@@ -1202,10 +1202,14 @@
       }
     });
 
+    const durStatsMap = new Map();
+    state.students.forEach((stu) => {
+      durStatsMap.set(stu.id, App.getStudentMonthlyDurationStats(stu, activeYM));
+    });
     const unpaidStudentsCount = Math.max(0, state.students.length - paidStudentsCount);
     const shortStudentsCount = state.students.filter((stu) => {
-      const ds = App.getStudentMonthlyDurationStats(stu, activeYM);
-      return ds.hasTarget && ds.remainingMins > 0;
+      const ds = durStatsMap.get(stu.id);
+      return ds && ds.hasTarget && ds.remainingMins > 0;
     }).length;
     const activeFeesFilter = state.feesStatusFilter || 'ALL';
     const isUnpaidOnly = activeFeesFilter === 'unpaid';
@@ -1214,8 +1218,8 @@
       ? state.students.filter((stu) => !App.getPaymentInfo(stu.id, activeYM).paid)
       : isShortOnly
         ? state.students.filter((stu) => {
-            const ds = App.getStudentMonthlyDurationStats(stu, activeYM);
-            return ds.hasTarget && ds.remainingMins > 0;
+            const ds = durStatsMap.get(stu.id);
+            return ds && ds.hasTarget && ds.remainingMins > 0;
           })
         : state.students;
 
@@ -1328,12 +1332,11 @@
         : displayedStudents.map((stu) => {
             const fee = App.getEffectiveMonthlyFee(stu);
             const info = App.getPaymentInfo(stu.id, activeYM);
-            const durStats = App.getStudentMonthlyDurationStats(stu, activeYM);
-            const yearCredit = durStats.hasTarget ? App.getStudentYearlyDurationCredit(stu, state.viewingYear) : null;
+            const durStats = durStatsMap.get(stu.id) || App.getStudentMonthlyDurationStats(stu, activeYM);
             const gradeAutoHint = (!stu.monthlyFee || Number(stu.monthlyFee) <= 0) && App.getGradeFeeEntry(stu.grade, stu.subject)
               ? ` <span class="text-[11px] text-slate-400">(Grade rate)</span>`
               : '';
-            const feeDurHtml = durStats.hasTarget ? `<div class="pt-1">${renderDurationPillsHTML(stu, activeYM)}</div>` : '';
+            const feeDurHtml = durStats.hasTarget ? `<div class="pt-1">${renderDurationPillsHTML(stu, activeYM, durStats)}</div>` : '';
 
             return `
               <div data-ui-id="student-card" data-ui-role="card" class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${info.paid ? 'border-iosGreen/45' : 'border-slate-200/80 dark:border-zinc-800'} space-y-3">

@@ -64,15 +64,24 @@
     });
   }
 
+  function safeColor(val, fallback) {
+    const s = String(val || '').trim();
+    return /^#[0-9a-fA-F]{3,8}$/.test(s) ? s : fallback;
+  }
+
   function applyConfigToDOM(cfg) {
     const c = mergeConfig(DEFAULT_CONFIG, cfg);
     const root = document.documentElement;
     const t = c.theme || {};
+    const blue = safeColor(t.accentBlue, '#007AFF');
+    const green = safeColor(t.accentGreen, '#34C759');
+    const orange = safeColor(t.accentOrange, '#FF9500');
+    const red = safeColor(t.accentRed, '#FF3B30');
 
-    root.style.setProperty('--dm-accent-blue', t.accentBlue || '#007AFF');
-    root.style.setProperty('--dm-accent-green', t.accentGreen || '#34C759');
-    root.style.setProperty('--dm-accent-orange', t.accentOrange || '#FF9500');
-    root.style.setProperty('--dm-accent-red', t.accentRed || '#FF3B30');
+    root.style.setProperty('--dm-accent-blue', blue);
+    root.style.setProperty('--dm-accent-green', green);
+    root.style.setProperty('--dm-accent-orange', orange);
+    root.style.setProperty('--dm-accent-red', red);
     root.style.setProperty('--dm-radius-scale', String(t.radiusScale ?? 1));
     root.style.setProperty('--dm-font-scale', String(t.fontScale ?? 1));
     root.style.setProperty('--dm-pad-scale', String(t.paddingScale ?? 1));
@@ -80,16 +89,22 @@
     const styleEl = ensureStyleTag();
     const cssRules = [
       `:root {`,
-      `  --dm-accent-blue: ${t.accentBlue || '#007AFF'};`,
-      `  --dm-accent-green: ${t.accentGreen || '#34C759'};`,
-      `  --dm-accent-orange: ${t.accentOrange || '#FF9500'};`,
-      `  --dm-accent-red: ${t.accentRed || '#FF3B30'};`,
+      `  --dm-accent-blue: ${blue};`,
+      `  --dm-accent-green: ${green};`,
+      `  --dm-accent-orange: ${orange};`,
+      `  --dm-accent-red: ${red};`,
       `}`,
       `.bg-iosBlue { background-color: var(--dm-accent-blue) !important; }`,
       `.text-iosBlue { color: var(--dm-accent-blue) !important; }`,
+      `.accent-iosBlue { accent-color: var(--dm-accent-blue) !important; }`,
+      `.ring-iosBlue { --ring-color: var(--dm-accent-blue); box-shadow: 0 0 0 2px var(--dm-accent-blue) !important; }`,
+      `.focus\\:ring-iosBlue:focus { --ring-color: var(--dm-accent-blue); box-shadow: 0 0 0 2px var(--dm-accent-blue) !important; }`,
       `.bg-iosGreen { background-color: var(--dm-accent-green) !important; }`,
+      `.text-iosGreen { color: var(--dm-accent-green) !important; }`,
       `.bg-iosOrange { background-color: var(--dm-accent-orange) !important; }`,
+      `.text-iosOrange { color: var(--dm-accent-orange) !important; }`,
       `.bg-iosRed { background-color: var(--dm-accent-red) !important; }`,
+      `.text-iosRed { color: var(--dm-accent-red) !important; }`,
       `[data-dm-hidden="true"] { display: none !important; }`,
       `body.dm-active [data-ui-id] { outline: 1px dashed rgba(0,122,255,0.45); outline-offset: 2px; cursor: pointer !important; }`,
       `body.dm-active [data-dm-selected="true"] { outline: 2px solid var(--dm-accent-blue) !important; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(0,122,255,0.18); }`,
@@ -97,6 +112,11 @@
       `body.dm-preview-tablet #appShell, body.dm-preview-tablet main { max-width: 820px !important; margin-left: auto !important; margin-right: auto !important; }`
     ];
     styleEl.textContent = cssRules.join('\n');
+
+    const elementEntries = Object.entries(c.elements || {});
+    if (elementEntries.length === 0 && !document.querySelector('[data-dm-styled="1"]')) {
+      return;
+    }
 
     autoTagElements();
 
@@ -116,9 +136,10 @@
     });
 
     // Apply per-element overrides safely (ignore missing IDs)
-    Object.entries(c.elements || {}).forEach(([uiId, ov]) => {
+    elementEntries.forEach(([uiId, ov]) => {
       if (!ov || typeof ov !== 'object') return;
-      const selector = `[data-ui-id="${CSS.escape ? CSS.escape(uiId) : uiId}"]`;
+      const safeId = (window.CSS && typeof window.CSS.escape === 'function') ? window.CSS.escape(uiId) : uiId.replace(/"/g, '\\"');
+      const selector = `[data-ui-id="${safeId}"]`;
       const els = document.querySelectorAll(selector);
       els.forEach((el) => {
         el.setAttribute('data-dm-styled', '1');
@@ -222,7 +243,7 @@
         'Content-Type': 'application/json',
         apikey: supCfg.anonKey,
         Authorization: `Bearer ${sess.access_token}`,
-        Prefer: 'resolution=merge-duplicates,return=representation'
+        Prefer: 'resolution=merge-duplicates,return=minimal'
       },
       body: JSON.stringify({
         user_id: sess.user.id,

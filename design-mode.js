@@ -7,8 +7,11 @@
   let undoStack = [];
   let redoStack = [];
   let panelEl = null;
+  let activeHistoryKey = null;
 
-  function pushHistory() {
+  function pushHistory(groupKey = null) {
+    if (groupKey && activeHistoryKey === groupKey) return;
+    activeHistoryKey = groupKey;
     undoStack.push(JSON.stringify(draft));
     if (undoStack.length > 30) undoStack.shift();
     redoStack = [];
@@ -172,11 +175,13 @@
       ['#dmThemeOrange', 'accentOrange'],
       ['#dmThemeRed', 'accentRed']
     ].forEach(([sel, key]) => {
-      panelEl.querySelector(sel).addEventListener('input', (e) => {
-        pushHistory();
+      const inp = panelEl.querySelector(sel);
+      inp.addEventListener('input', (e) => {
+        pushHistory(`theme:${key}`);
         draft.theme[key] = e.target.value;
         applyDraft();
       });
+      inp.addEventListener('change', () => { activeHistoryKey = null; });
     });
 
     panelEl.querySelector('#dmToggleHideBtn').addEventListener('click', () => {
@@ -195,13 +200,15 @@
       ['#dmElBg', 'bg'],
       ['#dmElColor', 'color']
     ].forEach(([sel, key]) => {
-      panelEl.querySelector(sel).addEventListener('input', (e) => {
+      const inp = panelEl.querySelector(sel);
+      inp.addEventListener('input', (e) => {
         if (!selectedId) return;
-        pushHistory();
+        pushHistory(`el:${selectedId}:${key}`);
         const obj = ensureElObj(selectedId);
         obj[key] = e.target.value;
         applyDraft();
       });
+      inp.addEventListener('change', () => { activeHistoryKey = null; });
     });
 
     panelEl.querySelector('#dmElResetBtn').addEventListener('click', () => {
@@ -305,7 +312,9 @@
   }
 
   function mountToolsButton() {
-    const host = document.getElementById('supabaseSignedOutBox')?.parentElement?.parentElement;
+    const host =
+      document.getElementById('supabaseSignedOutBox')?.closest('#toolsModal > div') ||
+      document.querySelector('#toolsModal > div');
     if (!host || document.getElementById('openDesignModeBtn')) return;
     const wrap = document.createElement('div');
     wrap.className = 'p-3.5 rounded-2xl bg-slate-50 dark:bg-iosDarkElevated/70 border border-slate-200/70 dark:border-zinc-700 space-y-2';
