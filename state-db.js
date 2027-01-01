@@ -288,6 +288,9 @@
         updatedAt: new Date().toISOString()
       });
       await idbReplaceStudents(state.students);
+      if (!state.crossYearRecords) state.crossYearRecords = {};
+      state.crossYearRecords[Number(state.viewingYear)] = state.records;
+
       await idbPut(STORE_YEARS, {
         year: Number(state.viewingYear),
         records: state.records,
@@ -295,8 +298,21 @@
         payments: state.payments,
         updatedAt: new Date().toISOString()
       });
-      if (!state.crossYearRecords) state.crossYearRecords = {};
-      state.crossYearRecords[Number(state.viewingYear)] = state.records;
+
+      for (const [yrKey, yrRecords] of Object.entries(state.crossYearRecords)) {
+        const yrNum = Number(yrKey);
+        if (!Number.isFinite(yrNum) || yrNum === Number(state.viewingYear)) continue;
+        const existing = await idbGet(STORE_YEARS, yrNum);
+        await idbPut(STORE_YEARS, {
+          ...(existing || {}),
+          year: yrNum,
+          records: yrRecords || {},
+          replacements: existing?.replacements || [],
+          payments: existing?.payments || {},
+          updatedAt: new Date().toISOString()
+        });
+      }
+
       updateStorageBadge();
       if (markDirty && typeof App.scheduleCloudSync === 'function') {
         App.scheduleCloudSync();
@@ -699,24 +715,12 @@
   }
 
   function checkNewYearRolloverPrompt() {
-    const banner = document.getElementById('newYearBanner');
-    const titleEl = document.getElementById('newYearBannerTitle');
-    const descEl = document.getElementById('newYearBannerDesc');
-    if (!banner) return;
-
-    const currentCalYear = new Date().getFullYear();
-    const alreadyArchived = state.archivedYears.some((y) => Number(y.year) === Number(state.activeYear));
-
-    if (currentCalYear > Number(state.activeYear) && !alreadyArchived) {
-      banner.classList.remove('hidden');
-      banner.classList.add('flex');
-      titleEl.textContent = `Year ${currentCalYear} Is Here — Roll Over ${state.activeYear}?`;
-      descEl.textContent = `Download a full backup of ${state.activeYear} and start a clean ${currentCalYear} log while keeping all ${state.students.length} students & grade fees.`;
-    } else {
-      banner.classList.add('hidden');
-      banner.classList.remove('flex');
-    }
+  const banner = document.getElementById('newYearBanner');
+  if (banner) {
+    banner.classList.add('hidden');
+    banner.classList.remove('flex');
   }
+}
 
   async function switchViewingYear(targetYear) {
     const yr = Number(targetYear);
@@ -778,40 +782,12 @@
   }
 
   async function performAnnualRollover() {
-    const oldYear = Number(state.activeYear);
-    const nextYear = Math.max(new Date().getFullYear(), oldYear + 1);
-
+    // Annual reset/archive gate retired — all years remain editable.
+    const payload = buildFullBackupPayload(state.viewingYear);
+    triggerJsonDownload(payload, `fortissimo-backup-all-years-${App.getTodayISO()}.json`);
     await persistAllToDB({ markDirty: false });
-    invalidateOccurrenceCache();
-    undoStack = [];
-    updateUndoButtonUI();
-
-    const backupPayload = buildFullBackupPayload(oldYear);
-    triggerJsonDownload(backupPayload, `fortissimo-attendance-backup-${oldYear}.json`);
-
-    const archiveEntry = {
-      year: oldYear,
-      rolledOverAt: new Date().toISOString(),
-      studentCount: state.students.length,
-      gradeCount: state.gradeFees.length
-    };
-    const filteredArchives = state.archivedYears.filter((a) => Number(a.year) !== oldYear);
-    filteredArchives.unshift(archiveEntry);
-    state.archivedYears = filteredArchives;
-
-    state.activeYear = nextYear;
-    state.viewingYear = nextYear;
-    state.records = {};
-    state.replacements = {};
-    state.payments = {};
-    state.selectedDate = `${nextYear}-01-01`;
-    state.rosterMonth = `${nextYear}-01`;
-    state.rosterAllMonths = false;
-
-    await persistAllToDB({ markDirty: true });
-    checkNewYearRolloverPrompt();
     App.renderAll();
-    App.showToast(`Archived ${oldYear} & started ${nextYear}`);
+    App.showToast('Downloaded full backup — no years were reset');
   }
 
   Object.assign(App, {

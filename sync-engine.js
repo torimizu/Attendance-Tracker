@@ -175,19 +175,22 @@
   }
 
   function buildSyncPayload() {
-    return {
-      version: 9,
-      appTitle: state.appTitle,
-      activeYear: Number(state.activeYear),
-      viewingYear: Number(state.viewingYear),
-      archivedYears: state.archivedYears,
-      gradeFees: state.gradeFees,
-      students: state.students,
-      records: state.records,
-      crossYearRecords: state.crossYearRecords || {},
-      replacements: state.replacements,
-      payments: state.payments
-    };
+  const yr = Number(state.viewingYear);
+  const cross = { ...(state.crossYearRecords || {}) };
+  cross[yr] = state.records || {};
+  return {
+    version: 10,
+    appTitle: state.appTitle,
+    activeYear: Number(state.activeYear),
+    viewingYear: yr,
+    archivedYears: state.archivedYears,
+    gradeFees: state.gradeFees,
+    students: state.students,
+    records: state.records,
+    crossYearRecords: cross,
+    replacements: state.replacements,
+    payments: state.payments
+	};
   }
 
   async function pushRemoteRow(nextRevision) {
@@ -243,8 +246,18 @@
     if (Array.isArray(p.archivedYears)) state.archivedYears = p.archivedYears;
     if (Array.isArray(p.gradeFees)) state.gradeFees = App.normalizeGradeFees(p.gradeFees);
     if (Array.isArray(p.students)) state.students = App.normalizeStudents(p.students);
-    state.records = p.records && typeof p.records === 'object' ? p.records : {};
-    state.crossYearRecords = p.crossYearRecords && typeof p.crossYearRecords === 'object' ? p.crossYearRecords : { [Number(state.viewingYear)]: state.records };
+    state.crossYearRecords = p.crossYearRecords && typeof p.crossYearRecords === 'object'
+     ? { ...p.crossYearRecords }
+     : {};
+    const viewingKey = Number(state.viewingYear);
+    if (p.records && typeof p.records === 'object' && Object.keys(p.records).length > 0) {
+    state.records = p.records;
+    state.crossYearRecords[viewingKey] = p.records;
+    }  else {
+    state.records = state.crossYearRecords[viewingKey] || {};
+    state.crossYearRecords[viewingKey] = state.records;
+    }
+	
     state.replacements = App.normalizeReplacements(p.replacements);
     state.payments = App.normalizePayments(p.payments);
     state.rosterMonth = `${state.viewingYear}-${App.getYearMonth(state.selectedDate).slice(5, 7)}`;

@@ -158,6 +158,25 @@
     return `${formatShortDate(clampedStart)} – ${formatShortDate(clampedEnd)}`;
   }
 
+  function getEditableYearBounds() {
+    const yrs = new Set([
+      Number(state.viewingYear),
+      Number(state.activeYear),
+      new Date().getFullYear(),
+      new Date().getFullYear() + 1
+    ]);
+    if (Array.isArray(state.archivedYears)) {
+      state.archivedYears.forEach((y) => yrs.add(Number(y && typeof y === 'object' ? y.year : y)));
+    }
+    if (state.crossYearRecords && typeof state.crossYearRecords === 'object') {
+     Object.keys(state.crossYearRecords).forEach((y) => yrs.add(Number(y)));
+    }
+    const list = Array.from(yrs).filter((n) => Number.isFinite(n) && n >= 2000 && n <= 2100);
+    const minY = Math.min(...list);
+    const maxY = Math.max(...list);
+    return { minISO: `${minY}-01-01`, maxISO: `${maxY}-12-31`, years: list.sort((a, b) => a - b) };
+  }
+
   function formatShortDate(isoStr) {
     if (!isoStr) return '';
     const dt = parseDateISO(isoStr);
@@ -654,8 +673,8 @@
 
   function getStudentScheduledWeekdays(stu) {
     if (!stu) return [];
-    const yr = Number(state.viewingYear || new Date().getFullYear());
-    const occs = getOccurrencesInRange(stu, `${yr}-01-01`, `${yr}-12-31`);
+    const { minISO, maxISO } = getEditableYearBounds();
+    const occs = getOccurrencesInRange(stu, minISO, maxISO);
     const daySet = new Set(occs.map((o) => getShortWeekday(o.date)).filter(Boolean));
     return WEEKDAY_ORDER.filter((d) => daySet.has(d));
   }
@@ -690,11 +709,11 @@
     const durMins = computeDurationMinutesFromRange(start24, end24, '45m');
     const eMin = sMin + durMins;
 
-    const yr = Number(state.viewingYear || new Date().getFullYear());
+    const { minISO, maxISO } = getEditableYearBounds();
     const conflictMap = new Map();
 
     state.students.forEach((stu) => {
-      const occs = getOccurrencesInRange(stu, `${yr}-01-01`, `${yr}-12-31`);
+      const occs = getOccurrencesInRange(stu, minISO, maxISO);
       occs.forEach((occ) => {
         if (excludeSeriesId && occ.seriesId === excludeSeriesId) return;
         if (fromDateISO && occ.date < fromDateISO) return;
@@ -867,8 +886,8 @@
       return;
     }
 
-    const yr = Number(state.viewingYear || new Date().getFullYear());
-    const maxEnd = targetSeries.endDate && targetSeries.endDate < `${yr}-12-31` ? targetSeries.endDate : `${yr}-12-31`;
+    const { maxISO } = getEditableYearBounds();
+    const maxEnd = targetSeries.endDate && targetSeries.endDate < maxISO ? targetSeries.endDate : maxISO;
     const datesToClear = new Set();
     let cursor = dateISO;
     while (cursor <= maxEnd) {
@@ -919,9 +938,9 @@
       return;
     }
 
-    const yr = Number(state.viewingYear || new Date().getFullYear());
-    const sStart = targetSeries.startDate && targetSeries.startDate > `${yr}-01-01` ? targetSeries.startDate : `${yr}-01-01`;
-    const sEnd = targetSeries.endDate && targetSeries.endDate < `${yr}-12-31` ? targetSeries.endDate : `${yr}-12-31`;
+    const { minISO, maxISO } = getEditableYearBounds();
+    const sStart = targetSeries.startDate && targetSeries.startDate > minISO ? targetSeries.startDate : minISO;
+    const sEnd = targetSeries.endDate && targetSeries.endDate < maxISO ? targetSeries.endDate : maxISO;
     if (state.records?.[studentId]) {
       let cursor = sStart;
       while (cursor <= sEnd) {
@@ -1157,6 +1176,19 @@
   // =========================================================================
   // Attendance, Replacement & Payment Helpers (Incremental Updates)
   // =========================================================================
+  
+  function getRecordBucket(studentId, dateISO) {
+    const yr = dateISO ? Number(String(dateISO).slice(0, 4)) : Number(state.viewingYear);
+    if (yr && yr !== Number(state.viewingYear)) {
+      if (!state.crossYearRecords) state.crossYearRecords = {};
+      if (!state.crossYearRecords[yr]) state.crossYearRecords[yr] = {};
+      if (!state.crossYearRecords[yr][studentId]) state.crossYearRecords[yr][studentId] = {};
+      return state.crossYearRecords[yr][studentId];
+    }
+    if (!state.records[studentId]) state.records[studentId] = {};
+    return state.records[studentId];
+  }
+  
   function getRecord(studentId, dateISO) {
     const yr = dateISO ? Number(String(dateISO).slice(0, 4)) : Number(state.viewingYear);
     if (yr && Number(yr) !== Number(state.viewingYear)) {
@@ -1184,8 +1216,8 @@
   }
 
   function setRecordStatus(studentId, dateISO, nextStatus) {
-    if (!state.records[studentId]) state.records[studentId] = {};
-    const existing = state.records[studentId][dateISO] || { status: 'unmarked', note: '', annotation: '' };
+    const bucket = getRecordBucket(studentId, dateISO);
+    const existing = bucket[dateISO] || { status: 'unmarked', note: '', annotation: '' };
     const finalStatus = existing.status === nextStatus ? 'unmarked' : nextStatus;
 
     let nextNote = existing.note || '';
@@ -1195,7 +1227,7 @@
       nextNote = '';
     }
 
-    state.records[studentId][dateISO] = {
+    bucket[dateISO] = {
       ...existing,
       status: finalStatus,
       note: nextNote
@@ -1210,9 +1242,9 @@
   }
 
   function setRecordNote(studentId, dateISO, noteText) {
-    if (!state.records[studentId]) state.records[studentId] = {};
-    const existing = state.records[studentId][dateISO] || { status: 'unmarked', note: '', annotation: '' };
-    state.records[studentId][dateISO] = {
+    const bucket = getRecordBucket(studentId, dateISO);
+    const existing = bucket[dateISO] || { status: 'unmarked', note: '', annotation: '' };
+    bucket[dateISO] = {
       ...existing,
       note: noteText
     };
