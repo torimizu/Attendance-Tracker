@@ -409,7 +409,9 @@
       </div>
       <div class="space-y-2">
         ${items.map(({ student, rep }) => {
-          const isCompleted = rep.status === 'completed';
+          const repRec = rep.date ? App.getRecord(student.id, rep.date) : { status: 'unmarked' };
+          const repAttStatus = repRec.status || 'unmarked';
+          const isCompleted = rep.status === 'completed' || repAttStatus === 'present' || repAttStatus === 'absent';
           const rangeLabel = App.formatLessonTimeRange(rep.time, rep.endTime, rep.duration);
           const durLabel = App.formatComputedDurationLabel(rep.time, rep.endTime, rep.duration);
           return `
@@ -431,10 +433,14 @@
                 </div>
                 ${rep.note ? `<div class="text-xs text-slate-500 dark:text-zinc-400">Note: ${App.escapeHTML(rep.note)}</div>` : ''}
               </div>
-              <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
-                <button type="button" data-rep-toggle="${App.escapeHTML(student.id)}" data-rep-id="${App.escapeHTML(rep.id)}"
-                  class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${isCompleted ? 'bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-200' : 'bg-iosGreen text-white'}">
-                  ${isCompleted ? 'Reopen' : 'Done'}
+              <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center flex-wrap">
+                <button type="button" data-rep-status="present" data-rep-student="${App.escapeHTML(student.id)}" data-rep-date="${App.escapeHTML(rep.date)}"
+                  class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${repAttStatus === 'present' ? 'bg-iosGreen text-white' : 'bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-200'}">
+                  Present
+                </button>
+                <button type="button" data-rep-status="absent" data-rep-student="${App.escapeHTML(student.id)}" data-rep-date="${App.escapeHTML(rep.date)}"
+                  class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${repAttStatus === 'absent' ? 'bg-iosRed text-white' : 'bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-200'}">
+                  Absent
                 </button>
                 <button type="button" data-rep-delete="${App.escapeHTML(student.id)}" data-rep-id="${App.escapeHTML(rep.id)}"
                   class="px-2.5 py-1.5 rounded-xl bg-iosRed/15 text-iosRed text-xs font-bold hover:bg-iosRed/25 transition">
@@ -446,6 +452,16 @@
         }).join('')}
       </div>
     `;
+
+    section.querySelectorAll('[data-rep-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        App.setRecordStatus(
+          btn.getAttribute('data-rep-student'),
+          btn.getAttribute('data-rep-date'),
+          btn.getAttribute('data-rep-status')
+        );
+      });
+    });
 
     section.querySelectorAll('[data-rep-toggle]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -529,6 +545,11 @@
     const monthlyFeeVal = App.getEffectiveMonthlyFee(stu);
     const isMonthlyMode = Boolean(occOverride && occOverride.isMonthlyDate);
     const isExceptionOcc = Boolean(occOverride && occOverride.isException);
+    const isReplacementOcc = Boolean(occOverride && occOverride.isReplacement);
+    const linkedReps = !isReplacementOcc
+      ? App.getStudentReplacements(stu.id).filter((r) => (r.missedDate || '') === lessonDateISO)
+      : [];
+    const isReplaced = linkedReps.length > 0;
 
     const startT = occOverride?.time ?? stu.lessonTime;
     const endT = occOverride?.endTime ?? stu.lessonEndTime;
@@ -540,7 +561,7 @@
     const cardYM = App.getYearMonth(lessonDateISO);
     const durProgressHtml = renderDurationPillsHTML(stu, cardYM);
 
-    const borderClass = hasOverlap
+    const borderClass = (hasOverlap || isReplaced)
       ? 'border-iosOrange/70 dark:border-iosOrange/60'
       : status === 'present'
         ? 'border-iosGreen/50 dark:border-iosGreen/40'
@@ -548,8 +569,9 @@
           ? 'border-iosRed/50 dark:border-iosRed/40'
           : 'border-slate-200/80 dark:border-zinc-800';
 
-    const statusBadge =
-      status === 'present'
+    const statusBadge = isReplaced
+      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-iosOrange/15 text-iosOrange">Replaced</span>`
+      : status === 'present'
         ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-iosGreen/15 text-emerald-700 dark:text-iosGreen">Present</span>`
         : status === 'absent'
           ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-iosRed/15 text-iosRed">Absent</span>`
@@ -563,11 +585,13 @@
       ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${payInfo.paid ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-iosPurple/15 text-iosPurple'}">${App.escapeHTML(App.formatRM(monthlyFeeVal))} • ${payInfo.paid ? 'Paid' : 'Unpaid'}</span>`
       : '';
 
-    const modeBadge = isMonthlyMode
-      ? `<span class="px-2 py-0.5 rounded-md bg-iosPurple/12 text-iosPurple text-[11px] font-bold">Specific Date</span>`
-      : isExceptionOcc
-        ? `<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-iosOrange text-[11px] font-bold">Modified Lesson</span>`
-        : '';
+    const modeBadge = isReplacementOcc
+      ? `<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-iosOrange text-[11px] font-bold">Replacement${occOverride.missedDate ? ` (for ${App.escapeHTML(App.formatShortDate(occOverride.missedDate))})` : ''}</span>`
+      : isMonthlyMode
+        ? `<span class="px-2 py-0.5 rounded-md bg-iosPurple/12 text-iosPurple text-[11px] font-bold">Specific Date</span>`
+        : isExceptionOcc
+          ? `<span class="px-2 py-0.5 rounded-md bg-iosOrange/15 text-iosOrange text-[11px] font-bold">Modified Lesson</span>`
+          : '';
 
     return `
       <article data-ui-id="student-card" data-ui-role="card" data-student-id="${App.escapeHTML(stu.id)}" data-lesson-date="${App.escapeHTML(lessonDateISO)}"
@@ -638,11 +662,11 @@
 
           <button type="button" data-action="replace" data-id="${App.escapeHTML(stu.id)}" data-date="${App.escapeHTML(lessonDateISO)}"
             class="py-2 px-2 rounded-xl text-xs font-bold transition active:scale-95 ${
-              repStats.bookedCount > 0
+              isReplaced
                 ? 'bg-iosOrange text-white shadow-2xs'
                 : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-700 dark:text-zinc-200 hover:bg-iosOrange/15 hover:text-iosOrange'
             }">
-            Replace${repStats.bookedCount > 0 ? ` (${repStats.bookedCount})` : ''}
+            ${isReplaced ? (linkedReps.length > 1 ? `Replaced (${linkedReps.length})` : 'Replaced') : 'Replace'}
           </button>
 
           <button type="button" data-action="annotate" data-id="${App.escapeHTML(stu.id)}" data-date="${App.escapeHTML(lessonDateISO)}"
@@ -662,6 +686,29 @@
     `;
   }
 
+  function handleReplaceButtonClick(stuId, dateISO) {
+    const linkedReps = App.getStudentReplacements(stuId).filter((r) => (r.missedDate || '') === dateISO);
+    if (linkedReps.length > 0) {
+      const stu = state.students.find((s) => s.id === stuId);
+      const stuName = stu ? stu.name : 'this student';
+      const datesText = linkedReps.map((r) => App.formatDateWithDay(r.date)).join(', ');
+      App.openConfirm(
+        'Remove Replacement Lesson?',
+        `A replacement lesson is scheduled for ${stuName} on ${datesText}. Unselecting Replace will delete ${linkedReps.length === 1 ? 'that replacement event' : 'those replacement events'}.`,
+        () => {
+          App.pushUndoSnapshot(`Remove replacement for ${stuName} (${App.formatDateDDMMYYYY(dateISO)})`);
+          state.replacements[stuId] = App.getStudentReplacements(stuId).filter((r) => (r.missedDate || '') !== dateISO);
+          App.scheduleSave(true);
+          renderAll();
+          App.showToast(`Removed replacement lesson${linkedReps.length > 1 ? 's' : ''}`);
+        },
+        'Delete Replacement'
+      );
+      return;
+    }
+    App.openReplacementModal(stuId, dateISO);
+  }
+
   function bindStudentCardEvents(container) {
     container.querySelectorAll('button[data-action]').forEach((btn) => {
       if (btn.dataset.bound === '1') return;
@@ -672,7 +719,7 @@
         const dateISO = btn.getAttribute('data-date') || state.selectedDate;
         if (action === 'present') App.setRecordStatus(stuId, dateISO, 'present');
         else if (action === 'absent') App.setRecordStatus(stuId, dateISO, 'absent');
-        else if (action === 'replace') App.openReplacementModal(stuId, dateISO);
+        else if (action === 'replace') handleReplaceButtonClick(stuId, dateISO);
         else if (action === 'edit') App.openStudentModal(stuId, dateISO);
         else if (action === 'annotate') App.openAnnotationModal('lesson', stuId, dateISO, null);
       });
@@ -728,8 +775,10 @@
 
       const monthOccurrences = [];
       filtered.forEach((stu) => {
+        const studentReps = App.getStudentReplacements(stu.id);
         App.getOccurrencesInRange(stu, monthStartISO, monthEndISO).forEach((occ) => {
-          if (state.rosterStatusFilter === 'unmarked' && App.getRecord(stu.id, occ.date).status !== 'unmarked') {
+          const isOccReplaced = studentReps.some((r) => (r.missedDate || '') === occ.date);
+          if (state.rosterStatusFilter === 'unmarked' && (isOccReplaced || App.getRecord(stu.id, occ.date).status !== 'unmarked')) {
             return;
           }
           if (state.rosterStatusFilter === 'short') {
@@ -740,6 +789,33 @@
             student: stu,
             date: occ.date,
             occ
+          });
+        });
+
+        App.getStudentReplacements(stu.id).forEach((rep) => {
+          if (!rep.date || rep.date < monthStartISO || rep.date > monthEndISO) return;
+          if (state.rosterStatusFilter === 'unmarked' && App.getRecord(stu.id, rep.date).status !== 'unmarked') {
+            return;
+          }
+          if (state.rosterStatusFilter === 'short') {
+            const ds = App.getStudentMonthlyDurationStats(stu, ym);
+            if (!ds.hasTarget || ds.remainingMins <= 0) return;
+          }
+          monthOccurrences.push({
+            student: stu,
+            date: rep.date,
+            occ: {
+              date: rep.date,
+              originalDate: rep.missedDate || rep.date,
+              time: rep.time || stu.lessonTime || '16:00',
+              endTime: rep.endTime || '',
+              duration: rep.duration || stu.lessonDuration || '45m',
+              isException: false,
+              isMonthlyDate: false,
+              isReplacement: true,
+              replacementId: rep.id,
+              missedDate: rep.missedDate || ''
+            }
           });
         });
       });
@@ -1063,9 +1139,13 @@
                 const rangeLabel = App.formatLessonTimeRange(slot.time, slot.endTime, slot.duration);
                 const durLabel = App.formatComputedDurationLabel(slot.time, slot.endTime, slot.duration);
                 const overlaps = App.getCardOverlapDescriptions(stu.id, slot.date, slot.time, slot.endTime, slot.duration);
+                const slotLinkedReps = !slot.isReplacement
+                  ? App.getStudentReplacements(stu.id).filter((r) => (r.missedDate || '') === slot.date)
+                  : [];
+                const isSlotReplaced = slotLinkedReps.length > 0;
 
                 return `
-                  <div data-ui-id="student-card" data-ui-role="card" class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${overlaps.length > 0 ? 'border-iosOrange/70' : 'border-slate-200/80 dark:border-zinc-800'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div data-ui-id="student-card" data-ui-role="card" class="bg-white dark:bg-iosDarkCard rounded-3xl p-4 border ${(overlaps.length > 0 || isSlotReplaced) ? 'border-iosOrange/70' : 'border-slate-200/80 dark:border-zinc-800'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="flex items-start gap-3 min-w-0">
                       <div class="w-20 shrink-0 text-right pt-0.5">
                         <div class="text-sm font-extrabold text-iosBlue dark:text-blue-400">${App.escapeHTML(startFormatted || 'Time TBD')}</div>
@@ -1079,12 +1159,14 @@
                           ${slot.isException ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-iosOrange/15 text-iosOrange">Modified Event</span>` : ''}
                           ${monthlyFeeVal > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${payInfo.paid ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen' : 'bg-iosPurple/15 text-iosPurple'}">${payInfo.paid ? 'Paid' : 'Unpaid'}</span>` : ''}
                           <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                            status === 'present'
-                              ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen'
-                              : status === 'absent'
-                                ? 'bg-iosRed/15 text-iosRed'
-                                : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400'
-                          }">${status === 'present' ? 'Present' : status === 'absent' ? 'Absent' : 'Unmarked'}</span>
+                            isSlotReplaced
+                              ? 'bg-iosOrange/15 text-iosOrange'
+                              : status === 'present'
+                                ? 'bg-iosGreen/15 text-emerald-700 dark:text-iosGreen'
+                                : status === 'absent'
+                                  ? 'bg-iosRed/15 text-iosRed'
+                                  : 'bg-slate-100 dark:bg-iosDarkElevated text-slate-500 dark:text-zinc-400'
+                          }">${isSlotReplaced ? 'Replaced' : (status === 'present' ? 'Present' : status === 'absent' ? 'Absent' : 'Unmarked')}</span>
                         </div>
                         <div class="text-base font-bold text-slate-900 dark:text-white truncate">${App.escapeHTML(stu.name)}</div>
                         <div class="text-xs text-slate-500 dark:text-zinc-400">${App.escapeHTML(stu.subject || 'Lesson')}${stu.grade ? ` • ${App.escapeHTML(stu.grade)}` : ''}${overlaps.length > 0 ? ` • Overlaps ${App.escapeHTML(overlaps.join(', '))}` : ''}</div>
@@ -1110,8 +1192,8 @@
                         Absent
                       </button>
                       <button type="button" data-sched-replace="1" data-id="${App.escapeHTML(stu.id)}" data-date="${App.escapeHTML(slot.date)}"
-                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-iosOrange/15 text-iosOrange hover:bg-iosOrange/25 transition">
-                        Replace
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${isSlotReplaced ? 'bg-iosOrange text-white shadow-2xs' : 'bg-iosOrange/15 text-iosOrange hover:bg-iosOrange/25'}">
+                        ${isSlotReplaced ? 'Replaced' : 'Replace'}
                       </button>
                       <button type="button" data-sched-annotate="1" data-id="${App.escapeHTML(stu.id)}" data-date="${App.escapeHTML(slot.date)}"
                         class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${hasAnnotation ? 'bg-iosPurple text-white' : 'bg-slate-100 dark:bg-iosDarkElevated'}">
@@ -1160,7 +1242,7 @@
 
     container.querySelectorAll('[data-sched-replace]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        App.openReplacementModal(btn.getAttribute('data-id'), btn.getAttribute('data-date'));
+        handleReplaceButtonClick(btn.getAttribute('data-id'), btn.getAttribute('data-date'));
       });
     });
 

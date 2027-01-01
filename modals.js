@@ -994,11 +994,18 @@
     `;
 
     const missedSelect = document.getElementById('replacementMissedDateSelect');
-    if (missedList.length > 0) {
-      missedSelect.innerHTML = missedList
+    const optionsList = [...missedList];
+    if (defaultDateISO && !optionsList.some((m) => m.date === defaultDateISO)) {
+      optionsList.unshift({
+        date: defaultDateISO,
+        label: `${App.formatDateWithDay(defaultDateISO)} — Selected Lesson`
+      });
+    }
+    if (optionsList.length > 0) {
+      missedSelect.innerHTML = optionsList
         .map((m) => `<option value="${App.escapeHTML(m.date)}">${App.escapeHTML(m.label)}</option>`)
         .join('') + `<option value="">Extra / General Replacement Lesson</option>`;
-      if (defaultDateISO && missedList.some((m) => m.date === defaultDateISO)) {
+      if (defaultDateISO && optionsList.some((m) => m.date === defaultDateISO)) {
         missedSelect.value = defaultDateISO;
       }
     } else {
